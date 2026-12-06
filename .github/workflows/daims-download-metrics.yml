@@ -1,0 +1,103 @@
+name: DAIMS download metrics
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daims-download-metrics
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Record the template download count
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          from datetime import datetime, timedelta, timezone
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          api_root = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "DAIMS-download-metrics",
+              "Content-Type": "application/json",
+          }
+
+          def api(path, method="GET", payload=None):
+              body = None if payload is None else json.dumps(payload).encode()
+              request = Request(api_root + path, data=body, headers=headers, method=method)
+              with urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          def get_if_exists(path):
+              try:
+                  return api(path)
+              except HTTPError as error:
+                  if error.code == 404:
+                      return None
+                  raise
+
+          branch = "download-metrics"
+          metrics_path = "/contents/daims-downloads.json"
+          tag = "v1.0.0"
+          name = "DAIMS-templates.zip"
+          release = api(f"/releases/tags/{tag}")
+          asset = next((item for item in release["assets"] if item["name"] == name), None)
+          if asset is None:
+              raise RuntimeError(f"{name} is missing from release {tag}")
+
+          current = get_if_exists(f"{metrics_path}?ref={branch}")
+          previous = json.loads(base64.b64decode(current["content"])) if current else {}
+          snapshots = previous.get("snapshots", {}) if previous.get("asset_id") == asset["id"] else {}
+          today = datetime.now(timezone.utc).date()
+          oldest = (today - timedelta(days=90)).isoformat()
+          baseline = (today - timedelta(days=30)).isoformat()
+          snapshots[today.isoformat()] = asset["download_count"]
+          snapshots = {day: total for day, total in snapshots.items() if day >= oldest}
+
+          if baseline in snapshots and snapshots[baseline] <= asset["download_count"]:
+              badge = f"{asset['download_count'] - snapshots[baseline]:,} / 30 days"
+          else:
+              badge = "collecting 30-day data"
+
+          data = {
+              "asset": name,
+              "asset_id": asset["id"],
+              "release": tag,
+              "updated_utc": today.isoformat(),
+              "badge": badge,
+              "snapshots": snapshots,
+          }
+          if data == previous:
+              print("Today's snapshot is already current.")
+          else:
+              if get_if_exists(f"/git/ref/heads/{branch}") is None:
+                  default = api(f"/git/ref/heads/{os.environ['DEFAULT_BRANCH']}")
+                  api("/git/refs", "POST", {"ref": f"refs/heads/{branch}", "sha": default["object"]["sha"]})
+
+              update = {
+                  "branch": branch,
+                  "message": f"Record DAIMS download count for {today.isoformat()}",
+                  "content": base64.b64encode((json.dumps(data, indent=2, sort_keys=True) + "\n").encode()).decode(),
+              }
+              if current:
+                  update["sha"] = current["sha"]
+              api(metrics_path, "PUT", update)
+              print(f"Recorded {name}: {badge}.")
+          PY
