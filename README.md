@@ -48,6 +48,31 @@ Use the [online app](https://daims-app.streamlit.app/) to run the automated chec
 | Download the versioned templates | [DAIMS v1.0.0 templates ZIP](https://github.com/PERSIMUNE/DAIMS/releases/download/v1.0.0/DAIMS-templates.zip) |
 | Review the full checklist and analysis flowchart | [DAIMS methods paper](https://arxiv.org/abs/2501.14094) |
 
+## Run the checks in Python
+
+Install this preview locally from a DAIMS checkout:
+
+```bash
+python -m pip install .
+```
+
+From the repository root, try the same synthetic inputs used in the app walkthrough:
+
+```python
+import pandas as pd
+from daims import validate_dataset
+
+folder = "examples/synthetic-clinic"
+data = pd.read_csv(f"{folder}/starter-data.csv", dtype=str, keep_default_na=False)
+dictionary = pd.read_csv(f"{folder}/starter-dictionary.csv")
+report = validate_dataset(data, dictionary)
+
+print(report.checklist.loc[[8, 10, 12], ["Mark if true", "Notification"]])
+report.checklist.to_csv("daims-checklist.csv")
+```
+
+The report contains all 24 checklist items and any informational notes. The nine manual items start as `Unknown` and can be reviewed in the Streamlit app. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
+
 ## DAIMS in research
 
 **[Cited by 11 works on Google Scholar](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en)** · As of 3 November 2026.
