@@ -4,7 +4,7 @@
   <img src="https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMSlogo.svg" alt="DAIMS Logo" width="300">
 </p>  
 
-![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![Google Scholar citations: 11](https://img.shields.io/badge/Google%20Scholar%20citations-11-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
+![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![DAIMS template downloads over 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPERSIMUNE%2FDAIMS%2Fdownload-metrics%2Fdaims-downloads.json&query=%24.badge&label=template%20downloads&color=3986bc)](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.0.0) [![Google Scholar citations: 11](https://img.shields.io/badge/Google%20Scholar%20citations-11-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
 
 **DAIMS (Datasheets for AI and Medical Datasets)** helps researchers check and document datasets before machine learning analysis. It combines a 24-point checklist, automated data checks, a dataset documentation form, a data dictionary template, and a flowchart for choosing analysis methods.
 
@@ -45,6 +45,7 @@ Use the [online app](https://daims-app.streamlit.app/) to run the automated chec
 | Run the sample checks and compare the results | [DAIMS notebook on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) |
 | Check your own dataset | [Open the DAIMS app](https://daims-app.streamlit.app/) |
 | Document your dataset | [DAIMS datasheet template](DAIMS_DatasetName_DDMMYYYY.md) |
+| Download the versioned templates | [DAIMS v1.0.0 templates ZIP](https://github.com/PERSIMUNE/DAIMS/releases/download/v1.0.0/DAIMS-templates.zip) |
 | Review the full checklist and analysis flowchart | [DAIMS methods paper](https://arxiv.org/abs/2501.14094) |
 
 ## DAIMS in research
