@@ -1,17 +1,35 @@
 [build-system]
-requires = ["setuptools>=65"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "daims-validation"
 version = "0.1.0a1"
-description = "Reusable dataset validation checks for DAIMS"
+description = "Validate and document datasets for biomedical and clinical machine learning"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Ramtin Zargari Marandi"},
+    {name = "Anne Svane Frahm"},
+    {name = "Maja Milojevic"},
+]
+keywords = ["dataset validation", "data quality", "data dictionary", "metadata", "biomedical research", "clinical machine learning"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pandas>=2.1", "numpy>=1.24"]
 
 [project.urls]
 Repository = "https://github.com/PERSIMUNE/DAIMS"
+Documentation = "https://github.com/PERSIMUNE/DAIMS#readme"
+Issues = "https://github.com/PERSIMUNE/DAIMS/issues"
+"Research paper" = "https://arxiv.org/abs/2501.14094"
 
 [tool.setuptools]
 py-modules = ["daims"]

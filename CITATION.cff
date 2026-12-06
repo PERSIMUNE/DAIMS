@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use DAIMS, please cite the methods paper."
+type: software
+title: "DAIMS: Datasheets for AI and Medical Datasets"
+authors:
+  - family-names: "Zargari Marandi"
+    given-names: Ramtin
+  - family-names: Frahm
+    given-names: Anne Svane
+  - family-names: Milojevic
+    given-names: Maja
+repository-code: "https://github.com/PERSIMUNE/DAIMS"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Datasheets for AI and medical datasets (DAIMS): a data validation and documentation framework before machine learning analysis in medical research"
+  authors:
+    - family-names: "Zargari Marandi"
+      given-names: Ramtin
+    - family-names: Frahm
+      given-names: Anne Svane
+    - family-names: Milojevic
+      given-names: Maja
+  journal: arXiv
+  year: 2025
+  doi: "10.48550/arXiv.2501.14094"
+  url: "https://arxiv.org/abs/2501.14094"

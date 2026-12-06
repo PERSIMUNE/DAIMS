@@ -41,22 +41,22 @@ Use the [online app](https://daims-app.streamlit.app/) to run the automated chec
 
 | What you want to do | Where to start |
 | --- | --- |
-| Check and document a sample dataset | [Try the worked example](examples/synthetic-clinic/) |
+| Check and document a sample dataset | [Try the worked example](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic/) |
 | Run the sample checks and compare the results | [DAIMS notebook on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) |
 | Check your own dataset | [Open the DAIMS app](https://daims-app.streamlit.app/) |
-| Document your dataset | [DAIMS datasheet template](DAIMS_DatasetName_DDMMYYYY.md) |
+| Document your dataset | [DAIMS datasheet template](https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMS_DatasetName_DDMMYYYY.md) |
 | Download the versioned templates | [DAIMS v1.0.0 templates ZIP](https://github.com/PERSIMUNE/DAIMS/releases/download/v1.0.0/DAIMS-templates.zip) |
 | Review the full checklist and analysis flowchart | [DAIMS methods paper](https://arxiv.org/abs/2501.14094) |
 
 ## Run the checks in Python
 
-Install this preview locally from a DAIMS checkout:
+Install the Python preview from PyPI:
 
 ```bash
-python -m pip install .
+python -m pip install --pre daims-validation
 ```
 
-From the repository root, try the same synthetic inputs used in the app walkthrough:
+From a [repository checkout](https://github.com/PERSIMUNE/DAIMS), try the same synthetic inputs used in the app walkthrough:
 
 ```python
 import pandas as pd
@@ -119,4 +119,4 @@ We welcome contributions to improve DAIMS! Feel free to open issues, submit pull
 
 ## License  
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](https://github.com/PERSIMUNE/DAIMS/blob/main/LICENSE).
