@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "daims-validation"
+version = "0.1.0a1"
+description = "Reusable dataset validation checks for DAIMS"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.1", "numpy>=1.24"]
+
+[project.urls]
+Repository = "https://github.com/PERSIMUNE/DAIMS"
+
+[tool.setuptools]
+py-modules = ["daims"]
