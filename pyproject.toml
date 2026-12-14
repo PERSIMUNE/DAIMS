@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "daims-validation"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Validate and document datasets for biomedical and clinical machine learning"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -4,6 +4,8 @@
   <img src="https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMSlogo.svg" alt="DAIMS Logo" width="300">
 </p>  
 
+[![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25212336-blue)](https://doi.org/10.5281/zenodo.25212336) [![Validation tests](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml)
+
 ![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![DAIMS template downloads over 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPERSIMUNE%2FDAIMS%2Fdownload-metrics%2Fdaims-downloads.json&query=%24.badge&label=template%20downloads&color=3986bc)](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.0.0) [![Google Scholar citations: 11](https://img.shields.io/badge/Google%20Scholar%20citations-11-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
 
 **DAIMS (Datasheets for AI and Medical Datasets)** helps researchers check and document datasets before machine learning analysis. It combines a 24-point checklist, automated data checks, a dataset documentation form, a data dictionary template, and a flowchart for choosing analysis methods.
@@ -71,6 +73,8 @@ print(report.checklist.loc[[8, 10, 12], ["Mark if true", "Notification"]])
 report.checklist.to_csv("daims-checklist.csv")
 ```
 
+The dictionary accepts `Predictor` as an alias for `feature`. Check 6 evaluates the last column independently of the identifier checks.
+
 The report contains all 24 checklist items and any informational notes. The nine manual items start as `Unknown` and can be reviewed in the Streamlit app. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
 
 ## DAIMS in research
@@ -99,7 +103,13 @@ Used DAIMS in your research? [Share your work](https://github.com/PERSIMUNE/DAIM
 
 ## Citation  
 
-If you use DAIMS in your research, please cite our work:  
+### Software
+
+Zargari Marandi, R., Frahm, A. S., Gulay, A., & Milojevic, M. (2026). *DAIMS: Datasheets for AI and Medical Datasets* (v1.0.1) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25212336](https://doi.org/10.5281/zenodo.25212336)
+
+The DOI identifies the [archived source release](https://zenodo.org/records/25212336). The Python package uses separate version numbers. To reproduce the archived checks, extract the ZIP, open its root directory, run `python -m pip install .` and then `python -m unittest discover -s tests -v`.
+
+### Methods paper
 
 ```
 @article{marandi2025daims,
