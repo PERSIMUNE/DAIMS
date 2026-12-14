@@ -24,6 +24,21 @@ class ValidationTests(unittest.TestCase):
                 self.assertEqual(report.checklist.loc[[8, 10, 12], "Mark if true"].tolist(), [expected] * 3)
                 self.assertEqual(report.checklist.loc[16:24, "Mark if true"].tolist(), ["Unknown"] * 9)
 
+    def test_outcome_last_without_identifier(self):
+        data, dictionary = self.load_example("reviewed")
+        data = data.drop(columns="visit_id")
+        dictionary = dictionary[dictionary["Role"] != "identifier"]
+        checklist = validate_dataset(data, dictionary).checklist
+        self.assertEqual(checklist.loc[5, "Mark if true"], "Fail")
+        self.assertEqual(checklist.loc[6, "Mark if true"], "Pass")
+
+    def test_missing_outcome_with_identifier(self):
+        data, dictionary = self.load_example("reviewed")
+        dictionary["Role"] = dictionary["Role"].replace("outcome", "feature")
+        checklist = validate_dataset(data, dictionary).checklist
+        self.assertEqual(checklist.loc[6, "Mark if true"], "Fail")
+        self.assertIn("No column has Role as outcome", checklist.loc[6, "Notification"])
+
     def test_typed_input_and_non_default_dictionary_index(self):
         data, dictionary = self.load_example("reviewed")
         data["systolic_bp"] = pd.to_numeric(data["systolic_bp"])

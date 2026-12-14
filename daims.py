@@ -282,7 +282,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     outcome_row =  dd[dd.role == "outcome"]
     outcome_col = outcome_row["variable name"].values
     #no outcome - check failed
-    if len(id_row) == 0:
+    if len(outcome_row) == 0:
         sheet_row[0] = "Fail"
         error = "No column has Role as outcome in Data Dictionary"
     #check if outcome is last
