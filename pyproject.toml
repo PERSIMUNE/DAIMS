@@ -11,6 +11,7 @@ license-files = ["LICENSE"]
 authors = [
     {name = "Ramtin Zargari Marandi"},
     {name = "Anne Svane Frahm"},
+    {name = "Arda Gulay"},
     {name = "Maja Milojevic"},
 ]
 keywords = ["dataset validation", "data quality", "data dictionary", "metadata", "biomedical research", "clinical machine learning"]
