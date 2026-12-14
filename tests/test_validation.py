@@ -40,3 +40,19 @@ class ValidationTests(unittest.TestCase):
         data, dictionary = self.load_example("starter")
         with self.assertRaisesRegex(ValueError, "Missing data dictionary columns: variable name"):
             validate_dataset(data, dictionary.drop(columns="Variable Name"))
+
+    def test_predictor_role_is_accepted_as_feature(self):
+        data, dictionary = self.load_example("reviewed")
+        expected = validate_dataset(data, dictionary).checklist
+
+        dictionary["Role"] = dictionary["Role"].replace("feature", "Predictor")
+        self.assertIn("Predictor", dictionary["Role"].tolist())
+        report = validate_dataset(data, dictionary)
+
+        pd.testing.assert_frame_equal(report.checklist, expected)
+
+    def test_reports_invalid_role(self):
+        data, dictionary = self.load_example("reviewed")
+        dictionary.loc[dictionary.index[1], "Role"] = "input"
+        with self.assertRaisesRegex(ValueError, "Invalid role: 'input'.*'predictor' is also accepted"):
+            validate_dataset(data, dictionary)
