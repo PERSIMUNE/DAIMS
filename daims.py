@@ -44,6 +44,21 @@ def _normalize_data_value(value):
     return str(value)
 
 
+def _duplicate_column(data):
+    """Find identical normalized columns without transposing a tall dataset."""
+    if data.empty:
+        return None
+    seen = {}
+    for name in data:
+        values = data[name]
+        key = hash(pd.util.hash_pandas_object(values, index=False).to_numpy().tobytes())
+        candidates = seen.setdefault(key, [])
+        if any(values.equals(data[other]) for other in candidates):
+            return name
+        candidates.append(name)
+    return None
+
+
 def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> ValidationReport:
     """Run the DAIMS checklist on a dataset and its data dictionary.
 
@@ -131,6 +146,8 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         data_float_comb[i] = pd.factorize(data[i])[0]
         data_float_comb[i] = data_float_comb[i].replace(-1, np.nan)
 
+    missing_values = data.isna() | data.isin(["", "missing"])
+
     #region 1 Wide format: Each row is an instance, and each column is a variable (in addition to patient ID and target/outcome variable)
     sheet_row = np.full(4, "", dtype= 'object')
     sheet_row[2] = "Wide format: Each row is an instance, and each column is a variable (in addition to patient ID and target/outcome variable)"
@@ -164,8 +181,10 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         #(first)ID is in data
         if id_col.iloc[0] in data.columns:
             ids = data[id_col.iloc[0]]
-            #all values are unique - check passed
-            if ids.is_unique:
+            if missing_values[id_col.iloc[0]].any():
+                sheet_row[0] = "Fail"
+                error = "At least one identifier is missing."
+            elif ids.is_unique:
                 sheet_row[0] = "Pass"
                 error = ""
             #duplicate IDs present -check failed
@@ -229,13 +248,14 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     sheet_row = np.full(4, "", dtype= 'object')
     sheet_row[2] = "No duplicate rows and columns"
 
-    #check if columns are duplicated
-    dub_row = data[data.duplicated()]
-    #duplicated rows - check failed
-    if len(dub_row) > 0 :
+    # Compare normalized column contents, even when their names differ.
+    duplicate_column = _duplicate_column(data)
+    if data.duplicated().any():
         sheet_row[0] = "Fail"
-        error = f"There are duplicated rows in data. For instance: {dub_row.iloc[0]}."
-    #no duplicates found
+        error = "There are duplicated rows in data."
+    elif duplicate_column is not None:
+        sheet_row[0] = "Fail"
+        error = f"Duplicated column contents in {duplicate_column}."
     else:
         sheet_row[0] = "Pass"
         error = ""
@@ -305,69 +325,19 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     sheet_row = np.full(4, "", dtype= 'object')
     sheet_row[2] = "No further separator (e.g., “,” for numbers with four digits or longer such as 1,050,099) and no extra characters “()”,”[]”, “<>”, “//”, “||” and ”{}”. The only acceptable separator is the decimal point"
 
-    #list of allowed characters
-    allowed_cha = list(map(str, np.arange(10)))+list([".", "-"])
-    #set up check functions
-    def cont_checkcha(x):
-        # returns true if all cha allowed
-        return(all(c in allowed_cha for c in x))
-
-    def countdot(x):
-        # returns True if more than one .
-        y = x.split(".")
-        if len(y) > 2:
-            return True
-        else:
-            return False
-
-    def check_minus(x):
-        #returns True if misplaced minus
-        if "-" in x:
-            x = x[1:]
-            if len(x) > 0:
-                 if "-" in x:
-                     return True
-                 else:
-                     return False
-            else:
-             return True
-        else:
-            return False
-
-
-    flag_cont = 0
-
+    # Accept a leading minus and one decimal point, with at least one digit.
+    decimal = r"-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+    sheet_row[0] = "Pass"
+    error = ""
+    if not len(conts.columns):
+        notes[7] = 'No columns marked as "continuous" found'
     for col in conts.columns:
-        #remove NaN
-        conts_col_not_nan = conts[col][~conts[col].isna()]
-        #get bad values
-        x = conts_col_not_nan[~conts_col_not_nan.apply(cont_checkcha)]
-        z = conts_col_not_nan[conts_col_not_nan.apply(check_minus)]
-        y = conts_col_not_nan[conts_col_not_nan.apply(countdot)]
-
-        if (len(x) > 0) and flag_cont == 0:
-            flag_cont = 1
-            bad_col = col
-            bad_val = x.iloc[0]
-            error = f"There are non permitted characters in a continuous variable. For instance: {bad_val} In column: {bad_col}"
-        elif (len(y) > 0) and flag_cont == 0:
-            flag_cont = 1
-            bad_col = col
-            bad_val = y.iloc[0]
-            error = f"There are multiple \".\"s in a continuous variable. For instance: {bad_val} In column: {bad_col}."
-        elif (len(z) > 0) and flag_cont == 0:
-            flag_cont = 1
-            bad_col = col
-            bad_val = z.iloc[0]
-            error = f"There are misplaced \"-\"s in a continuous variable. For instance: {bad_val} In column: {bad_col}."
-
-    if flag_cont == 1:
-        sheet_row[0] = "Fail"
-    else:
-        sheet_row[0] = "Pass"
-        error = ""
-        if len(conts.columns) == 0:
-                    notes[7] = "No columns marked as \"continuous\" found"
+        present = conts.loc[~missing_values[col], col]
+        invalid = present[~present.astype("string").str.fullmatch(decimal)]
+        if not invalid.empty:
+            sheet_row[0] = "Fail"
+            error = f"Invalid decimal in {col}. For instance: {invalid.iloc[0]}"
+            break
 
     #add row to output sheet
     sheet_row[1] = "Yes"
@@ -414,16 +384,24 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
 
     #set up line for output sheet
     sheet_row = np.full(4, "", dtype= 'object')
-    sheet_row[2] = "No instance has all-missing variables"
+    sheet_row[2] = "No observation or column is entirely missing"
 
-    all_miss = data.columns[data.isna().all(0)]
-
-    if len(all_miss) == 0:
+    # An identifier alone does not constitute a measurement.
+    observations = missing_values.drop(columns=id_col.tolist(), errors="ignore")
+    empty_rows = observations.all(axis=1)
+    empty_cols = data.columns[missing_values.all(axis=0)]
+    if len(data.index) == 0:
+        sheet_row[0] = "Fail"
+        error = "The dataset contains no rows."
+    elif empty_rows.any():
+        sheet_row[0] = "Fail"
+        error = f"All non-identifier values are missing in row {data.index[empty_rows][0]}."
+    elif len(empty_cols):
+        sheet_row[0] = "Fail"
+        error = f"All values are missing in column {empty_cols[0]}."
+    else:
         sheet_row[0] = "Pass"
         error = ""
-    else:
-        error = f"Some columns has all missing values. For instance column: {all_miss[0]}."
-        sheet_row[0] = "Fail"
 
     #add row to output sheet
     sheet_row[1] = "Yes"
@@ -445,8 +423,8 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         error = "No column named \"units\" in Data Dictionary."
         sheet_row[0] = "Fail"
     #There are missing values in units column - check failed
-    elif dd.units.isna().values.any():
-        example = dd["variable name"][dd.units.isna()].values[0]
+    elif (dd.units.isna() | dd.units.eq("")).any():
+        example = dd.loc[(dd.units.isna() | dd.units.eq("")), "variable name"].iloc[0]
         error = f"There are missing values in the \"units\" column in the Data Dictionary. For instance for: {example}."
         sheet_row[0] = "Fail"
     else:
@@ -587,11 +565,11 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
 
     #set up line for output sheet
     sheet_row = np.full(4, "", dtype= 'object')
-    sheet_row[2] = "Perfectly collinear variables are removed"
+    sheet_row[2] = "No pair of variables has absolute correlation above 0.999"
 
     corr_matrix = data_float_comb.corr()
     off_diagonal = ~np.eye(len(corr_matrix), dtype=bool)
-    perf_corr = corr_matrix.where((corr_matrix > 0.999) & off_diagonal)
+    perf_corr = corr_matrix.where((corr_matrix.abs() > 0.999) & off_diagonal)
 
     perf_corr = perf_corr.dropna(how = 'all', axis = 0)
     perf_corr = perf_corr.dropna(how = 'all', axis = 1)
@@ -602,7 +580,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         error = ""
     #check failed
     else:
-        error = f"Some columns are perfectly collinear. For instance variables: {perf_corr.columns[0]} and {perf_corr.notna().idxmax()[perf_corr.columns[0]]}]"
+        error = f"Absolute correlation exceeds 0.999 for {perf_corr.columns[0]} and {perf_corr.notna().idxmax()[perf_corr.columns[0]]}."
         sheet_row[0] = "Fail"
 
     #add row to output sheet
