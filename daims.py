@@ -12,6 +12,8 @@ import pandas as pd
 
 NA_VALUES = ['#N/A', '#N/A N/A', '#NA', '-1.#IND', '-1.#QNAN', '-NaN', '-nan', '1.#IND', '1.#QNAN', '<NA>', 'N/A', 'NA', 'NULL', 'NaN', 'None', 'n/a', 'nan', 'null', 'na', '-']
 _NORMALIZED_NA_VALUES = frozenset(value.lower() for value in NA_VALUES)
+# Alternative role names that are accepted and mapped to a standard role.
+ROLE_ALIASES = {"predictor": "feature"}
 _MANUAL_CHECKS = {
     16: 'Date and time are formatted as described in the data dictionary (for example 05-11-2022 12:23 DD-MM-YYYY CET)',
     17: 'Numerical entries have “.” as decimal separator (i.e. 1.2 not 1,2)',
@@ -70,6 +72,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     if dd["variable name"].duplicated().any():
         raise ValueError("Variable names must be unique in the data dictionary.")
 
+    dd["role"] = dd["role"].replace(ROLE_ALIASES)
     allowed = {
         "role": ("outcome", "feature", "identifier", "other"),
         "variable type": ("continuous", "categorical", "date and time"),
@@ -77,7 +80,10 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     for column, options in allowed.items():
         bad_values = dd.loc[~dd[column].isin(options), column]
         if not bad_values.empty:
-            raise ValueError(f"Invalid {column}: {bad_values.iloc[0]!r}. Use {', '.join(options)}.")
+            message = f"Invalid {column}: {bad_values.iloc[0]!r}. Use {', '.join(options)}."
+            if column == "role":
+                message += " 'predictor' is also accepted as 'feature'."
+            raise ValueError(message)
 
     sheet_out = pd.DataFrame(columns=["Mark if true", "Automatically checked", "Item", "Notification"])
     sheet_out.index.name = "#"
@@ -100,7 +106,6 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
 
      #remove ID(s) from list
     if len(id_col) > 0 :
-        #cat_cols = cat_cols.drop(id_col, errors='ignore')
         cat_cols = cat_cols[~cat_cols.isin(id_col)]
 
     #remove columns not in data (and features with Role "other") from list
@@ -225,7 +230,6 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     sheet_row[2] = "No duplicate rows and columns"
 
     #check if columns are duplicated
-    #dub_col = data.columns[data.columns.duplicated()]
     dub_row = data[data.duplicated()]
     #duplicated rows - check failed
     if len(dub_row) > 0 :
@@ -275,7 +279,6 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     #set up line for output sheet
     sheet_row = np.full(4, "", dtype= 'object')
     sheet_row[2] = "Last column is the outcome variable or the main outcome in the case of multiple outcomes"
-    #more than one ID - check failed
     outcome_row =  dd[dd.role == "outcome"]
     outcome_col = outcome_row["variable name"].values
     #no outcome - check failed
@@ -372,7 +375,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     sheet_out.loc[7] = sheet_row
     #endregion
 
-    #region 8 (7) All missing entries are indicated by the same entry (such as NA for not available)  ### TEXT IS WRONG AND SHOULD BE UPDATED
+    #region 8 (7) All missing entries are indicated by the same entry (e.g., either "missing" or an empty field for not available)
     #set up line for output sheet
     sheet_row = np.full(4, "", dtype= 'object')
     sheet_row[2] = "All missing entries are indicated by the same entry (e.g., either \"missing\" or an empty field for not available) "
