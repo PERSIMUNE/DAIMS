@@ -169,5 +169,6 @@ citation = "@article{marandi2025daims,\n" \
 + "\t url={https://arxiv.org/abs/2501.14094} \n" \
 + "}\n"
 
-st.write("To reference this tool, please cite:")
+st.markdown("**Software archive** · Zargari Marandi R, Frahm AS, Gulay A, Milojevic M. [DAIMS v1.0.2 (Zenodo)](https://doi.org/10.5281/zenodo.25213113)")
+st.write("Methods preprint")
 st.text(citation)
