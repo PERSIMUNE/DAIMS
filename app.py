@@ -5,10 +5,12 @@ Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 
 import streamlit as st
 import pandas as pd
-import numpy as np
+import hashlib
 import io
 
-from daims import NA_VALUES, validate_dataset
+from daims import NA_VALUES
+from daims_profile import profile
+from daims_review import review_dataset, export_review, STATUSES
 
 #for downloading excel sheet
 buffer = io.BytesIO()
@@ -20,32 +22,6 @@ dd = None
 #flags checking if import has been succesfull
 flag_data = 0
 flag_dd = 0
-
-def man_check(n, txt):
-    #function for setting up each manual check in the app
-    #input:
-    #n = (int) check number
-    #text = (str) check text
-    #Output:
-    #sheet_row = (np.array) Line formatted for output dataframe
-
-    #set up line for output sheet
-    sheet_row = np.full(4, "", dtype= 'object')
-    sheet_row[2] = txt
-    st.write(f"{n}) {sheet_row[2]}")
-
-    col1, col2 = st.columns(2)
-    with col1:
-        check = st.radio(label = "Mark if true", options = ["Pass", "Fail", "Unknown"], index = 2, key = "radio"+str(n))
-    with col2:
-        comment = st.text_area(label = "Comment (if not done):", key = "text"+str(n))
-
-    #add row to output sheet
-    sheet_row[0] = check
-    sheet_row[1] = "No"
-    sheet_row[3] = comment
-    return(sheet_row)
-
 
 #start of app interface
 
@@ -63,6 +39,10 @@ st.write("[Read here on how to format your data dictionary and apply the checkli
 
 st.markdown("[Try a sample dataset](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic)")
 
+st.warning("Use synthetic or approved de-identified data here. Files reach the server before screening. For sensitive data, run DAIMS locally in an authorised environment.")
+with st.expander("How to enable checks 16–24"):
+    st.write("Use CSV to preserve original text. For dates, add a Date format column to the dictionary, e.g. %Y-%m-%d or %Y-%m-%d %H:%M%z. For an end date, optionally enter the start column name under Not before.")
+    st.write("Approved codes accepts a semicolon-separated list per variable. Verify the terminology and version yourself. Excel cell display formats require review.")
 #upload widgets for data and dd
 st.subheader("Upload your Data file:")
 csv_file = st.file_uploader("Choose a .csv or .xlsx data file")
@@ -107,14 +87,16 @@ if dict_file is not None:
 st.subheader("Performing tests:")
 if flag_data == 1 and flag_dd == 2:
     try:
-        report = validate_dataset(data, dd)
+        report = review_dataset(data, dd, original_text=csv_file.name.lower().endswith(".csv"))
+        scope = hashlib.sha256(csv_file.getbuffer()).hexdigest() + hashlib.sha256(dict_file.getbuffer()).hexdigest()
+        comments = {}
     except ValueError as error:
         st.error(str(error))
         flag_dd = 0
     else:
         flag_dd = 1
         sheet_out = report.checklist
-        automated = sheet_out["Automatically checked"] == "Yes"
+        automated = sheet_out.index <= 15
 
         for number, row in sheet_out.loc[automated].iterrows():
             passed = row["Mark if true"] == "Pass"
@@ -126,28 +108,48 @@ if flag_data == 1 and flag_dd == 2:
             if number in report.notes:
                 st.caption(f"NB: {report.notes[number]}")
 
-        st.subheader("Manual checks:")
-        for number, row in sheet_out.loc[~automated].iterrows():
-            sheet_out.loc[number] = man_check(number, row["Item"])
+        st.subheader("Format checks and investigator review")
+        st.caption("Check 17 focuses on decimal notation and overlaps with check 7. A flag is a prompt to investigate. No records are changed.")
+        for n in range(16, 25):
+            auto = sheet_out.at[n, "Automatically checked"] == "Yes"
+            status = sheet_out.at[n, "Mark if true"]
+            st.markdown(f"**{n} · {sheet_out.at[n, 'Item']}**")
+            if auto:
+                st.write(f"Automatic result — {status}")
+            st.text(report.notes[n])
+            if not auto:
+                key = f"{scope}-{n}"
+                choice = st.selectbox(f"Decision for check {n}", STATUSES, index=2, key=key)
+                comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
+                if choice == "Not applicable" and not comment:
+                    st.warning("Add a reason to record Not applicable. This item remains under review.")
+                    choice = "Review required"
+                comments[n] = comment
+                sheet_out.at[n, "Mark if true"] = choice
+                sheet_out.at[n, "Notification"] = comment or report.notes[n]
 else:
     st.write("Upload data and data dictionary to begin.")
 
 #scoring
 st.subheader("Checklist Scoring")
 if flag_data == 1 and flag_dd == 1:
-    score_butt = st.button("Calculate score")
-    if score_butt:
-        score = (sheet_out["Mark if true"] == "Pass").sum()
-        score_per = round(score*100/len(sheet_out), 2)
-        st.write(f"Your Completeness Score is {score}/{len(sheet_out)} or {score_per}%")
+    results = sheet_out["Mark if true"]
+    st.write(" · ".join(f"{status} {int((results == status).sum())}" for status in STATUSES))
+    st.write(f"Checklist items passed — {int((results == 'Pass').sum())}/24")
+    st.caption("Only Pass adds a point. The denominator includes unresolved and inapplicable items. Automatic decisions can change the initial count compared with earlier versions. This count does not measure model suitability.")
 else:
     st.write("Upload data and data dictionary to begin.")
 
 #download check sheet
 st.subheader("Download Checklist (.xlsx)")
 if flag_data == 1 and flag_dd == 1:
-    with pd.ExcelWriter(buffer, engine='xlsxwriter') as writer:
-        sheet_out.to_excel(writer)
+    st.caption("Review records the detailed decisions, evidence and comments. Sheet1 uses the older checklist format for the guide. It groups unresolved and inapplicable items under Unknown and retains the original manual classification for 16–24. Check all sheets for sensitive information before sharing.")
+    include = st.checkbox("Include an aggregate dataset profile for study design support")
+    if include:
+        st.caption("Includes counts of observations, identifiers, missing values and outcome groups. Small counts can be sensitive.")
+    options = {"strings_to_formulas": False, "strings_to_urls": False}
+    with pd.ExcelWriter(buffer, engine="xlsxwriter", engine_kwargs={"options": options}) as writer:
+        export_review(writer, report, comments, profile(data, dd) if include else None)
 
     buffer.seek(0)
     output_name = "check_list_" + ".".join(csv_file.name.split(".")[:-1]) + ".xlsx"

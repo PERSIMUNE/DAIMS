@@ -33,4 +33,4 @@ Issues = "https://github.com/PERSIMUNE/DAIMS/issues"
 "Research paper" = "https://arxiv.org/abs/2501.14094"
 
 [tool.setuptools]
-py-modules = ["daims"]
+py-modules = ["daims", "daims_review", "daims_profile"]
