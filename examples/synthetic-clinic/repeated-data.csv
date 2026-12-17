@@ -1,0 +1,14 @@
+patient_id,follow_up,systolic_bp,visit_type
+p01,no,118,routine
+p01,yes,135,urgent
+p02,no,126,routine
+p02,yes,142,routine
+p03,no,129,urgent
+p03,yes,151,urgent
+p04,no,123,routine
+p04,yes,132,routine
+p05,no,145,urgent
+p05,yes,121,urgent
+p06,no,137,routine
+p06,yes,128,urgent
+p01,no,118,routine

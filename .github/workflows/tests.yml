@@ -28,3 +28,9 @@ jobs:
         run: python -m pip install . openpyxl xlsxwriter
       - name: Run validation tests
         run: python -m unittest discover -s tests -v
+      - name: Compare Streamlit and spreadsheet study design guidance
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install -r requirements.txt
+          node --version
+          python check_guide.py

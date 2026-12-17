@@ -1,0 +1,2196 @@
+"use strict";
+const version = "0.9.0";
+const refs = {
+  lags: [
+    "scikit-learn · Lagged features for forecasting",
+    "https://scikit-learn.org/1.8/auto_examples/applications/plot_time_series_lagged_features.html",
+  ],
+  competing: ["Predictive accuracy with competing risks", "https://pubmed.ncbi.nlm.nih.gov/21259311/"],
+  clinical: [
+    "Collins et al. · Evaluating clinical prediction models",
+    "https://pubmed.ncbi.nlm.nih.gov/38191193/",
+  ],
+  size: ["Riley et al. · Planning sample size", "https://pubmed.ncbi.nlm.nih.gov/32188600/"],
+  forecast: ["Hyndman & Athanasopoulos · Time series cross-validation", "https://otexts.com/fpptr/tscv.html"],
+  outlier: [
+    "scikit-learn · Novelty and outlier detection",
+    "https://scikit-learn.org/stable/modules/outlier_detection.html",
+  ],
+  episodes: [
+    "Tatbul et al. · Precision and recall for time series",
+    "https://mlanthology.org/neurips/2018/tatbul2018neurips-precision/",
+  ],
+  image: ["Maier-Hein et al. · Metrics Reloaded", "https://pubmed.ncbi.nlm.nih.gov/38347141/"],
+  cluster: [
+    "scikit-learn · Clustering and evaluation",
+    "https://scikit-learn.org/stable/modules/clustering.html",
+  ],
+  fusion: ["Acosta et al. · Multimodal biomedical AI", "https://pubmed.ncbi.nlm.nih.gov/36109635/"],
+  foundation: [
+    "Hollmann et al. · Tabular foundation models",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11711098/",
+  ],
+};
+const goals = {
+  predict: "Predict an outcome for a patient or case",
+  forecast: "Forecast the next values in a series",
+  detect: "Detect anomalies",
+  patterns: "Find subgroups or explore structure",
+  vision: "Locate objects or segment images",
+  effect: "Estimate a causal effect",
+};
+const modes = {
+  table: "Tabular",
+  signal: "Time series & physiological signals",
+  text: "Clinical text",
+  image: "Images",
+  dna: "DNA sequences",
+  micro: "Microbiome abundance profiles",
+  cells: "Single-cell RNA expression",
+};
+const targets = {
+  binary: [
+    "Binary outcome",
+    "Logistic regression",
+    "Compare penalised logistic regression with gradient-boosted trees if the data support tuning.",
+    "Check calibration plots, calibration slope and intercept, ROC AUC and precision–recall performance. At a prespecified threshold report sensitivity, specificity and predictive values.",
+  ],
+  class: [
+    "Unordered classes",
+    "Multinomial logistic regression",
+    "Compare regularised multinomial regression with multiclass boosting.",
+    "Check class-specific calibration, the confusion matrix, macro F1 and log loss. Report rare classes separately.",
+  ],
+  ordinal: [
+    "Ordered categories",
+    "Ordinal logistic regression",
+    "Check proportional odds. If untenable, compare a partial proportional odds model or multinomial regression.",
+    "Assess calibration at each cumulative threshold and report how far predictions miss by category. Define the cost of large errors.",
+  ],
+  continuous: [
+    "Continuous measurement",
+    "Linear regression",
+    "Check nonlinearity and residuals. Compare splines or a generalised additive model before boosted regression trees.",
+    "Report mean absolute error in the original units, root mean squared error and observed versus predicted values.",
+  ],
+  count: [
+    "Event count",
+    "Poisson regression",
+    "For unequal time at risk use a log exposure offset. Check overdispersion and compare negative binomial regression when justified.",
+    "Assess count deviance, absolute errors and calibration by exposure. Separate event rates from total counts.",
+  ],
+  survival: [
+    "Time to event",
+    "Survival analysis",
+    "Define time zero, event, censoring and horizon. Check proportional hazards before using Cox regression. Consider flexible parametric survival models if effects vary over time.",
+    "Use censoring-aware calibration, time-dependent AUC and Brier scores at prespecified horizons. Report the numbers still at risk.",
+  ],
+};
+Object.assign(refs, {
+  trialDesign: ["Target trial emulation · Design and time zero", "https://pubmed.ncbi.nlm.nih.gov/34090982/"],
+  hetero: [
+    "Evaluating heterogeneous treatment effects in clinical data",
+    "https://pubmed.ncbi.nlm.nih.gov/37203150/",
+  ],
+  caution: [
+    "SHAP · Limits of causal interpretation",
+    "https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html",
+  ],
+  whatif: [
+    "Hernán & Robins · Causal Inference: What If",
+    "https://miguelhernan.org/s/hernanrobins_WhatIf_2jan25.pdf",
+  ],
+});
+const causalDesigns = {
+  trial: "Randomised assignment",
+  observed: "Observational treatment comparison",
+  long: "Treatment changes over time",
+  did: "Policy introduced across sites",
+  rd: "Eligibility set by a cutoff",
+  iv: "Proposed instrumental variable",
+  unknown: "Assignment mechanism unclear",
+};
+function causalQuestions(s, ask) {
+  ask("design", "How was exposure assigned?", causalDesigns);
+  if (!s.design || s.design === "unknown") return;
+  ask("protocol", "Are eligibility, time zero, intervention, comparator and follow-up defined?", {
+    yes: "Yes, in a study protocol",
+    no: "No or unsure",
+  });
+  if (s.protocol !== "yes") return;
+  if (["trial", "observed"].includes(s.design)) {
+    ask("estimand", "Whose effect do you want to estimate?", {
+      average: s.design === "trial" ? "Average effect of assignment" : "Average treatment effect (ATE)",
+      ...(s.design === "observed" ? { treated: "Effect in those treated (ATT)" } : {}),
+      subgroup: "Conditional average effects (CATE)",
+    });
+    ask("endpoint", "Outcome for this comparison", {
+      binary: "Binary at a fixed horizon, fully observed",
+      value: "Continuous, fully observed",
+      time: "Event time or incomplete follow-up",
+    });
+  }
+  if (s.design === "observed")
+    ask(
+      "overlap",
+      "Are key confounders measured before treatment and comparison groups sufficiently overlapping?",
+      {
+        yes: "Plausible after assessment",
+        missing: "Important confounders unmeasured",
+        poor: "Poor overlap",
+        unknown: "Not assessed",
+      },
+    );
+  if (s.design === "trial")
+    ask("random", "Randomisation unit", {
+      person: "Individual participant",
+      group: "Cluster, such as a hospital",
+    });
+  if (s.design === "long")
+    ask("feedback", "Can earlier treatment change later confounders?", {
+      yes: "Yes or plausible",
+      no: "No",
+      unknown: "Unsure",
+    });
+  if (s.design === "did")
+    ask("rollout", "When did adoption occur?", {
+      same: "Same date with comparison sites",
+      staggered: "Different dates across sites",
+      no: "No credible comparison periods or sites",
+    });
+  if (s.design === "rd")
+    ask("threshold", "Does crossing the cutoff determine treatment?", {
+      sharp: "Yes, deterministically",
+      fuzzy: "It changes the probability of treatment",
+      no: "No clear change",
+    });
+  if (s.design === "iv")
+    ask(
+      "instrument",
+      "Can you justify relevance, independence and exclusion, and monotonicity for a local effect?",
+      { yes: "Plausible with a documented rationale", no: "No or unsure" },
+    );
+}
+function causalPlan(s) {
+  let steps = [],
+    warnings = [],
+    sources = ["whatif"],
+    title = "",
+    hold = false;
+  const add = (a, b) => steps.push([a, b]);
+  function done() {
+    return { steps, warnings, sources, title, hold };
+  }
+  function pause(t, b) {
+    title = t;
+    hold = true;
+    add("Resolve this first", b);
+    return done();
+  }
+  if (s.design === "unknown")
+    return pause(
+      "Clarify assignment",
+      "Identify who could receive each intervention and why. Prediction algorithms cannot recover an unidentified causal contrast.",
+    );
+  if (s.protocol !== "yes")
+    return pause(
+      "Write the study protocol",
+      "Align eligibility, assignment and follow-up at time zero. Define treatment versions, target population, outcome window and effect scale. Specify intercurrent events and missing data.",
+    );
+  warnings.push(
+    "These are design-dependent options. No statistical package establishes causal identification. Record assumptions and assess sensitivity to their violation.",
+  );
+  if (s.design === "observed" || s.design === "trial") {
+    const trial = s.design === "trial",
+      het = s.estimand === "subgroup",
+      att = s.estimand === "treated";
+    if (!trial) {
+      sources.push("trialDesign");
+      add(
+        "Emulate a target trial",
+        "Draw the assumed causal relationships. Choose a sufficient baseline adjustment set, avoiding colliders and post-treatment mediators for a total effect. Justify consistency, exchangeability and positivity. Assess interference.",
+      );
+      if (s.overlap !== "yes")
+        return pause(
+          "Reassess identification",
+          {
+            poor: "Plot treatment probabilities by group. Identify unsupported strata. Restricting the population or using overlap weights changes the target. Redefine it explicitly before estimation.",
+            missing:
+              "Seek additional data or a credible alternative design. Matching, causal forests and double machine learning cannot repair unmeasured confounding.",
+            unknown:
+              "Review confounding with subject experts. Examine treatment probabilities, covariate distributions, extreme weights and effective sample size before proceeding.",
+          }[s.overlap],
+        );
+    } else {
+      add(
+        "Preserve randomisation",
+        "Compare groups as assigned for the intention-to-treat effect. Account for randomisation strata and allocation probabilities. Review missing outcomes and deviations. A per-protocol analysis needs additional assumptions.",
+      );
+      if (s.random === "group")
+        add(
+          "Respect cluster assignment",
+          "Define participant versus cluster weighting. Use cluster-aware inference and partition whole clusters for cross-fitting. With few clusters, seek a small-sample or randomisation-based analysis.",
+        );
+    }
+    if (s.endpoint === "time") {
+      title = "Time-specific causal contrasts";
+      add(
+        "Choose an interpretable scale",
+        "Estimate a risk difference at a defined time or a difference in restricted mean survival time up to a common horizon. Check support at that horizon. Account for competing events when estimating absolute risks.",
+      );
+      add(
+        "Address censoring",
+        trial
+          ? "Estimate arm-specific survival or cumulative incidence under defensible censoring assumptions."
+          : "Consider standardised survival curves or inverse weighting for treatment and censoring. Specify censoring predictors and check weight stability.",
+      );
+      if (het || att)
+        warnings.push(
+          "A subgroup or treated-population survival contrast needs a tailored estimator. Do not feed censored outcomes to an ordinary regression learner.",
+        );
+    } else if (het) {
+      title = "Heterogeneous treatment effects";
+      sources.push("hetero");
+      add(
+        "Prespecify effect modifiers",
+        "For a binary intervention, compare effects across baseline groups, for example ages under and over 65. A conditional average is not an observed treatment effect for one person.",
+      );
+      add(
+        "Establish a reference",
+        "Start with a prespecified treatment × modifier interaction and report absolute contrasts. Compare with a causal forest or a cross-fitted doubly robust learner. For continuous outcomes, an S-learner pools arms and a T-learner fits them separately. An X-learner can help with unequal arm sizes.",
+      );
+      add(
+        "Validate heterogeneity",
+        "Separate discovery and evaluation. Use held-out doubly robust scores or randomised contrasts to assess calibration of predicted effects by prespecified groups. Adjust for subgroup searches. Ordinary outcome prediction error cannot validate treatment effects.",
+      );
+    } else if (trial) {
+      title = "Intention-to-treat comparison";
+      add(
+        "Estimate the assignment effect",
+        "Start with the unadjusted arm contrast. Compare a prespecified covariate-adjusted standardisation analysis using baseline predictors. Keep the treatment probabilities implied by randomisation when using augmented weighting.",
+      );
+    } else {
+      title = att ? "Average effect among treated participants" : "Average effect in the eligible population";
+      add(
+        "Define the contrast",
+        att
+          ? "Estimate the observed treated outcome minus the counterfactual untreated mean among those treated. Check control support for the treated population."
+          : "Estimate the mean outcome under each intervention standardised to everyone eligible. Report the difference and the two means.",
+      );
+      add(
+        "Construct a comparator",
+        att
+          ? "Consider matching or ATT weights. Treated participants receive weight one and controls receive propensity odds. Document discarded participants and any change of target."
+          : "Compare outcome standardisation with inverse probability weighting. Assess weighted standardised differences, extreme weights and effective sample size.",
+      );
+      add(
+        "Use causal ML when justified",
+        "For a binary exposure, estimate propensity and outcome regressions in training folds. Evaluate an augmented inverse probability weighted score on held-out folds. Compare a cross-fitted DoubleML interactive regression model with the " +
+          (att
+            ? "ATTE score. A default population ATE is a different estimand."
+            : "ATE score. Targeted maximum likelihood estimation (TMLE) is an alternative for suitable outcomes.") +
+          " Prespecify nuisance learners, such as penalised regression and boosted trees.",
+      );
+    }
+    if (s.endpoint !== "time")
+      add(
+        "Report on the target scale",
+        s.endpoint === "binary"
+          ? "Show both estimated risks and their difference in percentage points at the chosen horizon. Report the uncertainty of the contrast."
+          : "Show adjusted mean differences in the original measurement units, with uncertainty for the contrast.",
+      );
+  } else if (s.design === "long") {
+    title = "Longitudinal treatment strategies";
+    add(
+      "Align decisions and measurements",
+      "Example — compare starting treatment when a biomarker first crosses a threshold with starting at baseline. At each visit, order covariate measurement, treatment, censoring and outcome.",
+    );
+    if (s.feedback !== "no")
+      warnings.push(
+        "Adjusting for a treatment-affected confounder in an ordinary outcome regression can distort the total effect.",
+      );
+    add(
+      "Compare g-methods",
+      "Simulate each strategy with the parametric g-formula. Alternatively fit a marginal structural model using cumulative stabilised treatment and censoring weights. Assess sequential exchangeability, consistency and support at every visit.",
+    );
+    add(
+      "Check diagnostics",
+      "Compare simulated natural-course trajectories with observations. Inspect cumulative weights and effective sample sizes by visit. Quantify uncertainty at participant level and test sensitivity to model form.",
+    );
+  } else if (s.design === "did") {
+    if (s.rollout === "no")
+      return pause(
+        "Identify a comparison trend",
+        "Find comparable untreated periods or sites. Before-and-after changes alone may reflect background trends.",
+      );
+    title = "Difference-in-differences";
+    add(
+      "Define the counterfactual trend",
+      "For a policy introduced in selected hospitals, compare before-to-after changes against credible comparison hospitals. Justify parallel untreated trends, no anticipation, stable composition and limited spillover.",
+    );
+    add(
+      "Estimate policy effects",
+      s.rollout === "staggered"
+        ? "Estimate cohort-by-time effects using never-treated or appropriate not-yet-treated sites. Specify aggregation weights. Avoid naive two-way fixed effects when effects vary across cohorts and time."
+        : "Contrast changes in mean outcomes across groups. Define the baseline and post-policy windows. Account for common shocks.",
+    );
+    add(
+      "Assess credibility",
+      "Plot event-time estimates with uncertainty and investigate placebo dates. Similar pre-trends cannot prove parallel trends. Cluster inference at the policy assignment level and assess the number of independent clusters.",
+    );
+  } else if (s.design === "rd") {
+    if (s.threshold === "no")
+      return pause(
+        "Verify the first stage",
+        "Without a change in treatment probability at the cutoff, the proposed discontinuity cannot identify a treatment effect.",
+      );
+    title = s.threshold === "sharp" ? "Sharp regression discontinuity" : "Fuzzy regression discontinuity";
+    add(
+      "Examine the cutoff",
+      "Plot outcomes and treatment receipt against the running variable. Check score manipulation, baseline continuity and other policies changing at the same cutoff.",
+    );
+    add(
+      "Estimate a local effect",
+      "Fit local linear regressions on either side with robust bias-corrected intervals. Examine bandwidth sensitivity. " +
+        (s.threshold === "sharp"
+          ? "Interpret the contrast at the cutoff under continuity."
+          : "Relate the outcome jump to the treatment jump. Justify exclusion and monotonicity and investigate weak identification."),
+    );
+  } else {
+    if (s.instrument !== "yes")
+      return pause(
+        "Review instrument validity",
+        "A strong first stage does not establish independence or exclusion. Draw possible pathways from the instrument to the outcome. Reconsider the design if important direct pathways remain.",
+      );
+    title = "Instrumental variable analysis";
+    add(
+      "Define the local effect",
+      "For binary encouragement and treatment, specify the population whose uptake changes with encouragement. Assess interference. Under the instrument assumptions the contrast applies to compliers.",
+    );
+    add(
+      "Estimate and challenge",
+      "Compare the reduced-form outcome difference with the treatment uptake difference using the Wald ratio. Consider two-stage least squares for a linear contrast or cross-fitted interactive IV for binary instruments and treatment. Report first-stage strength and weak-instrument-robust uncertainty.",
+    );
+  }
+  add(
+    "Plan inference",
+    "Respect the independent sampling or assignment unit. Use estimator-appropriate uncertainty intervals. Prespecify sensitivity analyses for the weakest design assumptions and discuss transportability.",
+  );
+  return done();
+}
+
+const catalog = {
+  chronos: [
+    "Chronos",
+    "Python",
+    "github.com/amazon-science/chronos-forecasting",
+    "Pretrained time-series forecasting models. Check the chosen checkpoint and forecast horizon.",
+  ],
+  timesfm: [
+    "TimesFM",
+    "Python",
+    "github.com/google-research/timesfm",
+    "Consider a pretrained forecasting baseline and check supported inputs.",
+  ],
+  medsam: [
+    "MedSAM",
+    "Python",
+    "github.com/bowang-lab/MedSAM",
+    "Prompted medical image segmentation. Evaluate prompt quality and availability.",
+  ],
+  bert: [
+    "BioBERT",
+    "Python",
+    "github.com/dmis-lab/biobert",
+    "Biomedical text encoder. Check transfer from biomedical publications to local clinical language.",
+  ],
+  impute: [
+    "scikit-learn imputation",
+    "Python",
+    "scikit-learn.org/stable/modules/impute.html",
+    "Fit a predictor imputer within the resampling pipeline after identifying missing markers.",
+  ],
+  mice: [
+    "mice",
+    "R",
+    "amices.org/mice/",
+    "Consider multiple imputation under explicit missingness assumptions. Avoid leaking held-out outcomes.",
+  ],
+  glmnet: ["glmnet", "R", "glmnet.stanford.edu/", "Fit penalised generalised linear models."],
+  ranger: [
+    "ranger",
+    "R",
+    "cran.r-project.org/web/packages/ranger/index.html",
+    "Compare random forests for classification or regression.",
+  ],
+  xgb: [
+    "XGBoost",
+    "Python / R",
+    "github.com/dmlc/xgboost",
+    "Evaluate boosted trees with a suitable objective.",
+  ],
+  lgb: [
+    "LightGBM",
+    "Python / R",
+    "github.com/lightgbm-org/LightGBM",
+    "Compare gradient boosting with controlled tree complexity.",
+  ],
+  cat: [
+    "CatBoost",
+    "Python / R",
+    "github.com/catboost/catboost",
+    "Compare boosting with categorical predictors.",
+  ],
+  imb: [
+    "imbalanced-learn",
+    "Python",
+    "imbalanced-learn.org/stable/",
+    "Test sampling strategies within training folds.",
+  ],
+  life: [
+    "lifelines",
+    "Python",
+    "lifelines.readthedocs.io/en/latest/",
+    "Estimate survival curves and fit Cox models.",
+  ],
+  pt: ["PyTorch", "Python", "pytorch.org/", "Build and evaluate neural models."],
+  keras: ["Keras", "Python", "keras.io/", "Prototype and compare neural networks."],
+
+  tabpfn: [
+    "TabPFN",
+    "Python",
+    "github.com/PriorLabs/TabPFN",
+    "Optional tabular comparator for supported classification or regression tasks. Review model limits, licence, pretraining overlap and local data requirements.",
+  ],
+  biostr: [
+    "Biostrings",
+    "R",
+    "bioconductor.org/packages/release/bioc/html/Biostrings.html",
+    "Represent and manipulate biological sequences and calculate sequence features.",
+  ],
+  hf: [
+    "Transformers",
+    "Python",
+    "huggingface.co/docs/transformers/tasks/sequence_classification",
+    "Fine-tune a locally approved language model for text classification. Check language and domain coverage.",
+  ],
+  tfidf: [
+    "scikit-learn text features",
+    "Python",
+    "scikit-learn.org/stable/modules/feature_extraction.html",
+    "Fit a TF–IDF vocabulary within each training fold.",
+  ],
+  scipy: [
+    "SciPy signal",
+    "Python",
+    "docs.scipy.org/doc/scipy/reference/signal.html",
+    "Filter sampled waveforms and estimate spectra. Verify that online features use no future data.",
+  ],
+  mait: [
+    "MAIT",
+    "Python",
+    "github.com/PERSIMUNE/MAIT",
+    "Fit and interpret tabular binary, regression or survival models. Run analyses locally. Its binary workflow includes SHAP plots for structured predictors. The public app prepares scripts and displays saved results.",
+  ],
+  exp: [
+    "ExplaineR",
+    "R",
+    "github.com/PERSIMUNE/explainer",
+    "Explore SHAP contributions for individual predictions and subgroups, including class-specific explanations for multiclass models. Use a compatible fitted model and feature table.",
+  ],
+  shap: [
+    "SHAP",
+    "Python",
+    "shap.readthedocs.io/en/latest/",
+    "Explain a supported model output relative to a reference distribution. Verify whether the scale is probability, log odds or another score.",
+  ],
+  sk: [
+    "scikit-learn",
+    "Python",
+    "scikit-learn.org/stable/supervised_learning.html",
+    "Build preprocessing pipelines and compare regularised models and boosted trees.",
+  ],
+  tidy: [
+    "tidymodels",
+    "R",
+    "www.tidymodels.org/",
+    "Combine preprocessing, fitting and resampling in reproducible workflows.",
+  ],
+  sm: [
+    "statsmodels",
+    "Python",
+    "www.statsmodels.org/stable/api.html",
+    "Fit statistical regression or time-series reference models.",
+  ],
+  glm: [
+    "stats · glm",
+    "R",
+    "stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html",
+    "Fit a Poisson model with a log exposure offset where needed.",
+  ],
+  ord: [
+    "ordinal",
+    "R",
+    "cran.r-project.org/web/packages/ordinal/index.html",
+    "Fit cumulative link models for ordered classes.",
+  ],
+  ordered: [
+    "OrderedModel",
+    "Python",
+    "www.statsmodels.org/stable/generated/statsmodels.miscmodels.ordinal_model.OrderedModel.html",
+    "Model ordered outcomes with a logistic or probit link.",
+  ],
+  surv: [
+    "scikit-survival",
+    "Python",
+    "scikit-survival.readthedocs.io/en/stable/",
+    "Compare Cox models and survival forests with censoring-aware metrics.",
+  ],
+  rs: [
+    "survival",
+    "R",
+    "cran.r-project.org/web/packages/survival/index.html",
+    "Fit survival curves and Cox models. Check censoring and proportional hazards.",
+  ],
+  cr: [
+    "cmprsk",
+    "R",
+    "cran.r-project.org/web/packages/cmprsk/index.html",
+    "Estimate cumulative incidence or fit a Fine–Gray model for competing risks.",
+  ],
+  rr: [
+    "riskRegression",
+    "R",
+    "cran.r-project.org/web/packages/riskRegression/index.html",
+    "Estimate and assess time-specific risks, including competing risks.",
+  ],
+  ts: [
+    "StatsForecast",
+    "Python",
+    "nixtlaverse.nixtla.io/statsforecast/",
+    "Compare statistical forecasts such as seasonal naïve, AutoARIMA and exponential smoothing on a regular grid.",
+  ],
+  fable: [
+    "fable",
+    "R",
+    "fable.tidyverts.org/",
+    "Fit and compare benchmark, ARIMA and exponential smoothing forecasts.",
+  ],
+  time: [
+    "sktime",
+    "Python",
+    "www.sktime.net/",
+    "Work with time-series transformations, classification and forecasting. Check the estimator’s sampling requirements.",
+  ],
+  nk: [
+    "NeuroKit2",
+    "Python",
+    "neuropsychology.github.io/NeuroKit/",
+    "Process physiological signals such as ECG and extract features such as heart rate variability.",
+  ],
+  mne: [
+    "MNE-Python",
+    "Python",
+    "mne.tools/stable/",
+    "Preprocess EEG or MEG and extract epochs and spectral features.",
+  ],
+  sig: [
+    "signal",
+    "R",
+    "cran.r-project.org/web/packages/signal/index.html",
+    "Design filters and process sampled signals. Check phase and boundary effects.",
+  ],
+  text: ["quanteda", "R", "quanteda.io/", "Tokenise clinical text and construct document-feature matrices."],
+  bio: [
+    "Biopython SeqIO",
+    "Python",
+    "biopython.org/wiki/SeqIO",
+    "Parse sequence files before extracting features.",
+  ],
+  mon: [
+    "MONAI",
+    "Python",
+    "github.com/Project-MONAI/MONAI",
+    "Build medical imaging pipelines for preprocessing and segmentation.",
+  ],
+  tv: [
+    "Torchvision",
+    "Python",
+    "docs.pytorch.org/vision/stable/models.html",
+    "Compare pretrained image encoders or detection models after adapting inputs and labels.",
+  ],
+  pyod: [
+    "PyOD",
+    "Python",
+    "pyod.readthedocs.io/en/latest/",
+    "Compare outlier scores on feature vectors. Construct time-window features first for temporal data.",
+  ],
+  iso: [
+    "isotree",
+    "R",
+    "cran.r-project.org/web/packages/isotree/index.html",
+    "Score observations with isolation forests. Select alert thresholds separately.",
+  ],
+  river: [
+    "River · ADWIN",
+    "Python",
+    "riverml.xyz/latest/api/drift/ADWIN/",
+    "Monitor a scalar stream for changes in its mean. A distribution can shift without a mean change.",
+  ],
+  cp: [
+    "changepoint",
+    "R",
+    "cran.r-project.org/web/packages/changepoint/index.html",
+    "Compare retrospective changes in mean or variance in ordered data.",
+  ],
+  cluster: [
+    "scikit-learn clustering",
+    "Python",
+    "scikit-learn.org/stable/modules/clustering.html",
+    "Compare k-means, hierarchical or density-based groups.",
+  ],
+  rcl: [
+    "cluster",
+    "R",
+    "cran.r-project.org/web/packages/cluster/index.html",
+    "Use daisy for mixed data distances and pam for medoid clustering.",
+  ],
+  db: [
+    "dbscan",
+    "R",
+    "cran.r-project.org/web/packages/dbscan/index.html",
+    "Explore density-based clusters and noise.",
+  ],
+  pca: [
+    "scikit-learn decomposition",
+    "Python",
+    "scikit-learn.org/stable/modules/decomposition.html",
+    "Fit PCA and transform held-out numeric observations.",
+  ],
+  rp: [
+    "stats · prcomp",
+    "R",
+    "stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html",
+    "Inspect principal component loadings and variance explained.",
+  ],
+  dag: [
+    "DAGitty",
+    "Web / R",
+    "dagitty.net/",
+    "Draw a causal graph and inspect candidate adjustment sets conditional on its assumptions. Use variable concepts only.",
+  ],
+  dowhy: [
+    "DoWhy",
+    "Python",
+    "www.pywhy.org/dowhy/v0.13/user_guide/index.html",
+    "Specify a graph, examine identification and challenge assumptions with refutation analyses.",
+  ],
+  dml: [
+    "DoubleML",
+    "Python / R",
+    "docs.doubleml.org/stable/guide/models.html",
+    "Use an interactive regression model for binary treatment, selecting the ATE or ATTE score to match the estimand.",
+  ],
+  w: [
+    "WeightIt",
+    "R",
+    "ngreifer.github.io/WeightIt/",
+    "Construct balancing weights for an explicit estimand.",
+  ],
+  bal: [
+    "cobalt",
+    "R",
+    "cran.r-project.org/web/packages/cobalt/index.html",
+    "Inspect balance before and after weighting or matching.",
+  ],
+  match: [
+    "MatchIt",
+    "R",
+    "cran.r-project.org/web/packages/MatchIt/index.html",
+    "Construct matched samples and document changes to the target population.",
+  ],
+  tmle: [
+    "tmle",
+    "R",
+    "cran.r-project.org/web/packages/tmle/index.html",
+    "Target a marginal contrast for a binary treatment with an appropriate outcome specification.",
+  ],
+  grf: [
+    "grf",
+    "R",
+    "grf-labs.github.io/grf/reference/causal_forest.html",
+    "Fit causal forests for conditional average effects. Specify known randomisation probabilities in trials.",
+  ],
+  econ: [
+    "EconML",
+    "Python",
+    "www.pywhy.org/EconML/spec/estimation/forest.html",
+    "Estimate effect heterogeneity with causal forests. Check the model’s treatment and outcome assumptions.",
+  ],
+  dr: [
+    "EconML · DRLearner",
+    "Python",
+    "www.pywhy.org/EconML/spec/estimation/dr.html",
+    "Combine nuisance models with a final conditional treatment-effect model.",
+  ],
+  meta: [
+    "EconML · meta-learners",
+    "Python",
+    "www.pywhy.org/EconML/spec/estimation/metalearners.html",
+    "Compare S-, T- and X-learners for suitable outcomes.",
+  ],
+  gf: [
+    "pygformula",
+    "Python",
+    "pygformula.readthedocs.io/en/latest/",
+    "Simulate longitudinal outcomes under alternative intervention strategies.",
+  ],
+  gr: [
+    "gfoRmula",
+    "R",
+    "cran.r-project.org/web/packages/gfoRmula/index.html",
+    "Implement a parametric longitudinal g-formula with time-varying covariates.",
+  ],
+  did: [
+    "did",
+    "R",
+    "bcallaway11.github.io/did/",
+    "Estimate group-time treatment effects with multiple periods and adoption cohorts.",
+  ],
+  fix: [
+    "PyFixest",
+    "Python",
+    "pyfixest.org/difference-in-differences.html",
+    "Compare difference-in-differences and event-study estimators. Check comparison groups.",
+  ],
+  rd: [
+    "rdrobust",
+    "Python / R",
+    "rdpackages.github.io/",
+    "Estimate local discontinuities with bandwidth selection and robust bias-corrected inference.",
+  ],
+  iv: [
+    "ivreg",
+    "R",
+    "zeileis.github.io/ivreg/",
+    "Fit linear instrumental variable regression and inspect diagnostics.",
+  ],
+  iivm: [
+    "DoubleMLIIVM",
+    "Python",
+    "docs.doubleml.org/dev/api/generated/doubleml.irm.DoubleMLIIVM.html",
+    "Estimate a local effect with a binary instrument and binary treatment using cross-fitting.",
+  ],
+  rlm: [
+    "stats · lm",
+    "R",
+    "stat.ethz.ch/R-manual/R-devel/library/stats/html/lm.html",
+    "Fit linear arm contrasts. Use design-appropriate inference for clustering or stratification.",
+  ],
+};
+const assist = {
+  notes: [
+    "Extract information from notes",
+    "MedGemma 1.5 4B IT",
+    "Compare structured extraction against a rules baseline on synthetic or approved local text. Score field accuracy, negation, missing information and unsupported claims against independent annotations. Review access terms and language coverage.",
+    "huggingface.co/google/medgemma-1.5-4b-it",
+  ],
+  dna: [
+    "Represent DNA sequences",
+    "Nucleotide Transformer v2",
+    "For nucleotide strings, compare representations with a simple sequence baseline on held-out groups. A variant table or gene name alone is not a sequence.",
+    "huggingface.co/InstaDeepAI/nucleotide-transformer-v2-500m-multi-species",
+  ],
+  micro: [
+    "Represent microbial communities",
+    "MGM2",
+    "Consider for compatible community abundance tables with matching taxonomic or sequence information. Check feature coverage and study-level transfer. The earlier MGM publication does not validate this newer model.",
+    "huggingface.co/LudensZhang/MGM2",
+  ],
+  cells: [
+    "Represent single-cell transcriptomes",
+    "Geneformer",
+    "For compatible single-cell RNA expression data, compare with PCA and simple reference annotations. Separate donors across splits. Do not treat bulk expression as single-cell input.",
+    "huggingface.co/ctheodoris/Geneformer",
+  ],
+};
+Object.assign(catalog, {
+  nt: ["Nucleotide Transformer v2 · 500M", "Model card", assist.dna[3], assist.dna[2]],
+  mgm: ["MGM2 · research candidate", "Model card", assist.micro[3], assist.micro[2]],
+  geneformer: ["Geneformer", "Model card", assist.cells[3], assist.cells[2]],
+  medgemma: ["MedGemma 1.5 · 4B IT", "Model card", assist.notes[3], assist.notes[2]],
+});
+Object.assign(refs, {
+  ntpaper: ["Nucleotide Transformer · human genomics", "https://www.nature.com/articles/s41592-024-02523-z"],
+  mgmpaper: ["MGM · earlier microbiome foundation model", "https://pubmed.ncbi.nlm.nih.gov/41580987/"],
+  mgm2paper: ["MGM2 · preprint linked by the model authors", "https://doi.org/10.64898/2026.07.20.739063"],
+  composition: ["Compositional analysis of the microbiome", "https://pubmed.ncbi.nlm.nih.gov/27255738/"],
+  cellsref: [
+    "Geneformer · transfer learning in network biology",
+    "https://www.nature.com/articles/s41586-023-06139-9",
+  ],
+});
+
+function toolList(s, p) {
+  const ids = new Set(),
+    use = (...items) => items.forEach((x) => ids.add(x));
+  if (s.goal === "effect") {
+    if (s.design === "observed" || p.hold) use("dag", "dowhy");
+    if (!p.hold) {
+      if (s.endpoint === "time") use("rs", "rr");
+      else if (s.estimand === "subgroup") {
+        use("grf", "econ", "dr");
+        if (s.endpoint === "value") use("meta");
+      } else if (s.design === "observed") {
+        use("dml", "w", "bal", s.estimand === "treated" ? "match" : "tmle");
+      } else if (s.design === "trial") use("sm", "rlm");
+      else use(...{ long: ["gf", "gr"], did: ["did", "fix"], rd: ["rd"], iv: ["iv", "iivm"] }[s.design]);
+    }
+  } else if (!p.hold) {
+    if (s.goal === "predict") {
+      const t = s.target,
+        tab = s.inputs.includes("table");
+      if (tab && (["binary", "continuous"].includes(t) || (t === "survival" && s.compete === "no")))
+        use("mait");
+      if ((tab || s.inputs.includes("signal")) && ["binary", "class", "continuous"].includes(t)) use("exp");
+      if (["binary", "class", "continuous"].includes(t)) use("sk", "tidy", "shap");
+      if (t === "ordinal") use("ord", "ordered");
+      if (t === "count") use("sm", "glm");
+      if (t === "survival") s.compete === "no" ? use("surv", "rs") : use("cr", "rr", "rs");
+    }
+    if (s.goal === "forecast") s.series === "irregular" ? use("sm", "time") : use("ts", "fable", "time");
+    if (s.goal === "detect") {
+      if (s.unit === "shift") use("river", "cp");
+      else {
+        if (s.unit !== "row") use("time");
+        s.truth === "both" ? use("sk", "tidy") : use("pyod", "iso");
+      }
+    }
+    if (s.goal === "patterns")
+      s.explore === "map" ? use("pca", "rp") : use("cluster", s.explore === "density" ? "db" : "rcl");
+    if (s.goal === "vision") use("mon", "tv");
+    if (s.inputs?.includes("signal")) {
+      if (s.trace === "vitals" || s.sampling === "irregular") use("time");
+      else {
+        if (s.trace === "ecg") use("nk");
+        if (s.trace === "eeg") use("mne");
+        use("sig", "scipy", "time");
+      }
+    }
+    if (s.inputs?.includes("text")) {
+      use("text", "tfidf");
+      if (["binary", "class"].includes(s.target)) use("hf");
+    }
+    if (p.sources.includes("foundation")) use("tabpfn");
+    if (s.inputs?.includes("dna")) use("bio", "biostr");
+    if (s.inputs?.includes("image")) use("tv", "mon");
+  }
+  return [...ids].map((id) => {
+    const [name, language, path, why] = catalog[id];
+    return { name, language, url: "https://" + path, why };
+  });
+}
+
+const tips = {
+  goal: "Example — ECG windows used to classify rhythm belong under prediction. Estimating the next heart rate belongs under forecasting.",
+  target:
+    "Binary — readmitted within 30 days. Unordered — diagnosis A, B or C. Ordered — mild, moderate or severe. Continuous — blood pressure. Count — admissions. Time to event — time to relapse.",
+  follow: "A patient last observed on day 12 cannot automatically be counted as event-free at day 30.",
+  compete: "Death before a first readmission prevents that readmission.",
+  labels: "Examples include adjudicated diagnoses and verified event dates.",
+  rare: "Consider the number of cases in each validation split, not just the overall percentage.",
+  inputs:
+    "Tabular — age and lab values. Time series and signals — repeated vital signs, ECG or EEG. Text — clinical notes. Images — CT or MRI. DNA — nucleotide sequences. Microbiome — taxa by sample. Single-cell RNA — gene expression by cell.",
+  trace:
+    "Time series is the broader term. ECG and EEG are physiological waveforms. Repeated glucose values are also a time series.",
+  sampling:
+    "Regular — ECG at 250 Hz or hourly observations. Irregular — measurements taken at changing visit times.",
+  absent: "For example, MRI may be available at a specialist site but missing in routine care.",
+  priority:
+    "For patient-level interpretation, compare the same model output and reference group across patients.",
+  quality:
+    "Check when each result became available. A lab result reported after prediction time is unavailable even if the sample was collected earlier.",
+  unitSplit:
+    "If patients contribute multiple visits, decide whether the model will be used for new patients or their later visits.",
+  support:
+    "Count independent patients, events and forecast windows. Many rows can come from very few participants.",
+  state: "Example — define acceptable error or alert burden before looking at validation results.",
+  series:
+    "One series — daily hospital admissions. Many — daily admissions for each ward. Irregular — lab measurements at unscheduled visits.",
+  horizon:
+    "One step — tomorrow. Several steps — each of the next seven days. Long range — planning capacity several months ahead.",
+  season:
+    "Daily bed occupancy may have a weekly cycle. Check for recurrent patterns using training data only.",
+  future: "Public holidays are known in advance. Tomorrow’s observed laboratory values are not.",
+  kind: "Temperature is continuous. Admissions are counts. A rare procedure may have zero cases on most days.",
+  unit: "A miscoded record, one sensor spike, sustained desaturation and a hospital-wide coding change require different review procedures.",
+  truth:
+    "An unreviewed archive may contain unknown anomalies. A verified normal reference set is a stronger assumption.",
+  action: "A live sensor alert cannot use later measurements to decide whether to fire.",
+  explore: "Example — compare patient phenotypes or visualise relationships among correlated biomarkers.",
+  annotations:
+    "Masks outline a region. Boxes enclose it. Points mark locations. An image-level label only states that a finding is present.",
+  design:
+    "Examples include random allocation, treatment chosen at baseline, repeated dose adjustments, a policy rollout, a score cutoff or randomised encouragement.",
+  protocol:
+    "Example — among eligible adults at discharge, compare offering follow-up calls with usual care on 30-day readmission.",
+  estimand:
+    "ATE covers everyone eligible. ATT covers recipients. CATE compares average effects at particular baseline characteristics.",
+  endpoint:
+    "Examples include 30-day readmission, a measured change in blood pressure or time to readmission with loss to follow-up.",
+  overlap:
+    "If all high-risk patients receive treatment, their untreated outcomes cannot be directly compared at that risk level.",
+  random: "An entire ward may receive the same intervention even though outcomes are measured per patient.",
+  feedback: "An earlier dose may change a laboratory result that guides the next dose.",
+  rollout: "Different hospitals may introduce the same policy in different months.",
+  threshold: "A risk score of 10 may mandate referral or only make referral more likely.",
+  instrument:
+    "An invitation may encourage attendance. If it also changes behaviour through another pathway, exclusion is doubtful.",
+};
+function illustrative(s, p) {
+  if (p.hold)
+    return tips[
+      s.goal === "effect"
+        ? s.design === "observed" && s.overlap
+          ? "overlap"
+          : s.design === "iv"
+            ? "instrument"
+            : s.design === "rd"
+              ? "threshold"
+              : s.design === "did"
+                ? "rollout"
+                : "protocol"
+        : s.goal === "vision"
+          ? "annotations"
+          : s.quality === "no"
+            ? "quality"
+            : s.goal === "forecast"
+              ? "series"
+              : s.labels === "none"
+                ? "labels"
+                : "follow"
+    ];
+  if (s.goal === "effect")
+    return {
+      observed:
+        "Compare a follow-up programme with usual care after discharge. Define whether the target is all eligible patients, participants or groups defined by baseline risk.",
+      trial: "Compare 30-day outcomes by assigned follow-up programme, regardless of attendance.",
+      long: tips.feedback,
+      did: tips.rollout,
+      rd: tips.threshold,
+      iv: tips.instrument,
+    }[s.design];
+  if (s.goal === "predict" && s.target === "binary" && s.inputs.includes("text"))
+    return "From notes available at discharge, predict a follow-up visit within 30 days. Exclude later addenda and explicit reports of that visit.";
+  if (s.inputs?.includes("micro"))
+    return "Compare gut community profiles across independent cohorts. Check whether a model distinguishes the study site instead of the phenotype.";
+  if (s.inputs?.includes("dna"))
+    return "Compare sequence representations for a prespecified research label. Hold out related sequences together and group by donor when applicable.";
+  if (s.inputs?.includes("cells"))
+    return "Explore cell groups across donors and check whether the structure replicates in a separate donor cohort.";
+  if (s.goal === "predict" && s.trace === "ecg" && s.target === "class")
+    return "Compare sinus rhythm, atrial fibrillation and other rhythms using ECG-derived features. Explain the atrial fibrillation output for both patients on the same scale.";
+  if (s.goal === "predict")
+    return {
+      binary:
+        "Predict whether a follow-up visit occurs within 30 days using information available at the index visit.",
+      class:
+        "For a classifier with three rhythm classes, select the same class for both patients before comparing explanations.",
+      ordinal:
+        "Predict a severity grade. Specify whether a two-grade error is more consequential than a one-grade error.",
+      continuous: "Predict systolic blood pressure in mmHg. Compare errors on that scale.",
+      count: "Predict hospital admissions per year, accounting for differing observation time.",
+      survival:
+        "Estimate two-year relapse risk. Distinguish loss to follow-up from a competing event such as death.",
+    }[s.target];
+  return { forecast: tips.horizon, detect: tips.unit, vision: tips.annotations, patterns: tips.explore }[
+    s.goal
+  ];
+}
+
+function questions(s) {
+  let q = [];
+  function ask(k, label, choices) {
+    q.push({ k, label, choices });
+  }
+  const yes = { yes: "Yes", no: "No", unknown: "Unsure" };
+  ask("goal", "What is your main research question?", goals);
+  if (!s.goal) return q;
+  if (s.goal === "effect") {
+    causalQuestions(s, ask);
+    return q;
+  }
+  if (s.goal === "predict") {
+    ask(
+      "target",
+      "What is the outcome?",
+      Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v[0]])),
+    );
+    if (s.target === "binary")
+      ask("follow", "Can you determine the outcome by the target time for everyone?", {
+        yes: "Yes, or measured at baseline",
+        no: "No, follow-up can end earlier",
+        unknown: "Unsure",
+      });
+    if (s.target === "survival") ask("compete", "Can another event prevent the event of interest?", yes);
+    if (s.target === "binary" && ["no", "unknown"].includes(s.follow)) return q;
+    ask("labels", "Do you have verified outcome labels for training?", {
+      all: "Yes, for the training sample",
+      some: "Only for a subset",
+      none: "No",
+    });
+    if (s.labels === "none") return q;
+    if (["binary", "class"].includes(s.target)) ask("rare", "Are some outcomes rare?", yes);
+  }
+  if (s.goal === "forecast") {
+    ask("series", "What will you forecast?", {
+      one: "One regularly sampled series",
+      panel: "Many regularly sampled series",
+      irregular: "Irregular observations",
+    });
+    ask("horizon", "How far ahead?", { one: "One step", many: "Several steps", long: "Long range" });
+    ask("season", "Is there a repeating cycle?", yes);
+    ask("future", "Additional predictors at the forecast origin", {
+      known: "Future values known in advance",
+      past: "Only past measurements available",
+      none: "No additional predictors",
+    });
+    ask("kind", "What values can the target take?", {
+      real: "Continuous values",
+      counts: "Non-negative counts",
+      sparse: "Intermittent counts with many zeros",
+    });
+  }
+  if (s.goal === "detect") {
+    ask("unit", "What could be anomalous?", {
+      row: "An independent record",
+      point: "A time point",
+      episode: "A sustained episode",
+      shift: "A population or sensor shift",
+    });
+    if (s.unit !== "shift")
+      ask("truth", "Which examples are available?", {
+        both: "Verified normal and anomalous examples",
+        normal: "A trusted normal reference sample",
+        mixed: "Unlabelled, possibly contaminated data",
+      });
+    ask("action", "How will flags be reviewed?", {
+      batch: "Retrospective review",
+      live: "As observations arrive",
+    });
+  }
+  if (s.goal === "patterns")
+    ask("explore", "What are you looking for?", {
+      groups: "Subgroups",
+      map: "Low-dimensional representation",
+      density: "Irregular groups and noise",
+    });
+  if (s.goal === "vision")
+    ask("annotations", "Available image annotations", {
+      mask: "Pixel or voxel masks",
+      box: "Bounding boxes",
+      point: "Point annotations",
+      label: "Image-level labels only",
+      none: "No annotations",
+    });
+  if (s.goal === "vision" && ["label", "none"].includes(s.annotations)) return q;
+  if (["predict", "patterns"].includes(s.goal) || (s.goal === "detect" && s.unit === "row"))
+    ask("inputs", "Which inputs are available? Select all that apply.", modes);
+  if (q.some((o) => o.k === "inputs") && s.inputs?.includes("signal")) {
+    ask("trace", "Which time series are you analysing?", {
+      ecg: "Electrocardiogram (ECG)",
+      eeg: "Electroencephalogram (EEG)",
+      vitals: "Repeated vital signs or lab values",
+      other: "Other sampled signals",
+    });
+    ask("sampling", "How are the observations sampled?", { regular: "Regular", irregular: "Irregular" });
+  }
+  if (q.some((o) => o.k === "inputs") && s.inputs?.length > 1)
+    ask("absent", "Can an input type be absent at use time?", yes);
+  if (s.goal === "predict")
+    ask("priority", "What is the main priority for this prediction?", {
+      risk: "Estimate an absolute risk or value",
+      rank: "Prioritise cases for review",
+      transparent: "Explain individual predictions",
+    });
+  if (["predict", "forecast"].includes(s.goal))
+    ask("quality", "Are target definitions and input timing verified?", {
+      yes: "Yes, checked against source definitions",
+      no: "No, or unresolved timing concerns",
+    });
+  if (s.quality === "no") return q;
+  ask(
+    "unitSplit",
+    "What should the evaluation represent?",
+    s.goal === "forecast" && s.series === "one"
+      ? { later: "Later periods of this series", other: "New independent series" }
+      : {
+          new: "New independent cases, one row each",
+          repeat: "New patients, multiple rows per patient",
+          later: "Future observations in known units",
+          site: "A different hospital or site",
+        },
+  );
+  if (s.unitSplit === "other" && s.series === "one") return q;
+  if (["predict", "forecast", "vision"].includes(s.goal))
+    ask("support", "Is there enough information for development and evaluation?", {
+      limited: "Limited observations, events or history",
+      reviewed: "Assessed and adequate for this analysis",
+      unknown: "Not assessed",
+    });
+  ask("state", "Has the model or method met the evaluation criteria set in advance?", {
+    start: "Planning or not yet evaluated",
+    pass: "Yes, in internal validation",
+    fail: "No, in internal validation",
+  });
+  return q;
+}
+const baseCase = {
+  goal: "predict",
+  priority: "risk",
+  quality: "yes",
+  target: "binary",
+  follow: "yes",
+  labels: "all",
+  rare: "unknown",
+  inputs: ["table"],
+  unitSplit: "new",
+  support: "limited",
+  state: "start",
+};
+const examples = {
+  clinic: [
+    "Clinic visits",
+    {
+      goal: "predict",
+      priority: "risk",
+      quality: "yes",
+      target: "binary",
+      follow: "yes",
+      labels: "all",
+      rare: "unknown",
+      inputs: ["table"],
+      unitSplit: "new",
+      support: "limited",
+      state: "start",
+    },
+  ],
+  repeat: ["Repeat visits", { ...baseCase, unitSplit: "repeat" }],
+  bp: ["Blood pressure", { ...baseCase, target: "continuous", support: "reviewed" }],
+  relapse: ["Time to relapse", { ...baseCase, target: "survival", compete: "no", support: "reviewed" }],
+  visits: ["Admission counts", { ...baseCase, target: "count", support: "reviewed" }],
+  severity: ["Severity grades", { ...baseCase, target: "ordinal", support: "reviewed" }],
+  phenotype: [
+    "Patient subgroups",
+    { goal: "patterns", explore: "groups", inputs: ["table"], unitSplit: "site", state: "start" },
+  ],
+  notes: [
+    "Clinical notes",
+    { ...baseCase, inputs: ["text"], rare: "yes", priority: "transparent", support: "reviewed" },
+  ],
+  rhythm: [
+    "ECG classes",
+    {
+      goal: "predict",
+      target: "class",
+      labels: "all",
+      rare: "yes",
+      inputs: ["signal", "table"],
+      trace: "ecg",
+      sampling: "regular",
+      absent: "no",
+      unitSplit: "repeat",
+      priority: "transparent",
+      quality: "yes",
+      support: "reviewed",
+      state: "start",
+    },
+  ],
+  beds: [
+    "Bed demand",
+    {
+      goal: "forecast",
+      quality: "yes",
+      series: "one",
+      horizon: "many",
+      season: "yes",
+      future: "known",
+      kind: "counts",
+      unitSplit: "later",
+      support: "reviewed",
+      state: "start",
+    },
+  ],
+  monitor: [
+    "Sensor alerts",
+    { goal: "detect", unit: "episode", truth: "normal", action: "live", unitSplit: "repeat", state: "start" },
+  ],
+  scan: [
+    "Image masks",
+    { goal: "vision", annotations: "mask", unitSplit: "site", support: "limited", state: "start" },
+  ],
+  combined: [
+    "Multimodal risk",
+    {
+      goal: "predict",
+      priority: "risk",
+      quality: "yes",
+      target: "survival",
+      compete: "yes",
+      labels: "all",
+      inputs: ["table", "image", "text"],
+      absent: "yes",
+      unitSplit: "site",
+      support: "unknown",
+      state: "start",
+    },
+  ],
+  genetics: ["DNA sequences", { ...baseCase, inputs: ["dna"], unitSplit: "site", support: "reviewed" }],
+  gut: ["Gut microbiome", { ...baseCase, inputs: ["micro"], unitSplit: "site", support: "reviewed" }],
+  cells: [
+    "Single-cell RNA",
+    { goal: "patterns", explore: "groups", inputs: ["cells"], unitSplit: "repeat", state: "start" },
+  ],
+  effects: [
+    "Treatment effects",
+    {
+      goal: "effect",
+      design: "observed",
+      protocol: "yes",
+      estimand: "subgroup",
+      endpoint: "binary",
+      overlap: "yes",
+    },
+  ],
+};
+function plan(s) {
+  let steps = [],
+    warnings = [],
+    sources = new Set(),
+    hold = false,
+    title = "";
+  const add = (a, b) => steps.push([a, b]),
+    warn = (t) => warnings.push(t),
+    ref = (...a) => a.forEach((k) => sources.add(k));
+  function finish() {
+    return { title, steps, warnings, sources: [...sources], hold };
+  }
+  function stop(t, b) {
+    title = t;
+    hold = true;
+    add("Resolve this first", b);
+    return finish();
+  }
+  const g = s.goal;
+  if (g === "effect") return causalPlan(s);
+  if (s.quality === "no")
+    return stop(
+      "Resolve data definitions",
+      "Check the data dictionary, units, duplicated observations, missing codes and time stamps against the study protocol. Document unresolved checklist items. A checklist score cannot establish that the target or timing is valid.",
+    );
+  if (g === "predict") {
+    ref("clinical", "size");
+    if (s.labels === "none")
+      return stop(
+        "Obtain reference outcomes",
+        "Define an annotation protocol or choose exploratory analysis. Unlabelled groups do not establish prediction accuracy.",
+      );
+    if (s.target === "binary" && s.follow !== "yes")
+      return stop(
+        "Resolve incomplete follow-up",
+        "Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
+      );
+    if (s.labels === "some")
+      warn(
+        "Compare labelled and unlabelled samples for selection bias. Reserve independently verified outcomes for evaluation.",
+      );
+    const [label, base, alt, metric] = targets[s.target];
+    title = base;
+    add(
+      "Define the prediction",
+      "Specify who is eligible, the index time, observation window and outcome horizon. Exclude predictors recorded after the index time, including retrospective codes.",
+    );
+    if (s.target === "survival" && s.compete !== "no") {
+      ref("competing");
+      title = "Competing-risk assessment";
+      add(
+        "Clarify the estimand",
+        s.compete === "yes"
+          ? "For absolute risk, estimate cumulative incidence with Aalen–Johansen as a reference. Compare cause-specific models for all causes combined into cumulative incidence or a Fine–Gray model for the event of interest."
+          : "Determine which events preclude the endpoint before fitting. For absolute risk with competing events, use cumulative incidence rather than one minus Kaplan–Meier.",
+      );
+      if (s.compete === "unknown") warn("Resolve competing events before choosing a survival estimator.");
+    } else add("Fit a reference model", base + ". " + alt);
+    if (s.rare === "yes")
+      add(
+        "Preserve prevalence",
+        "Keep the evaluation sample representative. Apply weighting or resampling only inside training folds. Check probability calibration after any prevalence change.",
+      );
+    add("Measure performance", metric);
+    ref("caution");
+    add(
+      "Explain a prediction for two patients",
+      "Use held-out cases, a common reference population and the same output scale. " +
+        (s.target === "class"
+          ? "Choose the same class for both patients. "
+          : s.target === "survival"
+            ? "Choose the same event, time horizon and risk definition for both patients. A hazard score is different from absolute risk. "
+            : s.target === "ordinal"
+              ? "Use the same cumulative probability threshold. "
+              : s.target === "count"
+                ? "Compare rates at the same exposure. "
+                : "") +
+        "Compare local contributions feature by feature. With SHAP, verify that the reference plus all contributions reconstructs the model output. Correlated variables may share attribution. Check stability across folds and plausible reference groups.",
+    );
+    if (s.target === "binary" || s.target === "class")
+      add(
+        "Illustrative comparison",
+        "Suppose the reference probability is 20%. For patient A, the first feature adds 10 percentage points and all others add 5, giving 35%. For patient B, the same feature adds 2 and the rest subtract 4, giving 18%. Of the 17-point gap, 8 points come from the first feature and 9 from the others. Do not apply this arithmetic to log odds or infer a treatment effect.",
+      );
+    warnings.push(
+      "Feature contributions explain the fitted model. They do not establish why a patient experienced an outcome or what an intervention would change.",
+    );
+    add(
+      "Match the intended use",
+      {
+        risk: "Evaluate the predictions on their original scale. Compare observed and predicted values across clinically relevant ranges and subgroups.",
+        rank: "Define a review capacity and a priority criterion. Measure how many relevant cases are captured at that capacity and examine missed cases.",
+        transparent:
+          "Start with a sparse model or additive effects. Check coefficient or explanation stability across resamples. An association is not a causal explanation.",
+      }[s.priority],
+    );
+  }
+  if (g === "forecast") {
+    ref("forecast");
+    title = s.season === "yes" ? "Seasonal naïve forecast" : "Last-observation forecast";
+    if (s.series === "one" && s.unitSplit !== "later")
+      return stop(
+        "Check the evaluation target",
+        "A single series supports testing on later periods. To test transfer to new patients or sites, obtain separate series from those units.",
+      );
+    if (s.horizon === "long" && s.season !== "yes")
+      warn(
+        "Define the long horizon in elapsed time. With no established seasonal cycle, specify a duration before backtesting.",
+      );
+    if (s.series === "irregular") {
+      title = "Define forecast times first";
+      add(
+        "Respect irregular sampling",
+        "Define the target at fixed elapsed horizons. Compare the last available observation with a continuous-time state-space model. Record gaps and measurement frequency. If aggregating to a grid, use past-only bins and distinguish no observation from zero.",
+      );
+    } else {
+      add(
+        "Build an honest baseline",
+        s.season === "yes"
+          ? "Predict the value from the same phase of the last available cycle. For daily beds and a weekly cycle, use the most recent observed matching weekday. Also test the last value."
+          : "Carry the last value forward. Inspect trends and possible cycles on training data before adding drift or seasonal terms.",
+      );
+      add(
+        "Compare parsimonious alternatives",
+        s.kind === "real"
+          ? "Compare exponential smoothing and ARIMA. Inspect residual autocorrelation. Add seasonal terms only if repeated cycles are available."
+          : s.kind === "counts"
+            ? "Compare a lagged Poisson model with negative binomial regression for overdispersion. Preserve non-negative expected counts."
+            : "Compare a zero forecast, a Croston-type method for intermittent demand and a two-part model for occurrence and positive magnitude. Check performance on non-zero periods.",
+      );
+    }
+    if (s.series !== "irregular" && s.support === "reviewed") {
+      ref("lags");
+      add(
+        "Test a nonlinear forecast",
+        "Compare gradient boosting on past lags, shifted rolling summaries and calendar features against the same baseline origins. Choose the loss for the target scale. Tune depth and lag length on earlier windows only.",
+      );
+    }
+    if (s.series === "panel")
+      add(
+        "Pool cautiously",
+        "Compare separate series models with a shared lag-based model. Construct lags within each series. Report unit-level and pooled error so large units cannot hide poor transfer.",
+      );
+    if (s.series === "irregular" && s.kind !== "real")
+      add(
+        "Handle counts",
+        "Use an exposure-aware count observation model and separate measurement gaps from zero events.",
+      );
+    add(
+      "Construct predictors",
+      {
+        known:
+          "Include only covariates actually known at the origin, such as calendar indicators. Archive the version available then.",
+        past: "Lag predictors or forecast them within each training window. Never substitute their realised future values.",
+        none: "Build lags and rolling summaries from observations available at the origin.",
+      }[s.future],
+    );
+    add(
+      "Backtest chronologically",
+      {
+        one: "Advance the origin one step at a time.",
+        many: "Compare direct horizon-specific forecasts with recursion using predicted values for unavailable lags.",
+        long: "Reserve complete forecast windows and check whether enough cycles remain. Describe historical scenarios if long-range accuracy is not estimable.",
+      }[s.horizon] +
+        " Refit on expanding or sliding windows and score each horizon separately. Keep the final period untouched.",
+    );
+    add(
+      "Quantify error",
+      "Report MAE and bias by horizon plus prediction interval coverage and width. Use scaled errors only with a non-zero training denominator. Avoid percentage errors around zero.",
+    );
+  }
+  if (g === "detect") {
+    ref("outlier");
+    if (s.unit === "shift") {
+      title = "Distribution shift monitoring";
+      add(
+        "Establish a reference",
+        "Freeze a representative reference window. Compare missingness, category frequencies and distributions by site and device. Check coding or unit changes first.",
+      );
+      add(
+        "Monitor change",
+        "Compare rolling quantiles or proportions with historical variation. For gradual shifts consider a cumulative sum chart. Calibrate thresholds on stable windows, accounting for repeated tests.",
+      );
+      add(
+        "Audit alerts",
+        "Replay known changes. Measure detection delay and false alarms per stable period. Check downstream performance when labels arrive. A shift alone does not demonstrate harm.",
+      );
+    } else {
+      const temporal = s.unit !== "row";
+      if (temporal) ref("episodes", "forecast");
+      title =
+        s.truth === "both"
+          ? "Supervised anomaly detection"
+          : s.truth === "normal"
+            ? "Novelty detection"
+            : temporal
+              ? "Residual-based screening"
+              : "Outlier screening";
+      add(
+        "Define a flag",
+        temporal
+          ? "Define the reference period, expected cycles and a training-only baseline. Compare each value with a past-only forecast and scale residuals using a robust estimate of dispersion. Check zero dispersion separately."
+          : "Start with explicit plausibility rules and robust deviations from training medians. Verify units and stratify by meaningful reference groups.",
+      );
+      add(
+        "Choose a comparator",
+        {
+          both: "Compare a threshold rule with a penalised classifier using independently confirmed labels. Separate tuning and evaluation by unit or episode.",
+          normal:
+            "Fit a one-class SVM or novelty-mode Local Outlier Factor on verified normal examples only. Score unseen examples. Use a held-out normal set to estimate false alarms.",
+          mixed:
+            "Compare robust screening with Isolation Forest. Investigate contamination and masking. Treat the score as review priority, never a diagnosis.",
+        }[s.truth],
+      );
+      if (s.unit === "episode")
+        add(
+          "Define event matching",
+          "Specify minimum duration, allowed gaps and an onset tolerance. Merge adjacent flags, match alerts to adjudicated episodes once and report alert delay. Keep entire episodes together.",
+        );
+      add(
+        "Audit the review queue",
+        (s.truth === "both"
+          ? "Measure precision, recall and false alerts at a prespecified review capacity."
+          : "Review samples of both flagged and unflagged observations. Without verified positives, sensitivity cannot be estimated from the scores alone.") +
+          (temporal
+            ? " Count false alarms per monitored time unit and report exposure."
+            : " Record the fraction sent for review."),
+      );
+    }
+    add(
+      "Choose the operating point",
+      s.action === "live"
+        ? "Replay the stream in arrival order. Freeze thresholds before testing and log delays, repeated alerts and drift."
+        : "Choose a review budget on development data and audit a separate batch. Check flags with a domain expert before any exclusion.",
+    );
+  }
+  if (g === "patterns") {
+    ref("cluster");
+    title = { groups: "Subgroup discovery", map: "Dimension reduction", density: "Density-based clustering" }[
+      s.explore
+    ];
+    add(
+      "Define similarity",
+      "Choose the observational unit. Examine missingness and redundant variables. Scale continuous features and justify the distance. For mixed variables, consider Gower dissimilarity with medoids.",
+    );
+    add(
+      "Compare structure",
+      {
+        groups:
+          "For scaled numeric variables compare k-means with hierarchical clustering. Vary cluster count and initialisation. Investigate whether site or missingness drives membership.",
+        map: "Start with PCA for scaled numeric features. Check variance explained and loadings. Compare a nonlinear embedding across seeds and neighbourhood sizes. Visual separation alone cannot establish subgroups.",
+        density:
+          "Compare DBSCAN across neighbourhood radii and minimum group sizes. Inspect the proportion labelled noise and sensitivity to feature scaling. Noise points are not necessarily errors.",
+      }[s.explore],
+    );
+    add(
+      "Check stability",
+      s.explore === "map"
+        ? "Check reconstruction error on held-out data when the method supports reconstruction. Compare neighbourhood preservation across resamples."
+        : "Compare assignments on common observations across resamples with the adjusted Rand index. Use silhouette only with a suitable distance. Seek independent replication before naming phenotypes.",
+    );
+  }
+  if (g === "vision") {
+    ref("image");
+    if (["none", "label"].includes(s.annotations))
+      return stop(
+        "Localisation labels needed",
+        s.annotations === "label"
+          ? "Image-level labels can support image classification. For direct assessment of localisation, obtain independently reviewed points, boxes or masks."
+          : "Define an annotation guide, obtain repeated expert annotations on a subset and reserve independent cases for evaluation.",
+      );
+    const [name, base, metric] = {
+      mask: [
+        "Semantic segmentation",
+        "Compare thresholding where meaningful with U-Net or nnU-Net. Use 3D context when volume spacing and memory permit.",
+        "Report per-case Dice and a boundary distance in physical units. Prespecify handling of empty masks and small structures.",
+      ],
+      box: [
+        "Object detection",
+        "Compare a simple candidate generator with a detector such as Faster R-CNN. Define overlap and one-to-one matching rules.",
+        "Report average precision at stated overlap thresholds and lesion sensitivity at fixed false positives per scan.",
+      ],
+      point: [
+        "Point localisation",
+        "Compare local maxima with heatmap regression. Specify a matching radius in physical units and match each point once.",
+        "Report localisation error, sensitivity and false positives per image. Do not treat point labels as segmentation masks.",
+      ],
+    }[s.annotations];
+    title = name;
+    add(
+      "Prepare images",
+      "Split by patient before extracting patches. Standardise orientation and spacing, verify mask alignment where relevant and restrict augmentation to plausible training transformations.",
+    );
+    add("Compare methods", base);
+    add(
+      "Evaluate by patient",
+      metric + " Examine disagreement between annotators and performance by scanner.",
+    );
+  }
+  if (s.inputs) {
+    if (s.inputs.includes("signal"))
+      add(
+        "Prepare the time series",
+        s.sampling === "regular"
+          ? {
+              ecg: "Verify lead placement, sample rate and artefacts. Review detected R peaks before deriving RR intervals and heart rate variability. Keep all recordings from one patient together for new-patient evaluation.",
+              eeg: "Verify electrode labels, referencing, sample rate and artefacts. Define epochs around the event of interest and compare spectral band power with learned features. Avoid leakage between adjacent epochs.",
+              vitals:
+                "For hourly vital signs, compare past-only lags, trends, minima and variability. Distinguish a carried-forward value from a new measurement.",
+              other:
+                "Record sampling rate and units. Define window length and overlap. Verify filters and avoid using future samples for real-time predictions.",
+            }[s.trace]
+          : "For irregular lab or vital-sign series, record the elapsed time between visits and the observation process. Keep missingness distinct from a measured zero.",
+      );
+    for (const key of s.inputs) {
+      const phrase = {
+        table:
+          "Check units and predictor availability. Fit imputation, category encoding and scaling on training data. Exclude patient IDs from predictors.",
+        image:
+          "Group scans by patient. Check acquisition protocol. Compare prespecified image measurements with embeddings from a pretrained ResNet or DenseNet. Apply plausible augmentation only during training.",
+        text: "Remove identifiers and text added after the analysis cutoff. Compare word or character TF–IDF with contextual embeddings from a language-matched clinical transformer. Check for copied notes across splits.",
+        signal:
+          (s.sampling === "regular"
+            ? "Define windows and sampling frequency. Compare amplitude, variability and frequency-band features with a temporal convolutional or recurrent encoder."
+            : "Include time gaps and observation masks. Compare elapsed-time summaries with a time-aware recurrent encoder. Avoid interpolation across the prediction boundary.") +
+          " Keep overlapping windows together.",
+        micro:
+          "Confirm whether entries are counts or proportions and how taxa were defined. Account for compositional structure and zeros. Review study, sequencing platform and batch effects before pooling.",
+        cells:
+          "Review cell annotations, donor counts, tissue and batch. Partition by donor before learning transformations. Cells from the same donor do not constitute independent patients.",
+        dna: "Check sequence quality, orientation and length. Compare normalised k-mer counts with a pretrained genomic encoder. Keep related sequences together and investigate batch effects.",
+      }[key];
+      add(key === "signal" ? "Extract temporal features" : modes[key] + " preparation", phrase);
+    }
+    if (
+      s.inputs.includes("table") &&
+      g === "predict" &&
+      ["binary", "class", "continuous"].includes(s.target) &&
+      s.support === "reviewed"
+    ) {
+      ref("foundation");
+      add(
+        "Optional tabular comparator",
+        "For a supported classification or regression task, consider TabPFN. Verify model limits, licence, pretraining overlap and performance against the same baseline on identical splits.",
+      );
+    }
+    if (s.inputs.length > 1) {
+      ref("fusion");
+      add(
+        "Test multimodal value",
+        "Evaluate each modality separately, then concatenate scaled features or embeddings." +
+          (g === "predict"
+            ? " Compare late fusion using out-of-fold predictions for the combiner."
+            : " Compare results with and without each modality.") +
+          (s.absent === "no"
+            ? " Verify this availability assumption at deployment."
+            : " Evaluate absent modalities explicitly and specify a fallback for each available combination."),
+      );
+    }
+  }
+  if (s.support === "limited")
+    warn(
+      "Treat this as a feasibility analysis. Reduce model complexity, quantify uncertainty and obtain more independent observations, events or history before drawing performance conclusions.",
+    );
+  if (s.support === "unknown")
+    warn(
+      "Plan effective sample size before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
+    );
+  if (s.unitSplit) {
+    const split = {
+      new: "Hold out independent units. Never split derived samples from one unit between training and evaluation.",
+      repeat:
+        "Keep all records from one patient in the same partition. Resample patients when estimating uncertainty.",
+      later:
+        "Use chronological splits. Allow only history available at the cutoff and remove training examples whose target window extends into evaluation.",
+      site: "Reserve entire sites for evaluation. Check case mix, acquisition differences and patients appearing at multiple sites.",
+    }[s.unitSplit];
+    add(
+      "Partition before preprocessing",
+      split +
+        ((g === "forecast" || (g === "detect" && s.unit !== "row")) && s.unitSplit !== "later"
+          ? " Preserve time order within each partition."
+          : "") +
+        " Estimate all learned transformations within training folds.",
+    );
+  }
+  if (s.state === "fail")
+    add(
+      "Reassess or stop",
+      "Check label quality, leakage, data coverage and baseline errors. Prespecify any revisions. Reusing the test set for tuning invalidates an independent evaluation.",
+    );
+  else if (s.state === "pass")
+    add(
+      "Confirm independently",
+      "Freeze the full protocol, including thresholds. Evaluate on independent data, report uncertainty and assess relevant subgroups. Passing internal criteria does not establish clinical utility.",
+    );
+  else
+    add(
+      "Before comparisons",
+      "Define acceptable error, uncertainty and subgroup performance in advance. Use development data for selection. Reserve an independent assessment when feasible.",
+    );
+  const order = (t) =>
+    t.startsWith("Define the prediction") || t === "Clarify the estimand"
+      ? 0
+      : t.startsWith("Partition")
+        ? 1
+        : t.endsWith(" preparation") ||
+            t === "Extract temporal features" ||
+            t === "Prepare the time series" ||
+            t === "Prepare images" ||
+            t === "Construct predictors"
+          ? 2
+          : t.startsWith("Explain a prediction") || t === "Illustrative comparison"
+            ? 5
+            : t.startsWith("Measure performance") ||
+                t.startsWith("Match the intended") ||
+                t.startsWith("Quantify error")
+              ? 5
+              : t === "Reassess or stop" || t === "Confirm independently" || t === "Before comparisons"
+                ? 6
+                : 3;
+  steps.sort((a, b) => order(a[0]) - order(b[0]));
+  return finish();
+}
+function visible(s) {
+  const out = {};
+  for (const { k, choices } of questions(s)) {
+    if (k === "inputs") {
+      const a = Object.keys(choices).filter((v) => s.inputs?.includes(v));
+      if (a.length) out.inputs = a;
+    } else if (Object.hasOwn(choices, s[k])) out[k] = s[k];
+  }
+  return out;
+}
+const checks = [
+  [
+    "Dictionary coverage",
+    "Map every input column to the dictionary and verify its role before deriving features.",
+  ],
+  [
+    "Patient identifiers",
+    "Check whether identifiers are absent, missing or repeated. For genuine repeat visits, group by patient when testing on new patients. A visit ID alone may not identify repeat patients.",
+  ],
+  [
+    "Character encoding",
+    "Verify that importing the data preserves characters and category labels, including non-English text.",
+  ],
+  [
+    "Duplicates",
+    "Resolve duplicate rows or columns and keep copies out of separate training and test partitions.",
+  ],
+  [
+    "Identifier layout",
+    "Verify the ID role. Moving a correctly identified ID column is a formatting change only.",
+  ],
+  [
+    "Outcome layout",
+    "Confirm the outcome role and exclude outcomes from predictors. Column order alone does not affect algorithm choice.",
+  ],
+  [
+    "Numeric formatting",
+    "Check decimal marks, grouping characters and import rules before converting measurements.",
+  ],
+  [
+    "Missing-value codes",
+    "Investigate missing markers by variable. Distinguish missing predictors from missing outcomes. If imputing predictors, learn the imputation within training folds.",
+  ],
+  [
+    "Entirely missing records or variables",
+    "Confirm whether an empty field or record reflects a failed import. Do not invent values for a wholly absent measurement.",
+  ],
+  [
+    "Definitions and units",
+    "Reconcile the variable definitions and units across sites before combining observations or scaling inputs.",
+  ],
+  [
+    "Numeric ranges",
+    "Review out-of-range values against source records and reference units before transforming them.",
+  ],
+  [
+    "Category dictionary",
+    "Resolve unlisted labels. Plan for unseen levels at validation and fit encoders on training data.",
+  ],
+  [
+    "Rare categories",
+    "Check level frequencies within training folds. Do not merge meaningful subgroups solely to raise a score.",
+  ],
+  [
+    "Correlated predictors",
+    "Investigate duplicated measurements or leakage. Consider regularisation and check the stability of explanations.",
+  ],
+  [
+    "Extreme values",
+    "Adjudicate flags before exclusion. Rare true measurements can be clinically important.",
+  ],
+  ["Dates and times", "Verify time zones, event order and availability at the analysis cutoff."],
+  ["Decimal notation", "Check parsing with examples from each data source."],
+  [
+    "Language",
+    "Check language coverage and validate translations. Preserve the source text where permitted.",
+  ],
+  ["Terminology", "Document coding systems, mappings and versions."],
+  [
+    "Consistency over time",
+    "Check for definition changes across sites or eras and evaluate temporal or site transfer.",
+  ],
+  ["Data errors", "Resolve implausible records against the source and document corrections."],
+  [
+    "Informative missingness",
+    "Distinguish not requested, not available and not applicable. Check whether the observation process changes by site.",
+  ],
+  [
+    "Irrelevant fields",
+    "Exclude identifiers and variables unavailable at prediction time. Keep grouping keys outside the model.",
+  ],
+  [
+    "Sensitive information",
+    "Review identifiers, free text and permissions before any external processing. A checklist cannot certify de-identification.",
+  ],
+];
+const presets = {
+  repeated: "PFPFPFPPPPPPPPPUUUUUUUUU",
+  starter: "PPPPPPPFPFPFPPPUUUUUUUUU",
+  reviewed: "PPPPPPPPPPPPPPPUUUUUUUUU",
+};
+function checklist(code, s, p) {
+  if (!/^[PFU]{15}[PFURN]{9}$/.test(code)) return null;
+  const result = { passed: 0, failed: [], unknown: [], review: [], na: [], actions: [] };
+  for (let i = 0; i < 24; i++) {
+    const n = i + 1,
+      c = code[i];
+    if (c === "P") {
+      result.passed++;
+      continue;
+    }
+    if (c === "N") {
+      result.na.push(n);
+      continue;
+    }
+    (c === "F" ? result.failed : c === "R" ? result.review : result.unknown).push(n);
+    if (
+      c === "U" &&
+      ![24, 23, 22].includes(n) &&
+      !(
+        n === 16 &&
+        (s.goal === "forecast" || s.target === "survival" || s.unitSplit === "later" || s.goal === "effect")
+      )
+    )
+      continue;
+    let [label, body] = checks[i];
+    if (n === 15 && s.goal === "detect")
+      body =
+        "These extremes may be the events you want to detect. Keep them for adjudication and separate sensor artefacts from genuine events.";
+    if (n === 16 && s.goal === "forecast")
+      body += " Construct lags using only information available at each forecast origin.";
+    if (n === 14 && s.goal === "effect")
+      body =
+        "Do not drop a confounder solely because of correlation. Check the causal graph and the stability of the estimator.";
+    if (n === 8 && s.goal === "effect")
+      body += " Review missingness assumptions for both treatment and outcome before causal estimation.";
+    result.actions.push([
+      n,
+      label,
+      c === "U" ? "Unreviewed" : c === "R" ? "Review required" : "Flagged",
+      body,
+    ]);
+  }
+  if (!p.hold && result.failed.includes(8) && s.inputs?.includes("table") && s.goal === "predict") {
+    for (const id of ["mice", "impute"]) {
+      const [name, language, path, why] = catalog[id];
+      p.tools.push({ name, language, url: "https://" + path, why });
+    }
+  }
+  return result;
+}
+function extend(s, p) {
+  if (p.hold) return;
+  const extra = [];
+  function offer(name, detail, ...ids) {
+    extra.push([name, detail]);
+    for (const id of ids) {
+      const [name, language, path, why] = catalog[id];
+      p.tools.push({ name, language, url: "https://" + path, why });
+    }
+  }
+  if (s.goal === "forecast" && s.series !== "irregular" && s.support === "reviewed") {
+    offer(
+      "Optional forecasting foundation models",
+      "Compare Chronos or TimesFM with the same naïve baseline over identical forecast origins and horizons. Verify supported context lengths and covariates, possible pretraining overlap and performance around shifts. For counts, examine negative predictions and interval coverage.",
+      "chronos",
+      "timesfm",
+    );
+  }
+  if (s.goal === "vision" && s.annotations === "mask") {
+    offer(
+      "Optional prompted segmentation",
+      "Compare MedSAM against the reference segmentation method if prompts can be supplied in practice. Document who supplies the bounding box and measure time per case. Boxes derived from held-out masks give an unrealistic advantage over an automated method.",
+      "medsam",
+    );
+  }
+  if (s.inputs?.includes("dna")) {
+    p.sources.push("ntpaper");
+    offer(
+      "DNA language model comparison",
+      assist.dna[2] +
+        " Confirm the biological unit, label provenance and overlap with pretraining. Compare performance across independent cohorts.",
+      "nt",
+    );
+  }
+  if (s.inputs?.includes("micro")) {
+    p.sources.push("composition", "mgmpaper", "mgm2paper");
+    offer(
+      "Microbiome profiles",
+      assist.micro[2] +
+        " Compare with a composition-aware baseline using the same held-out cohorts. Report unmapped taxa and evaluate sensitivity to zero handling. Raw metagenomic reads require a separate workflow.",
+      "mgm",
+    );
+  }
+  if (s.inputs?.includes("cells")) {
+    p.sources.push("cellsref");
+    offer(
+      "Single-cell foundation model",
+      assist.cells[2] + " Quantify stability across donors, tissues and batches.",
+      "geneformer",
+    );
+  }
+  if (s.inputs?.includes("text") && s.goal === "predict") {
+    offer(
+      "Optional language model comparison",
+      "For example, extract a smoking history documented before the cutoff. Compare rules or TF–IDF with a domain-matched encoder. If testing an LLM, require a structured output, an evidence span and an unknown option. Check negation, dates and hallucinations against independent annotations. Keep identifiable notes in an approved environment.",
+      "bert",
+      "medgemma",
+    );
+  }
+  if (
+    s.goal === "predict" &&
+    s.inputs.includes("table") &&
+    ["binary", "class", "continuous"].includes(s.target)
+  ) {
+    offer(
+      "Compare structured-data models",
+      "Use a regularised linear or logistic baseline. If supported by the sample size, compare a tree ensemble on the same splits. Select one or two implementations in advance to limit tuning bias.",
+      "glmnet",
+      "ranger",
+      ...(s.support === "reviewed" ? ["xgb", "lgb", "cat"] : []),
+    );
+    if (s.rare === "yes")
+      offer(
+        "Class imbalance",
+        "Compare class weights with the unmodified training sample. If resampling is justified, do it only within training folds and reassess calibration at the intended prevalence.",
+        "imb",
+      );
+  }
+  if (s.goal === "predict" && s.target === "survival" && s.compete === "no")
+    offer(
+      "Survival model diagnostics",
+      "Compare a Kaplan–Meier reference with Cox regression. Check follow-up support and proportional hazards before interpreting coefficients.",
+      "life",
+    );
+  if (
+    s.inputs?.includes("image") ||
+    (s.inputs?.includes("signal") && s.sampling === "regular") ||
+    s.goal === "vision"
+  )
+    offer(
+      "Optional neural network implementation",
+      "If there are enough independent cases, compare a neural model with a simple baseline. Keep tuning inside the development sample and compare compute requirements.",
+      "pt",
+      "keras",
+    );
+  if (extra.length) p.steps.splice(-1, 0, ...extra);
+}
+
+function validateProfile(p) {
+  if (!p || typeof p !== "object") return null;
+  const fields =
+    "rows predictors outcomes numeric categorical dates missingCells mostMissing uniqueIDs missingIDs repeatedIDs minRows medianRows maxRows missingOutcomes classes smallestClass largestClass numericOutcome unusableDates spanDays timeTies gaps minHours medianHours maxHours eventRows censoredRows unknownEvents".split(
+      " ",
+    );
+  const z = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (!fields.includes(k) && !/^class([1-9]|[12][0-9]|30)$/.test(k)) continue;
+    if (!Number.isFinite(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) return null;
+    if (
+      !["medianRows", "spanDays", "minHours", "medianHours", "maxHours"].includes(k) &&
+      !Number.isInteger(v)
+    )
+      return null;
+    z[k] = v;
+  }
+  const n = z.rows;
+  if (
+    !n ||
+    z.numeric + z.categorical + z.dates !== z.predictors ||
+    !(z.missingCells <= n * z.predictors) ||
+    !(z.mostMissing <= n) ||
+    z.missingOutcomes > n ||
+    z.uniqueIDs + z.missingIDs > n ||
+    z.repeatedIDs > z.uniqueIDs
+  )
+    return null;
+  if (
+    "classes" in z &&
+    z.classes <= 30 &&
+    Array.from({ length: z.classes }, (_, i) => z["class" + (i + 1)]).reduce((a, b) => a + b, 0) !==
+      n - z.missingOutcomes
+  )
+    return null;
+  if ("eventRows" in z && z.eventRows + z.censoredRows + z.unknownEvents !== n) return null;
+  return z;
+}
+function observations(z) {
+  if (!z) return [];
+  const lines = [
+    z.rows +
+      " rows · " +
+      z.predictors +
+      " matched predictors (" +
+      z.numeric +
+      " continuous, " +
+      z.categorical +
+      " categorical, " +
+      z.dates +
+      " date/time) · " +
+      z.outcomes +
+      " outcome columns",
+  ];
+  if ("uniqueIDs" in z)
+    lines.push(
+      z.uniqueIDs +
+        " distinct IDs · " +
+        z.repeatedIDs +
+        " repeated IDs · " +
+        z.missingIDs +
+        " rows without ID" +
+        (z.uniqueIDs
+          ? " · rows per ID " + z.minRows + "–" + z.maxRows + " (median " + z.medianRows + ")"
+          : ""),
+    );
+  const pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + "%" : "not estimable");
+  if (z.predictors)
+    lines.push(
+      z.missingCells +
+        " missing predictor cells (" +
+        pct(z.missingCells, z.rows * z.predictors) +
+        ") · highest missingness in one predictor " +
+        pct(z.mostMissing, z.rows),
+    );
+  if ("missingOutcomes" in z)
+    lines.push(z.missingOutcomes + " missing outcomes (" + pct(z.missingOutcomes, z.rows) + ")");
+  if (z.classes)
+    lines.push(
+      z.classes +
+        " observed classes · " +
+        (z.classes > 30
+          ? "smallest " + z.smallestClass + ", largest " + z.largestClass
+          : "counts " + Array.from({ length: z.classes }, (_, j) => z["class" + (j + 1)]).join(", ")),
+    );
+  if ("unusableDates" in z)
+    lines.push(
+      ("spanDays" in z ? z.spanDays + " days covered · " : "") +
+        z.unusableDates +
+        " unusable timestamps" +
+        ("timeTies" in z ? " · " + z.timeTies + " within-ID ties" : ""),
+    );
+  if (z.gaps)
+    lines.push(
+      z.gaps +
+        " positive intervals within IDs · " +
+        z.minHours +
+        "–" +
+        z.maxHours +
+        " hours (median " +
+        z.medianHours +
+        ")",
+    );
+  if ("eventRows" in z)
+    lines.push(
+      z.eventRows +
+        " event rows · " +
+        z.censoredRows +
+        " censored rows · " +
+        z.unknownEvents +
+        " missing or invalid event codes",
+    );
+  return lines;
+}
+function implications(s, z, c) {
+  const lines = [],
+    failed = (n) => c?.failed.includes(n);
+  const add = (a, b) => lines.push([a, b]);
+  if (failed(2) || failed(4) || z?.repeatedIDs) {
+    const reason = [
+      failed(2) ? "Check 2" : "",
+      failed(4) ? "Check 4" : "",
+      z?.repeatedIDs ? z.rows + " rows across " + z.uniqueIDs + " observed IDs" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    add(
+      reason,
+      (s.unitSplit === "new" ? "Reconsider the one-row-per-case assumption. " : "") +
+        (failed(4) ? "Inspect duplicate rows or columns before splitting. " : "") +
+        "Confirm what an ID represents. " +
+        (s.unitSplit === "later"
+          ? "For future visits, split by time and use only earlier history."
+          : "For new patients, keep all visits from each patient together."),
+    );
+  }
+  if (failed(8) || failed(22) || z?.missingCells) {
+    add(
+      [
+        failed(8) ? "Check 8" : "",
+        failed(22) ? "Check 22" : "",
+        z?.missingCells ? z.missingCells + " missing predictor cells" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      s.goal === "effect"
+        ? "Review the missingness mechanism for treatment, confounders and endpoints before estimating effects."
+        : "Verify missing codes and why measurements are absent. If imputing predictors, fit the imputer inside each training fold.",
+    );
+  }
+  if (z?.missingOutcomes)
+    add(
+      z.missingOutcomes + " missing outcomes",
+      "Revisit outcome availability and selection bias. Do not treat unknown outcomes as observed negatives.",
+    );
+  if (z?.classes && s.goal === "predict") {
+    add(
+      "Outcome profile · " + z.classes + " observed classes",
+      (s.target === "binary" && z.classes > 2
+        ? "Resolve the conflict with the selected binary outcome. "
+        : "") +
+        "The smallest class has " +
+        z.smallestClass +
+        " rows before exclusions. Check class counts after grouping and splitting. Row counts do not establish adequate sample size.",
+    );
+  }
+  if (z?.predictors && s.goal === "predict")
+    add(
+      "Model complexity · " + z.predictors + " predictor columns",
+      "Count parameters after encoding categories, interactions and nonlinear effects. Plan sample size using independent units and outcome frequency before tuning.",
+    );
+  if (failed(10) || failed(11) || failed(12))
+    add(
+      "Checks " + [10, 11, 12].filter(failed).join(", "),
+      "Resolve flagged units, ranges or category definitions against the dictionary before transformation. Learn encodings within training folds.",
+    );
+  if (failed(16) || (z && "unusableDates" in z))
+    add(
+      (failed(16) ? "Check 16 · " : "") + "Timing",
+      (z?.unusableDates ? "Resolve missing or unreadable timestamps first. " : "") +
+        (z?.gaps && z.maxHours !== z.minHours
+          ? "Observed gaps vary. Check whether a fixed time grid is justified. "
+          : "") +
+        "Verify measurement availability at the index time. For forecasting, validate in chronological order.",
+    );
+  if (z && "eventRows" in z)
+    add(
+      "Event profile · " + z.eventRows + " event rows",
+      "Confirm the event definition, time origin and censoring rules. Repeated rows may overcount events. Verify the number of independent events before assessing model complexity.",
+    );
+  if (failed(5) || failed(6))
+    add(
+      "Check " + [5, 6].filter(failed).join(" / "),
+      "Verify identifier and outcome roles. Changing column order alone does not justify changing the method.",
+    );
+  if (failed(24))
+    add(
+      "Check 24 · Privacy",
+      "Resolve sensitive fields and permissions before sharing data or using external services.",
+    );
+  return lines;
+}
+
+function report(s, code = "", profile = null) {
+  let v = visible(s);
+  v = visible(v);
+  const q = questions(v);
+  if (q.some((o) => !v[o.k])) return null;
+  const p = plan(v);
+  const answers = q.map((o) => [
+    o.label,
+    [v[o.k]]
+      .flat()
+      .map((x) => o.choices[x])
+      .join(", "),
+  ]);
+  const final = {
+    ...p,
+    answers,
+    version,
+    decisions: v,
+    tools: toolList(v, p),
+    illustration: illustrative(v, p),
+  };
+  extend(v, final);
+  final.checklist = checklist(code, v, final);
+  const z = validateProfile(profile);
+  if (z) final.profile = z;
+  final.implications = implications(v, z, final.checklist);
+  if (z?.repeatedIDs && v.unitSplit === "new")
+    final.warnings.unshift(
+      "Repeated IDs conflict with the selected one-row design. Resolve the unit of analysis before using the validation plan.",
+    );
+  if (z?.classes > 2 && v.target === "binary")
+    final.warnings.unshift(
+      "More than two categories were observed. Confirm any binary recoding before using these candidates.",
+    );
+  return final;
+}
+if (typeof module !== "undefined")
+  module.exports = {
+    goals,
+    targets,
+    modes,
+    questions,
+    examples,
+    plan,
+    report,
+    visible,
+    refs,
+    catalog,
+    tips,
+    checks,
+    presets,
+    assist,
+    validateProfile,
+    observations,
+  };

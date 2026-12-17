@@ -1,0 +1,394 @@
+const assert = require("node:assert/strict"),
+  fs = require("fs"),
+  vm = require("vm"),
+  r = require("./rules");
+let count = 0;
+function check(s) {
+  const p = r.report(s);
+  assert(p, JSON.stringify(s));
+  assert(p.illustration);
+  for (const q of r.questions(s)) assert(r.tips[q.k], q.k);
+  for (const t of p.tools) {
+    assert(t.name && t.why && t.language);
+    assert.equal(new URL(t.url).protocol, "https:");
+  }
+  if (!p.hold) assert(p.tools.length);
+  assert(p.title && p.steps.length);
+  assert(!JSON.stringify(p).includes("undefined"));
+  for (const [a, b] of p.steps) assert(a && b);
+  for (const k of p.sources) assert(r.refs[k]);
+  count++;
+  return p;
+}
+const sample = (k) => ({ ...r.examples[k][1] });
+for (const k in r.examples) check(sample(k));
+assert(!r.report({ goal: "forecast" }));
+assert(check({ ...sample("clinic"), follow: "no" }).hold);
+assert(check({ ...sample("clinic"), labels: "none" }).hold);
+assert(check({ ...sample("scan"), annotations: "none" }).hold);
+assert(
+  check({ ...sample("beds"), unitSplit: "site", series: "panel" }).steps.some((x) => x[1].includes("sites")),
+);
+assert(!r.report({ ...sample("clinic"), target: "survival" }));
+assert(!r.report({ ...sample("combined"), inputs: ["signal"] }));
+for (const target in r.targets) {
+  for (let mask = 1; mask < 128; mask++) {
+    let inputs = Object.keys(r.modes).filter((_, i) => mask & (1 << i));
+    let p = check({
+      ...sample("clinic"),
+      inputs,
+      target,
+      compete: "no",
+      sampling: "regular",
+      trace: "ecg",
+      absent: "yes",
+    });
+    assert.equal(
+      p.steps.some((x) => x[0] === "Test multimodal value"),
+      inputs.length > 1,
+    );
+  }
+}
+for (const series of ["one", "panel", "irregular"])
+  for (const horizon of ["one", "many", "long"])
+    for (const season of ["yes", "no", "unknown"])
+      for (const future of ["known", "past", "none"])
+        for (const kind of ["counts", "sparse", "real"]) {
+          const p = check({ ...sample("beds"), series, horizon, season, future, kind });
+          assert(p.steps.some((x) => x[0] === "Backtest chronologically"));
+        }
+for (const unit of ["row", "point", "episode", "shift"])
+  for (const truth of ["normal", "both", "mixed"])
+    for (const action of ["batch", "live"]) {
+      const p = check({ ...sample("monitor"), unit, truth, action, inputs: ["table"] });
+      assert.equal(p.decisions.truth === undefined, unit === "shift");
+      assert.equal(
+        p.steps.some((x) => x[0] === "Define event matching"),
+        unit === "episode",
+      );
+    }
+for (const explore of ["groups", "map", "density"])
+  check({ goal: "patterns", explore, inputs: ["table"], unitSplit: "new", state: "start" });
+for (const annotations of ["mask", "box", "point", "label", "none"])
+  check({ ...sample("scan"), annotations });
+for (const design of ["trial", "observed", "unknown"])
+  assert(check({ goal: "effect", design, protocol: "no" }).hold);
+console.log(count, "complete scenarios passed");
+const fixture = (name) => fs.readFileSync(require("node:path").join(process.argv[2], name));
+const html = fixture("DAIMS-guide.html").toString();
+const importer = fs
+  .readFileSync("import.js", "utf8")
+  .replace("DAIMS_EXPECTED_ITEMS", fs.readFileSync("items.json", "utf8"));
+assert.equal(
+  html,
+  fs
+    .readFileSync("screen.html", "utf8")
+    .replace("/*RULES*/", fs.readFileSync("rules.js", "utf8"))
+    .replace("/*IMPORT*/", importer)
+    .replace("/*DEMOS*/", fs.readFileSync("profiles.json", "utf8")),
+);
+const elements = {},
+  events = {},
+  files = [];
+const element = () => ({
+  innerHTML: "",
+  focus() {},
+  scrollIntoView() {},
+  remove() {},
+  click() {
+    files.push(this.download);
+  },
+});
+const window = { innerWidth: 1000 };
+const document = {
+  getElementById: (id) => (elements[id] ??= element()),
+  addEventListener: (k, fn) => (events[k] = fn),
+  createElement: element,
+  body: { appendChild() {} },
+};
+const context = { window, document, URL, Blob, TextDecoder, DecompressionStream, setTimeout: (f) => f() };
+vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], context);
+function click(dataset, id = "") {
+  events.click({ target: { closest: () => ({ dataset, id }) } });
+}
+for (const k in r.examples) {
+  click({ case: k });
+  assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
+  click({ save: "json" });
+  click({ save: "md" });
+}
+assert.equal(files.length, Object.keys(r.examples).length * 2);
+click({}, "reset");
+click({ goal: "predict" });
+elements.fields.onchange({ target: { id: "target", value: "binary" } });
+assert(elements.fields.innerHTML.includes("follow"));
+elements.fields.onchange({ target: { id: "target", value: "continuous" } });
+assert(!elements.fields.innerHTML.includes('id="follow"'));
+console.log("Simulated interface and file actions passed");
+
+assert(check({ ...sample("beds"), quality: "no" }).hold);
+assert(check({ ...sample("beds"), unitSplit: "other" }).hold);
+assert(
+  check({ ...sample("beds"), support: "limited" }).steps.every((a) => a[0] !== "Test a nonlinear forecast"),
+);
+for (const k of Object.keys(r.examples)) {
+  if (k === "effects") continue;
+  for (const state of ["start", "pass", "fail"]) {
+    const p = check({ ...sample(k), state });
+    assert.equal(
+      p.steps.at(-1)[0],
+      { start: "Before comparisons", pass: "Confirm independently", fail: "Reassess or stop" }[state],
+    );
+  }
+}
+console.log(count, "total test cases including stop conditions and final decisions");
+const names = (s) => check(s).tools.map((t) => t.name);
+for (const design of ["trial", "observed"])
+  for (const endpoint of ["time", "binary", "value"])
+    for (const estimand of design === "trial" ? ["average", "subgroup"] : ["average", "subgroup", "treated"])
+      for (const random of ["person", "group"]) {
+        const s = { ...sample("effects"), design, endpoint, estimand, random };
+        const kits = names(s);
+        assert.equal(kits.includes("grf"), estimand === "subgroup" && endpoint !== "time");
+        assert.equal(
+          kits.includes("DoubleML"),
+          design === "observed" && estimand !== "subgroup" && endpoint !== "time",
+        );
+        assert.equal(
+          kits.includes("tmle"),
+          design === "observed" && estimand === "average" && endpoint !== "time",
+        );
+      }
+for (const [design, field, values] of [
+  ["iv", "instrument", ["yes", "no"]],
+  ["rd", "threshold", ["sharp", "fuzzy", "no"]],
+  ["did", "rollout", ["same", "staggered", "no"]],
+  ["long", "feedback", ["yes", "no", "unknown"]],
+]) {
+  for (const v of values)
+    assert.equal(
+      check({ goal: "effect", design, protocol: "yes", [field]: v }).hold,
+      design !== "long" && v === "no",
+    );
+}
+for (const overlap of ["poor", "missing", "unknown"]) assert(check({ ...sample("effects"), overlap }).hold);
+for (const target of Object.keys(r.targets)) {
+  const a = names({ ...sample("clinic"), target, compete: "no" });
+  assert.equal(a.includes("MAIT"), ["binary", "continuous", "survival"].includes(target));
+  assert.equal(a.includes("ExplaineR"), ["binary", "continuous", "class"].includes(target));
+}
+assert(!names(sample("combined")).includes("MAIT"));
+for (const trace of ["ecg", "eeg", "vitals", "other"])
+  for (const sampling of ["regular", "irregular"]) {
+    const k = names({ ...sample("rhythm"), trace, sampling });
+    assert.equal(k.includes("NeuroKit2"), trace === "ecg" && sampling === "regular");
+    assert.equal(k.includes("MNE-Python"), trace === "eeg" && sampling === "regular");
+  }
+click({ case: "effects" });
+assert(elements.results.innerHTML.includes("EconML"));
+click({ case: "rhythm" });
+assert(elements.results.innerHTML.includes("ExplaineR"));
+const cards = [
+  { dataset: { language: "R" } },
+  { dataset: { language: "Python / R" } },
+  { dataset: { language: "Python" } },
+];
+document.querySelectorAll = (q) => (q === "[data-language]" ? cards : []);
+click({ lang: "R" });
+assert.deepEqual(
+  cards.map((x) => x.hidden),
+  [false, false, true],
+);
+click({ lang: "Python" });
+assert.deepEqual(
+  cards.map((x) => x.hidden),
+  [true, false, false],
+);
+click({ lang: "All" });
+assert(cards.every((x) => !x.hidden));
+console.log(count, "cases passed including causal designs, language filters and software eligibility");
+assert.equal(Object.keys(r.examples)[0], "clinic");
+assert.equal(Object.keys(r.catalog).length, 75);
+const baseline = r.report(sample("clinic"));
+for (let i = 0; i < 24; i++) {
+  const code = "P".repeat(i) + "F" + "P".repeat(23 - i);
+  const p = r.report(sample("clinic"), code);
+  assert.equal(p.title, baseline.title);
+  assert.equal(p.checklist.passed, 23);
+  assert.equal(p.checklist.actions[0][0], i + 1);
+  if ([4, 5].includes(i)) assert.deepEqual(p.tools, baseline.tools);
+}
+const starter = r.report(sample("clinic"), r.presets.starter);
+assert.deepEqual(starter.checklist.failed, [8, 10, 12]);
+assert.equal(starter.checklist.unknown.length, 9);
+assert(starter.tools.some((t) => t.name === "mice"));
+assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
+assert.equal(r.report(sample("clinic"), "bad").checklist, null);
+assert(names(sample("beds")).includes("TimesFM"));
+assert(!names({ ...sample("beds"), series: "irregular" }).includes("Chronos"));
+assert(names(sample("bp")).includes("TabPFN"));
+assert(names(sample("notes")).includes("BioBERT"));
+assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
+click({ case: "clinic" });
+assert(elements.results.innerHTML.includes("12/24 passed"));
+click({}, "reset");
+assert.equal(elements.study.hidden, true);
+assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
+assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 6);
+assert.equal(Object.keys(r.examples)[0], "clinic");
+for (const [k, m] of [
+  ["genetics", "Nucleotide Transformer"],
+  ["gut", "MGM2"],
+  ["cells", "Geneformer"],
+  ["notes", "MedGemma"],
+])
+  assert(names(sample(k)).some((x) => x.startsWith(m)));
+console.log(count, "cases plus checklist and AI controls passed");
+async function checkImport() {
+  const read = context.readReport,
+    buf = (k) => fixture(k + "-report.xlsx");
+  const load = async (data) =>
+    elements.upload.onchange({
+      target: { files: [{ name: "sample.xlsx", size: data.length, arrayBuffer: async () => data }] },
+    });
+  for (const k of ["starter", "repeated", "legacy", "reviewed"]) {
+    const summary = await read(buf(k));
+    assert.equal(summary.code, r.presets[k === "legacy" ? "starter" : k]);
+    assert.equal(summary.target, k === "legacy" ? "unknown" : "two_levels");
+    if (k === "repeated") assert.equal(summary.ids, "repeated");
+  }
+  await assert.rejects(read(Buffer.alloc(100)));
+  await assert.rejects(read(buf("starter").subarray(0, 2000)));
+  await load(buf("repeated"));
+  assert(elements.linkbox.innerHTML.includes("12/24"));
+  assert(elements.linkbox.innerHTML.includes("ID repeats"));
+  assert(!elements.linkbox.innerHTML.includes("p01"));
+  click({ goal: "predict" });
+  assert(elements.fields.innerHTML.includes("Confirm binary outcome"));
+  click({ accept: "binary" });
+  assert(elements.fields.innerHTML.includes('id="follow"'));
+  function choose(id, value) {
+    elements.fields.onchange({ target: { id, value } });
+  }
+  choose("follow", "yes");
+  choose("labels", "all");
+  choose("rare", "unknown");
+  assert(elements.fields.innerHTML.includes("Include the checked table"));
+  click({ accept: "table" });
+  choose("priority", "risk");
+  choose("quality", "yes");
+  assert(elements.fields.innerHTML.includes("Confirm repeat visits"));
+  click({ accept: "repeat" });
+  choose("support", "limited");
+  choose("state", "start");
+  assert(elements.results.innerHTML.includes("12/24 passed"));
+  assert(elements.results.innerHTML.includes("Keep all records from one patient"));
+  await load(Buffer.alloc(42));
+  assert(elements.notice.textContent.includes("unsuccessful"));
+  assert(elements.results.innerHTML.includes("12/24 passed"));
+  click({ unlink: "yes" });
+  assert(!elements.results.innerHTML.includes("12/24 passed"));
+  click({}, "reset");
+  await load(buf("legacy"));
+  click({ goal: "predict" });
+  assert(!elements.fields.innerHTML.includes("Confirm binary"));
+  console.log("Report imports, confirmation, removal, invalid files and original exports passed");
+}
+checkImport().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
+async function profileChecks() {
+  const profiles = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
+  for (const k of Object.keys(profiles)) {
+    const file = await context.readReport(fixture(k + "-report.xlsx"));
+    assert.deepEqual(JSON.parse(JSON.stringify(file.profile)), profiles[k]);
+    const s = k === "repeated" ? sample("repeat") : sample("clinic");
+    const p = r.report(s, file.code, file.profile);
+    const el = {},
+      doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
+    const js = html
+      .split("<script>")[1]
+      .split("</script>")[0]
+      .replaceAll("__STATUS_ONLY__", file.code)
+      .replaceAll("__REPORT_HINTS__", file.target + "," + file.ids)
+      .replaceAll("__PROFILE_DATA__", JSON.stringify(profiles[k]));
+    const env = {
+      window,
+      document: doc,
+      URL,
+      Blob,
+      TextDecoder,
+      DecompressionStream,
+      setTimeout: (f) => f(),
+    };
+    vm.runInNewContext(js, env);
+    assert(el.linkbox.innerHTML.includes("Dataset profile"));
+    vm.runInNewContext("state=" + JSON.stringify(s) + ";draw()", env);
+    assert(el.results.innerHTML.includes("How the findings affect"));
+    assert.deepEqual(
+      JSON.parse(vm.runInNewContext("JSON.stringify(last.implications)", env)),
+      p.implications,
+    );
+  }
+  const old = await context.readReport(fixture("legacy-report.xlsx"));
+  assert.equal(old.profile, null);
+  assert(!r.validateProfile({ ...profiles.starter, rows: -42 }));
+  assert(!r.validateProfile({ ...profiles.starter, class1: 1 }));
+  const a = r.report(sample("clinic"), r.presets.starter, profiles.starter),
+    b = r.report(sample("repeat"), r.presets.repeated, profiles.repeated);
+  assert.equal(a.title, b.title);
+  assert.equal(a.checklist.passed, b.checklist.passed);
+  assert(a.implications.some((x) => x[0].includes("Check 8")));
+  assert(b.implications.some((x) => x[0].includes("Check 2")));
+  assert.equal(r.report(sample("clinic"), "P".repeat(24), profiles.starter).title, a.title);
+  console.log("Automatic handoff and Excel profiles match for all three examples");
+}
+profileChecks().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
+async function assisted() {
+  for (const stage of ["starter", "reviewed", "repeated"]) {
+    const summary = await context.readReport(fixture(stage + "-assisted.xlsx"));
+    const minimal = await context.readReport(fixture(stage + "-minimal.xlsx"));
+    assert.equal(minimal.code, summary.code);
+    assert.equal(minimal.profile, null);
+    const c = r.report(sample("clinic"), summary.code, summary.profile).checklist;
+    assert.equal(c.passed, stage === "reviewed" ? 15 : 12);
+    assert.deepEqual(c.na, [16]);
+    assert.equal(c.review.length, 8);
+    assert(!c.actions.some((x) => x[0] === 16));
+    assert(c.actions.some((x) => x[0] === 24 && x[2] === "Review required"));
+    const el = {},
+      doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
+    const env = {
+      window,
+      document: doc,
+      URL,
+      Blob,
+      TextDecoder,
+      DecompressionStream,
+      setTimeout: (f) => f(),
+    };
+    const js = fixture(stage + "-live.html")
+      .toString()
+      .split("<script>")[1]
+      .split("</script>")[0];
+    vm.runInNewContext(js, env);
+    assert(el.linkbox.innerHTML.includes("Current checklist"));
+    assert(el.linkbox.innerHTML.includes("1 not applicable"));
+    const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
+    assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(summary)));
+    const state = sample(stage === "repeated" ? "repeat" : "clinic");
+    vm.runInNewContext("state=" + JSON.stringify(state) + ";draw()", env);
+    const plan = r.report(state, summary.code, summary.profile);
+    assert.deepEqual(get("last.implications"), plan.implications);
+    assert.deepEqual(get("last.checklist.actions"), plan.checklist.actions);
+  }
+  console.log("Streamlit and Excel agree for three clinic examples. Minimal reports passed.");
+}
+assisted().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

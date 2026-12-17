@@ -1,0 +1,65 @@
+"""Generate temporary Excel fixtures and compare browser and Streamlit inputs."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+import pandas as pd
+from streamlit.testing.v1 import AppTest
+from daims import validate_dataset
+from daims_profile import profile, write_profile
+from daims_review import review_dataset, export_review
+from study_guide import render_guide
+
+ROOT = Path(__file__).resolve().parent
+SAMPLE = ROOT / "examples" / "synthetic-clinic"
+
+
+def check(folder):
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert not app.exception
+    assert [t.label for t in app.tabs] == [
+        "Dataset checklist",
+        "ML study design support",
+    ]
+    assert app.get("iframe")[0].proto.srcdoc == render_guide()
+    (folder / "DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
+    for stage in ("starter", "reviewed", "repeated"):
+        paths = [SAMPLE / f"{stage}-{kind}.csv" for kind in ("data", "dictionary")]
+        data = pd.read_csv(paths[0], dtype=str, keep_default_na=False)
+        dd = pd.read_csv(paths[1])
+        summary = profile(data, dd)
+        legacy = validate_dataset(data, dd).checklist
+        with pd.ExcelWriter(
+            folder / f"{stage}-report.xlsx", engine="xlsxwriter"
+        ) as writer:
+            write_profile(writer, legacy, summary)
+        if stage == "starter":
+            legacy.to_excel(folder / "legacy-report.xlsx", engine="openpyxl")
+        for upload, path in zip(app.get("file_uploader"), paths):
+            upload.clear().upload(path.name, path.read_bytes(), "text/csv")
+        app.run()
+        assert not app.exception and app.selectbox[0].value == "Review required"
+        app.selectbox[0].select("Not applicable").run()
+        assert any("reason" in x.value for x in app.warning)
+        app.text_input[0].input("Private review note 918237").run()
+        assert not app.exception
+        html = app.get("iframe")[0].proto.srcdoc
+        assert "Private review note 918237" not in html and "systolic_bp" not in html
+        (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")
+        report = review_dataset(data, dd, original_text=True)
+        report.checklist.at[16, "Mark if true"] = "Not applicable"
+        assert html == render_guide(report.checklist, summary)
+        with pd.ExcelWriter(
+            folder / f"{stage}-assisted.xlsx", engine="xlsxwriter"
+        ) as writer:
+            export_review(writer, report, {16: "No dates"}, summary)
+        with pd.ExcelWriter(
+            folder / f"{stage}-minimal.xlsx", engine="xlsxwriter"
+        ) as writer:
+            export_review(writer, report, {16: "No dates"})
+    subprocess.run(["node", "test.js", str(folder)], cwd=ROOT / "guide", check=True)
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as tmp:
+        check(Path(tmp))
