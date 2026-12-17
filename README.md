@@ -75,7 +75,38 @@ report.checklist.to_csv("daims-checklist.csv")
 
 The dictionary accepts `Predictor` as an alias for `feature`. Check 6 evaluates the last column independently of the identifier checks.
 
-The report contains all 24 checklist items and any informational notes. The nine manual items start as `Unknown` and can be reviewed in the Streamlit app. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
+The report contains all 24 checklist items and any informational notes. With `validate_dataset`, checks 16–24 start as `Unknown`. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
+
+### Assisted review in this branch
+
+The Streamlit app uses the following optional Python workflow. Install from this checkout for these features. The published v1.0.2 software and Python preview predate assisted review.
+
+```python
+from daims_review import review_dataset
+report = review_dataset(data, dictionary, original_text=True)
+print(report.checklist.loc[16:24, "Mark if true"])
+print(report.notes[22])
+```
+
+Set `original_text=True` only for preserved source strings, as in the CSV example above. Excel imports and typed data require format review. These rules screen for possible issues. They never alter or exclude observations.
+
+| Item | Evidence and limitations |
+| --- | --- |
+| 16 | Add **Date format** to the dictionary for each date column. Use fixed-width numeric dates such as `%Y-%m-%d` or `%d-%m-%Y %H:%M%z` (offset such as +0100). Values must round-trip exactly after trimming. Named zones and ambiguous formats need review. |
+| 17 | Check continuous variables for decimal points. A decimal comma such as 1,25 fails. Ambiguous grouping such as 1,234, nonnumeric tokens and datasets with integers alone need review. Check 7 independently imposes stricter formatting and can reject scientific notation. |
+| 18 | Non-Latin letters prompt language review. Translation depends on the research use. |
+| 19 | Optionally provide **Approved codes** as a case-sensitive semicolon-separated list per variable. Verify the source and version separately. No terminology service is queried. |
+| 20 | Review possible unit suffix changes, case variants and missing units. Confirm definitions across sites and periods separately. |
+| 21 | Review check 11 and 15 flags, numeric parsing and date order. Optionally add **Not before** to an end-date dictionary row with the start column name. Both need supported formats. |
+| 22 | Counts of missing markers and selected English labels prompt investigation of missingness. The mechanism cannot be inferred from those counts. |
+| 23 | Review repeated identifiers and potentially administrative or post-index predictor names against the study protocol. |
+| 24 | Selected column names and email, telephone and identity-number patterns prompt review. False positives and omissions are possible. |
+
+Checks 16 and 17 can fail on a definite violation even with incomplete coverage. A pass requires coverage and observed evidence. The other seven always require investigator decisions. Record a reason for **Not applicable** in the app. Only **Pass** contributes to the count out of 24. New automatic results may change the count without any change in data quality. Compare reports using the same workflow and review stage.
+
+Use synthetic or approved de-identified data on a hosted server. Upload occurs before screening. For sensitive data use an authorised local environment. Existing notifications can contain original values. Review all sheets, field names, notes and small counts before sharing.
+
+The **Review** worksheet records decisions, automation status, evidence and comments. For older readers **Sheet1** preserves the original item classifications and maps **Review required** and **Not applicable** to **Unknown**. The optional profile adds aggregate counts and hints for study design review. No overall score selects a model.
 
 ## DAIMS in research
 
