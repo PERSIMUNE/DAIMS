@@ -249,16 +249,16 @@ const refs = {
   ],
 };
 const goals = {
-  predict: "Predict an outcome or locate a finding in an image",
+  predict: "Predict an outcome",
   forecast: "Forecast future values of a time series",
   detect: "Detect anomalies",
   patterns: "Explore the data",
-  vision: "Locate objects or segment images",
+  vision: "Locate or delineate findings in medical images",
   effect: "Estimate a causal effect",
 };
 const modes = {
-  table: "Tabular",
-  signal: "Time series & physiological signals",
+  table: "Tabular data",
+  signal: "Time series and physiological signals",
   text: "Clinical text",
   image: "Medical images",
   dna: "Deoxyribonucleic acid (DNA) sequences",
@@ -403,10 +403,14 @@ function causalQuestions(s, ask) {
     s.design === "unknown" ? { ...causalDesigns, unknown: "Assignment not established" } : causalDesigns,
   );
   if (!s.design || s.design === "unknown") return;
-  ask("protocol", "Are eligibility, time zero, intervention, comparator and follow-up defined?", {
-    yes: "Yes, in a study protocol",
-    no: "One or more elements are missing",
-  });
+  ask(
+    "protocol",
+    "Does the protocol define eligibility, the start of follow-up, intervention, comparator and follow-up period?",
+    {
+      yes: "Yes, in a study protocol",
+      no: "One or more elements are missing",
+    },
+  );
   if (s.protocol !== "yes") return;
   if (["trial", "observed"].includes(s.design)) {
     ask("estimand", "Which causal effect will you estimate?", {
@@ -429,7 +433,7 @@ function causalQuestions(s, ask) {
         yes: "Key confounders measured and adequate overlap",
         missing: "Important confounders unmeasured",
         poor: "Key confounders measured but poor overlap",
-        unknown: "Assessment incomplete, no limitation established",
+        unknown: "Confounding or overlap assessment incomplete",
       },
     );
   if (s.design === "trial")
@@ -438,11 +442,15 @@ function causalQuestions(s, ask) {
       group: "Cluster, such as a hospital",
     });
   if (s.design === "long")
-    ask("feedback", "Can earlier treatment change later confounders?", {
-      yes: "Yes, this is plausible",
-      no: "No",
-      unknown: "Not assessed",
-    });
+    ask(
+      "feedback",
+      "Can treatment affect a later variable that influences both subsequent treatment and the outcome?",
+      {
+        yes: "Yes, this is plausible",
+        no: "No",
+        unknown: "Not assessed",
+      },
+    );
   if (s.design === "did")
     ask("rollout", "When did adoption occur?", {
       same: "Same date with comparison sites",
@@ -498,8 +506,9 @@ function causalPlan(s) {
       "Write the study protocol",
       "Align eligibility, assignment and follow-up at time zero. Define treatment versions, target population, outcome window and effect scale. Specify intercurrent events and missing data.",
     );
-  warnings.push(
-    "These are design-dependent options. No statistical package establishes causal identification. Record assumptions and assess sensitivity to their violation.",
+  add(
+    "Causal assumptions",
+    "Document the assumptions required to identify the effect and assess sensitivity to their violation.",
   );
   if (s.design === "observed" || s.design === "trial") {
     const trial = s.design === "trial",
@@ -1279,9 +1288,11 @@ const tips = {
   target:
     "Binary (positive or negative blood culture), unordered categories (organism group), ordered categories (infection severity), continuous (temperature), count (admissions) or time to event (relapse).",
   follow:
-    "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
-  compete: "Death can prevent observation of a subsequent infection relapse.",
-  labels: "Consider all eligible cases before splitting the data.",
+    "For 30-day readmission, follow-up ending on day 10 without readmission leaves the 30-day outcome unknown. A single blood culture can be classified once the laboratory result is final.",
+  compete:
+    "Death before relapse prevents a subsequent relapse. Loss to follow-up leaves relapse status unknown.",
+  labels:
+    "For blood culture positivity, use the final laboratory result. A pending result does not count as negative.",
   recruitment:
     "For example, did you include all eligible blood cultures, or select positive cultures and a sample of negative cultures? Check the source protocol.",
   rare: "Consider the number of cases in each validation split, not just the overall percentage.",
@@ -1313,7 +1324,7 @@ const tips = {
   explore:
     "For example, examine missing test results, compare biomarker distributions or identify patient subgroups.",
   annotations:
-    "Masks outline a region, boxes enclose it and points mark locations. If images are unlabelled, define the annotation protocol before continuing.",
+    "A mask outlines a lesion, a box encloses it and a point marks its location. If images are unlabelled, define the annotation protocol before continuing.",
   design: "If the design is uncertain, first establish who received the treatment or exposure, when and why.",
   protocol:
     "For example, among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
@@ -1480,15 +1491,19 @@ function questions(s) {
       Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v[0]])),
     );
     if (s.target === "binary")
-      ask("follow", "Does follow-up cover the time needed to determine the outcome?", {
-        yes: "Yes, or no follow-up is needed",
-        no: "No, it may end too early",
-        unknown: "Not assessed",
-      });
+      ask(
+        "follow",
+        "Is follow-up long enough to determine whether the event occurred by the specified time?",
+        {
+          yes: "Yes, or the outcome is measured at a single assessment",
+          no: "No, some patients were last observed before that time without a recorded event",
+          unknown: "Not assessed",
+        },
+      );
     if (s.target === "survival") ask("compete", "Can another event prevent the event of interest?", yes);
     if (s.target === "binary" && ["no", "unknown"].includes(s.follow)) return q;
     if (s.target === "survival" && s.compete === "unknown") return q;
-    ask("labels", "Which cases have a verified outcome?", {
+    ask("labels", "For which cases has the outcome been verified?", {
       all: "All cases",
       some: "Some but not all cases",
       none: "No cases",
@@ -1496,12 +1511,12 @@ function questions(s) {
     if (s.labels === "none") return q;
     if (s.target === "binary")
       ask("recruitment", "How were participants or records sampled?", {
-        consecutive: "Without considering the outcome",
-        caseControl: "By outcome, as in a case-control study",
-        other: "Other sampling design",
+        consecutive: "Selection independent of outcome status",
+        caseControl: "Selection by outcome status, as in a case-control study",
+        other: "Combination of outcome-based and other sampling schemes",
       });
     if (["binary", "class"].includes(s.target))
-      ask("rare", "Is class imbalance a concern for evaluation?", yes);
+      ask("rare", "Will you evaluate performance for an infrequent outcome category separately?", yes);
   }
   if (s.goal === "forecast") {
     ask("series", "How many time series will you forecast?", {
@@ -1513,16 +1528,17 @@ function questions(s) {
       one: "One horizon, such as 7 days ahead",
       many: "Multiple horizons, such as 1, 3 and 7 days ahead",
     });
-    if (s.sampling !== "irregular") ask("season", "Is there evidence of seasonality?", yes);
+    if (s.sampling !== "irregular")
+      ask("season", "Do values follow a repeating calendar pattern, such as a weekly cycle?", yes);
     ask("future", "Which additional predictors will be available when you issue the forecast?", {
       known: "At least one predictor has known future values",
       past: "Only past measurements available",
       none: "No additional predictors",
     });
-    ask("kind", "What values can the target take?", {
+    ask("kind", "What will you forecast for each interval?", {
       real: "Continuous values",
-      counts: "Counts without prolonged runs of zeros",
-      sparse: "Intermittent counts with long runs of zeros",
+      counts: "Number of events",
+      sparse: "Whether any event occurs and, if so, the number of events",
     });
   }
   if (s.goal === "detect") {
@@ -1533,7 +1549,7 @@ function questions(s) {
       shift: "Change in the distribution of observations, such as an increase in infection reports",
     });
     if (s.unit !== "shift")
-      ask("truth", "Which verified examples are available for anomaly detection?", {
+      ask("truth", "Which data can you use to identify anomalies?", {
         both: "Verified normal and anomalous examples",
         normal: "Verified normal examples only",
         mixed: "Unlabelled observations only",
@@ -1553,16 +1569,16 @@ function questions(s) {
     });
   if (descriptive(s)) return q;
   if (s.goal === "vision")
-    ask("annotations", "Which annotation will you evaluate in this analysis?", {
+    ask("annotations", "What type of reference annotation defines the finding?", {
       mask: "Pixel or voxel masks",
       box: "Bounding boxes",
       point: "Point annotations",
-      label: "Image-level labels only",
+      ...(s.annotations === "label" ? { label: "Image-level labels only" } : {}),
       ...(s.annotations === "none" ? { none: "Annotations pending" } : {}),
     });
   if (s.goal === "vision" && ["label", "none"].includes(s.annotations)) return q;
   if (["predict", "patterns"].includes(s.goal) || (s.goal === "detect" && s.unit === "row"))
-    ask("inputs", "Which inputs are available? Select all that apply.", modes);
+    ask("inputs", "Which data will you analyse? Select all that apply.", modes);
   const usesInputs = q.some((o) => o.k === "inputs");
   if (s.goal === "vision" || (usesInputs && s.inputs?.includes("image")))
     ask(
@@ -1598,10 +1614,14 @@ function questions(s) {
       transparent: "Explain individual predictions",
     });
   if (["predict", "forecast"].includes(s.goal))
-    ask("quality", "Have you checked how the outcome is defined and when predictors are available?", {
-      yes: "Yes",
-      no: "No",
-    });
+    ask(
+      "quality",
+      "Have you verified the outcome definition and the availability of each predictor at prediction time?",
+      {
+        yes: "Yes",
+        no: "No",
+      },
+    );
   if (s.quality === "no") return q;
   ask(
     "unitSplit",
@@ -1621,20 +1641,25 @@ function questions(s) {
           }
         : {
             new: "New independent patients or cases, one observation each",
-            repeat: "New patients, multiple rows per patient",
+            repeat: "New patients, repeated observations per patient",
             later: "Later observations from the same patients or sites",
             site: "A different hospital or site",
           },
   );
   if (s.unitSplit === "other" && s.series === "one") return q;
-  if (["predict", "forecast", "vision"].includes(s.goal))
-    ask("support", "What did the sample size assessment show?", {
-      limited: "Insufficient data for the planned analysis",
-      reviewed: "Sufficient data for the planned analysis",
+  if (
+    (s.goal === "forecast" && s.sampling === "regular") ||
+    (s.goal === "predict" &&
+      s.inputs?.includes("table") &&
+      ["binary", "class", "continuous"].includes(s.target))
+  )
+    ask("support", "Does the sample size assessment support comparing additional models?", {
+      limited: "No, omit additional models",
+      reviewed: "Yes, include additional models",
       unknown: "Not assessed",
     });
-  ask("state", "What is the status of internal validation?", {
-    start: "Not yet evaluated",
+  ask("state", "Did internal validation meet the prespecified performance criteria?", {
+    start: "Internal validation has not been performed",
     pass: "Met the prespecified criteria",
     fail: "Did not meet the prespecified criteria",
   });
@@ -1645,10 +1670,8 @@ const baseCase = {
   priority: "risk",
   quality: "yes",
   target: "binary",
-  recruitment: "other",
   follow: "yes",
   labels: "all",
-
   inputs: ["table"],
   unitSplit: "new",
   support: "limited",
@@ -1662,10 +1685,8 @@ const examples = {
       priority: "risk",
       quality: "yes",
       target: "binary",
-      recruitment: "other",
       follow: "yes",
       labels: "all",
-
       inputs: ["table"],
       unitSplit: "new",
       support: "limited",
@@ -1866,7 +1887,10 @@ function plan(s) {
         "An event indicator alone does not establish a fixed-horizon outcome. Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
       );
     if (s.target === "binary" && !s.recruitment && selections(s, "priority").includes("risk"))
-      warn("Check whether sampling depended on the outcome before estimating absolute risk.");
+      add(
+        "Participant selection",
+        "Check whether sampling depended on the outcome before estimating absolute risk.",
+      );
     if (s.target === "binary" && s.recruitment) {
       if (s.recruitment === "caseControl") {
         warn(
@@ -1877,7 +1901,8 @@ function plan(s) {
           "Document the source population, selection probabilities and any matching. Use design-appropriate estimation. For simple case-control sampling, assess whether weighting or recalibration using reliable population information is justified. Evaluate calibration and clinical utility in a representative sample.",
         );
       } else if (s.recruitment === "other")
-        warn(
+        add(
+          "Participant selection",
           "Establish how participants entered the sample before interpreting absolute risks. Check selection, referral and testing patterns against the intended population.",
         );
       else
@@ -1943,7 +1968,8 @@ function plan(s) {
           "Illustrative comparison",
           "Suppose the reference probability is 20%. For patient A, the first feature adds 10 percentage points and all others add 5, giving 35%. For patient B, the same feature adds 2 and the rest subtract 4, giving 18%. Of the 17-point gap, 8 points come from the first feature and 9 from the others. Do not apply this arithmetic to log odds or infer a treatment effect.",
         );
-      warnings.push(
+      add(
+        "Interpretation limits",
         "Feature contributions explain the fitted model. They do not establish why a patient experienced an outcome or what an intervention would change.",
       );
     }
@@ -1990,7 +2016,7 @@ function plan(s) {
           ? "Compare exponential smoothing and autoregressive integrated moving average models. Inspect residual autocorrelation. Add seasonal terms only if repeated cycles are available."
           : s.kind === "counts"
             ? "Compare a lagged Poisson model with negative binomial regression for overdispersion. Preserve non-negative expected counts."
-            : "Compare a zero forecast, a Croston-type method for intermittent demand and a two-part model for occurrence and positive magnitude. Check performance on non-zero periods.",
+            : "Use a two-part model for any event and the count conditional on at least one event. Assess probability calibration and count errors separately. For intermittent counts, compare overall count forecasts with a zero forecast and a Croston-type method.",
       );
     }
     if (s.sampling === "regular" && s.support === "reviewed") {
@@ -2259,7 +2285,7 @@ function plan(s) {
       );
     }
   }
-  if (s.support === "limited") warn("With limited data, treat performance estimates as preliminary.");
+
   if (s.unitSplit) {
     if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))
       ref("grouped");

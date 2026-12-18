@@ -152,6 +152,12 @@ for (const k in r.examples) {
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
   const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
+  assert(
+    !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(
+      result + elements.fields.innerHTML,
+    ),
+  );
+  assert(!/undefined|\u2014/.test(result + elements.fields.innerHTML));
   assert(!result.includes("Assess sample size requirements before tuning"));
   assert(result.includes('<details class="notes">'));
   assert(result.includes('class="methodSummary"'), k);
@@ -285,7 +291,7 @@ assert(elements.results.innerHTML.includes("12/24 passed"));
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
-assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 5);
+assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 6);
 assert.equal(Object.keys(r.examples)[0], "clinic");
 for (const [k, m] of [
   ["genetics", "Nucleotide Transformer"],
@@ -572,22 +578,16 @@ function mapTest() {
   assert(!r.visible({ ...sample("scan"), goal: "predict", inputs: ["table"] }).imaging);
   click({}, "reset");
   click({ goal: "predict" });
-  assert(elements.fields.innerHTML.includes('data-goal="vision"'));
+  assert(!elements.fields.innerHTML.includes('data-goal="vision"'));
   click({ goal: "vision" });
   elements.fields.onchange({ target: { id: "annotations", value: "mask" } });
   answer("imaging", "ct");
   answer("imaging", "pet");
   assert.equal(inspect('selections(state,"imaging").length'), 2);
-  elements.fields.onchange({ target: { id: "annotations", value: "label" } });
-  assert.equal(inspect("state.goal"), "predict");
-  assert.equal(inspect("state.inputs[0]"), "image");
-  assert(!inspect("state.imaging"));
-  click({ map: "open" });
-  click({ branch: "vision", leaf: "label" });
-  assert.equal(inspect("state.goal"), "predict");
-  assert.equal(inspect("state.inputs[0]"), "image");
-  assert(!inspect("state.target"));
-
+  assert(!elements.fields.innerHTML.includes('value="label"'));
+  assert(r.report({ ...sample("scan"), annotations: "label" }).hold);
+  assert(!elements.diagram.innerHTML.includes('data-leaf="label"'));
+  assert(elements.diagram.innerHTML.includes('data-branch="vision" data-leaf="mask"'));
   click({}, "reset");
   click({ map: "open" });
   assert.equal(elements.mapView.hidden, false);
@@ -596,7 +596,7 @@ function mapTest() {
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
     const q = r.questions({ goal: g })[1];
-    assert.equal((elements.diagram.innerHTML.match(/data-leaf=/g) || []).length, 27);
+    assert.equal((elements.diagram.innerHTML.match(/data-leaf=/g) || []).length, 26);
     assert(!elements.diagram.innerHTML.includes("undefined"));
     for (const k of Object.keys(q.choices))
       assert(elements.diagram.innerHTML.includes('data-branch="' + g + '" data-leaf="' + k + '"'));
@@ -606,7 +606,7 @@ function mapTest() {
     click({ map: "open" });
     for (const key of Object.keys(q.choices)) {
       click({ branch: g, leaf: key });
-      if (g !== "vision" || key !== "label") assert.equal(inspect("state." + q.k), key);
+      assert.equal(inspect("state." + q.k), key);
       if (g === "patterns" && ["describe", "relations"].includes(key)) {
         assert(!elements.results.hidden);
         assert(!elements.fields.innerHTML.includes("internal validation"));
@@ -617,14 +617,14 @@ function mapTest() {
       assert.equal(elements.guideView.hidden, false);
       assert.equal(elements.study.hidden, false);
       assert(elements.fields.innerHTML.length > 0);
-      assert.equal(inspect("state.goal"), g === "vision" && key === "label" ? "predict" : g);
+      assert.equal(inspect("state.goal"), g);
       click({}, "reset");
       click({ map: "open" });
       assert.equal(elements.guideView.hidden, true);
       leaves++;
     }
   }
-  assert.equal(leaves, 27);
+  assert.equal(leaves, 26);
   const linkedSummary = r.report(
     { goal: "patterns", explore: "describe" },
     r.presets.repeated,

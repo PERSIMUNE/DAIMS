@@ -44,7 +44,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 /*IMPORT*/
 const $=id=>document.getElementById(id);
 const hints={
- predict:"Will a blood culture be positive? Where is a lung lesion on a scan?",
+ predict:"Will a blood culture collected at admission be positive?",
  forecast:"How many people will be admitted with influenza next week?",
  detect:"Which unusual lab patterns merit a rare disease review? Is there an unexpected rise in reported infections?",
  patterns:"How do lab results vary across patients with sepsis? Which tests are missing?",
@@ -163,6 +163,7 @@ function questionTip(s,k){
  if(k==="goal")return "";
  if(k==="recruitment")return tips.recruitment+' <a target="_blank" rel="noopener noreferrer" href="'+refs.oxford[1]+'">Study design flowchart</a> · <a target="_blank" rel="noopener noreferrer" href="'+refs.nccmt[1]+'">Identify a published study design</a>';
  if(k==="inputs")return "";
+ if(k==="labels"&&s.target!=="binary"&&s.target!=="survival")return "Check the outcome against the prespecified measurement or adjudication procedure.";
  if(k==="labels"&&s.target==="survival")return "Check the event status and the time to the event or last follow-up.";
  if(k==="unit"&&s.unit&&s.unit!=="row")return "";
  if(k==="follow"&&(s.trace||s.inputs))return "Check that follow-up covers the full outcome window.";
@@ -198,14 +199,12 @@ function renderQuestion({k,label,choices},optional=false){
  const group=list=>'<div class="row">'+list.map(option).join("")+'</div>';
  body='<fieldset><legend>'+label+'</legend>';
  if(k==="inputs"){
- body+=group(items.filter(([id])=>!omicsKeys.includes(id)))+'<details id="molecular" '+(state.inputs?.some(id=>omicsKeys.includes(id))||$("molecular")?.open?'open':'')+'><summary>Molecular and omics data</summary><p class="guidehelp">Select each data type being analysed. For high-throughput deoxyribonucleic acid (DNA) sequencing, distinguish nucleotide sequences from called variants.</p>'+group(items.filter(([id])=>omicsKeys.includes(id)))+'</details>';
+ body+=group(items.filter(([id])=>!omicsKeys.includes(id)))+'<details id="molecular" '+(state.inputs?.some(id=>omicsKeys.includes(id))||$("molecular")?.open?'open':'')+'><summary>Genetic, protein and other molecular data</summary><p class="guidehelp">Choose the measurements you will analyse, such as genetic variants or protein concentrations.</p>'+group(items.filter(([id])=>omicsKeys.includes(id)))+'</details>';
  }else body+=group(items);
  body+='</fieldset>';
  }else{
  body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
- if(k==="target"&&!value)body+='<button type="button" data-goal="vision">Localise or segment a finding in an image →</button>';
-
  const help=!value&&questionTip(state,k);
  return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
 }
@@ -215,8 +214,10 @@ function renderPlanFields(qs){
  const optional=qs.filter(q=>q.optional);
  const progress=core.filter(q=>state[q.k]).length;
  const open=$("refine")?.open;
+ const sections={predict:"Prediction goals and validation",forecast:"Forecast horizons, predictors and validation",detect:"Alert review and validation",patterns:"Internal validation",vision:"Internal validation"};
+ const heading=state.goal==="predict"&&state.target==="binary"?"Sampling, prediction goals and validation":sections[state.goal];
  return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' core questions answered</div>'+visibleCore.map(q=>renderQuestion(q)).join("")+
- (first<0&&optional.length?'<details id="refine" '+(open?'open':'')+'><summary>Refine the plan (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details>':'');
+ (first<0&&optional.length&&!last?.hold?'<details id="refine" '+(open?'open':'')+'><summary>'+heading+' (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details>':'');
 }
 function draw(){
  $("cases").innerHTML='<option value="">Try an example…</option>'+Object.entries(examples).map(([k,v])=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+v[0]+'</option>').join("");
@@ -225,9 +226,9 @@ function draw(){
  $("reset").hidden=!state.goal&&!source;
  const qs=questions(state);
  const note=example?'<div class="exampleNote">Example starting point · '+examples[example][0]+'</div>':"";
+ last=report(state,codeNow(),activeProfile());
  $("fields").innerHTML=renderPlanFields(qs);
  linked();
- last=report(state,codeNow(),activeProfile());
  if(last&&!last.hold&&(["clinic","repeat"].includes(example)||["starter","repeated"].includes(source))&&state.target==="binary")last.illustration="Use information available during a clinic visit to estimate whether a follow-up visit will occur within 30 days.";
  if(last&&!last.hold&&example==="culture"&&state.target==="binary"&&state.inputs?.includes("table")){last.sources.push("cultureStudy");last.evidence.push({topic:"Blood culture example",keys:["cultureStudy"]})}
  if(last&&!last.hold&&example==="beds"&&state.series==="one"&&state.horizon==="many")last.illustration="Forecast occupied beds on each of the next seven days using only information available today.";
@@ -241,7 +242,7 @@ function draw(){
  $("results").hidden=!!state.goal&&!last;
  if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
  if(!state.goal){
- $("results").innerHTML='<div class="empty"><h2>Research question</h2><div class="aims">'+Object.entries(goals).filter(([k])=>k!=="vision").map(([k,v])=>button("goal",k,'<b>→</b>'+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ $("results").innerHTML='<div class="empty"><h2>Research question</h2><div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,'<b>→</b>'+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
  $("results").innerHTML=renderResult(last,note);
 }
 function renderResult(p,note){
@@ -275,9 +276,6 @@ function download(format){
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
 $("fields").onchange=e=>{const k=e.target.id,done=!!last;
- if(k==="annotations"&&e.target.value==="label"){
- change("goal","predict");change("inputs","image");focusField("target");return;
- }
  change(k,e.target.value);
  if(last&&!done){
    $("results").focus({preventScroll:true});
@@ -296,9 +294,7 @@ document.addEventListener("click",e=>{
  if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";if(k==="unitSplit")toggleChoice(k,d.accept);else change(k,d.accept)}
  if(d.case)exampleLoad(d.case);
  if(d.goal){
- const fromImage=state.goal==="vision"&&d.goal==="predict";
  change("goal",d.goal);
- if(fromImage)change("inputs","image");
  focusField(questions(state)[1].k)
 }
  if(d.question){
