@@ -222,7 +222,7 @@ function mapClick({ map, branch, leaf }) {
   if (!imported) source = "";
   draw();
   mapView(false);
-  const next = questions(state).find((q) => !state[q.k] && !Object.hasOwn(defaults, q.k));
+  const next = questions(state).find((q) => !state[q.k] && !q.optional);
   if (next) focusField(next.k);
   else {
     $("results").focus({ preventScroll: true });

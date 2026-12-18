@@ -149,7 +149,7 @@ function change(k,v){
  if(k==="inputs"){let a=new Set(state.inputs||[]);if(a.has(v))a.delete(v);else a.add(v);state.inputs=[...a]}
  else state[k]=v;
  if(Object.hasOwn(supplemental,k))delete state[supplemental[k]];
- if(!["state","rare","support"].includes(k))delete state.state;
+ if(!refinements.has(k))delete state.state;
  state=visible(state);
  draw();
 }
@@ -169,15 +169,6 @@ function questionTip(s,k){
 
  return tips[k]||"";
 }
-// These are explicit planning defaults only. No clinical fact is inferred.
-const defaults={rare:"unknown",support:"unknown",state:"start"};
-function planning(s){
- const answers={...s},used=[];
- for(const q of questions(s)){
- if(Object.hasOwn(defaults,q.k)&&!s[q.k]){answers[q.k]=defaults[q.k];used.push(q.k)}
- }
- return {answers,used};
-}
 function toggleChoice(k,v){
  const selected=new Set(selections(state,k));
  if(selected.has(v))selected.delete(v);
@@ -188,13 +179,13 @@ function toggleChoice(k,v){
  const [first,...rest]=selected;
  state[k]=first;
  state[supplemental[k]]=rest;
- delete state.state;
+ if(!refinements.has(k))delete state.state;
  state=visible(state);draw();
 }
 function renderQuestion({k,label,choices},optional=false){
- const value=state[k]||defaults[k];
+ const value=state[k];
  const multi=k==="imaging"||k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
- const short=["follow","compete","labels","quality","protocol","feedback","instrument","absent"].includes(k);
+ const short=["follow","compete","labels","quality","protocol","feedback","instrument"].includes(k);
  const buttons=multi||short;
  let body;
  if(buttons){
@@ -211,7 +202,7 @@ function renderQuestion({k,label,choices},optional=false){
  }else body+=group(items);
  body+='</fieldset>';
  }else{
- body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+(optional?'':'<option value="">Select an answer</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
+ body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
  if(k==="target"&&!value)body+='<button type="button" data-goal="vision">Localise or segment a finding in an image →</button>';
 
@@ -219,14 +210,13 @@ function renderQuestion({k,label,choices},optional=false){
  return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
 }
 function renderPlanFields(qs){
- const core=qs.filter(q=>!Object.hasOwn(defaults,q.k)),first=core.findIndex(q=>!state[q.k]);
+ const core=qs.filter(q=>!q.optional),first=core.findIndex(q=>!state[q.k]);
  const visibleCore=first<0?core:core.slice(0,first+1);
- const optional=qs.filter(q=>Object.hasOwn(defaults,q.k));
+ const optional=qs.filter(q=>q.optional);
  const progress=core.filter(q=>state[q.k]).length;
- const summary=optional.map(q=>q.choices[state[q.k]||defaults[q.k]]);
  const open=$("refine")?.open;
  return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' core questions answered</div>'+visibleCore.map(q=>renderQuestion(q)).join("")+
- (first<0&&optional.length?'<details id="refine" '+(open?'open':'')+'><summary>Refine the plan (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details><p class="guidehelp">'+optional.map((q,i)=>({rare:"Rare outcomes",support:"Sample size",state:"Evaluation"}[q.k])+' — '+summary[i]).join(' · ')+'</p>':'');
+ (first<0&&optional.length?'<details id="refine" '+(open?'open':'')+'><summary>Refine the plan (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details>':'');
 }
 function draw(){
  $("cases").innerHTML='<option value="">Try an example…</option>'+Object.entries(examples).map(([k,v])=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+v[0]+'</option>').join("");
@@ -237,19 +227,14 @@ function draw(){
  const note=example?'<div class="exampleNote">Example starting point · '+examples[example][0]+'</div>':"";
  $("fields").innerHTML=renderPlanFields(qs);
  linked();
- const {answers,used}=planning(state);
- last=report(answers,codeNow(),activeProfile());
- if(last&&used.length){
- last.planningDefaults=used;
- last.answers=last.answers.map(([label,value],i)=>[label,value+(used.includes(qs[i].k)?" (planning default)":"")]);
- }
+ last=report(state,codeNow(),activeProfile());
  if(last&&!last.hold&&(["clinic","repeat"].includes(example)||["starter","repeated"].includes(source))&&state.target==="binary")last.illustration="Use information available during a clinic visit to estimate whether a follow-up visit will occur within 30 days.";
  if(last&&!last.hold&&example==="culture"&&state.target==="binary"&&state.inputs?.includes("table")){last.sources.push("cultureStudy");last.evidence.push({topic:"Blood culture example",keys:["cultureStudy"]})}
  if(last&&!last.hold&&example==="beds"&&state.series==="one"&&state.horizon==="many")last.illustration="Forecast occupied beds on each of the next seven days using only information available today.";
  if(last&&!last.hold&&example==="rareReview"&&state.unit==="row"&&state.inputs?.includes("table"))last.illustration="Use unusual combinations of findings to prioritise charts for specialist review. Compare with a prespecified search using clinical criteria. Verify diagnoses independently.";
  if(last&&!last.hold&&example==="bp"&&state.target==="continuous")last.illustration="Estimate systolic blood pressure at the next visit. Report prediction errors in millimetres of mercury.";
  if(last?.checklist){
-  last.checklist.source=choices[source].replace(/ — [0-9]+\/24$/,"");
+  last.checklist.source=choices[source];
   const why={starter:"One missing measurement, a missing unit and an unlisted category need review. Check the source and dictionary before fitting. Only consider imputation for unresolved missing predictors.",repeated:"Six patients have two visits each, with one extra duplicate row. Verify and remove the duplicate copy, keep genuine repeat visits, and split by patient for new-patient evaluation. Moving the outcome column changes layout only.",reviewed:"The three starter flags are resolved. All 15 automated items pass. Nine items still need human review. The 12 visits are a demonstration, not evidence of model performance."};
   if(why[source])last.steps.unshift(["What the checklist changes",why[source]]);
  }
@@ -280,12 +265,12 @@ function renderResult(p,note){
  const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
  const notes='<details class="notes"><summary>Methodological notes</summary><p class="examplebox"><strong>Example</strong> · '+p.illustration+'</p>'+additional.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join("")+'</details>';
  const refsPanel=p.sources.length?'<details><summary>References ('+p.sources.length+')</summary>'+p.evidence.map(g=>'<h3>'+g.topic+'</h3>'+g.keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")).join("")+'</details>':"";
- return '<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' — '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+notes+refsPanel+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
+ return '<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+notes+refsPanel+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
  if(!last)return;
  const p={...last,example:example?examples[example][0]:"",sources:last.sources.map(k=>refs[k]),evidence:last.evidence.map(g=>({topic:g.topic,references:g.keys.map(k=>refs[k])}))};
- const md=["# DAIMS · "+p.title,"Clinical machine learning study guide"+(example?" · Adapted from "+p.example:""),"## Example",p.illustration,...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",p.checklist.failed.length+" flagged, "+p.checklist.unknown.length+" unreviewed, "+p.checklist.review.length+" require review, "+p.checklist.na.length+" not applicable",...p.checklist.actions.map(([n,t,f,b])=>"- "+n+" · "+t+" ("+f+") — "+b)]:[]),...(p.profile?["## Dataset profile",...observations(p.profile)]:[]),...(p.implications.length?["## How the findings affect your study design",...p.implications.map(([a,b])=>"- "+a+" — "+b)]:[]),"## Study design",...p.answers.map(([a,b])=>"- "+a+" — "+b),...p.warnings.map(x=>"> "+x),...p.steps.map(([a,b])=>"## "+a+"\n\n"+b),"## Software options",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") — "+t.why),"## Reading",...p.evidence.flatMap(g=>["### "+g.topic,...g.references.map(([t,u])=>"- ["+t+"]("+u+")")])].join("\n\n");
+ const md=["# DAIMS · "+p.title,"Clinical machine learning study guide"+(example?" · Adapted from "+p.example:""),"## Example",p.illustration,...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",p.checklist.failed.length+" flagged, "+p.checklist.unknown.length+" unreviewed, "+p.checklist.review.length+" require review, "+p.checklist.na.length+" not applicable",...p.checklist.actions.map(([n,t,f,b])=>"- "+n+" · "+t+" ("+f+") · "+b)]:[]),...(p.profile?["## Dataset profile",...observations(p.profile)]:[]),...(p.implications.length?["## How the findings affect your study design",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),"## Study design",...p.answers.map(([a,b])=>"- "+a+" · "+b),...p.warnings.map(x=>"> "+x),...p.steps.map(([a,b])=>"## "+a+"\n\n"+b),"## Software options",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why),"## Reading",...p.evidence.flatMap(g=>["### "+g.topic,...g.references.map(([t,u])=>"- ["+t+"]("+u+")")])].join("\n\n");
  const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }

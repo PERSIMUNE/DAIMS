@@ -405,7 +405,7 @@ function causalQuestions(s, ask) {
   if (!s.design || s.design === "unknown") return;
   ask("protocol", "Are eligibility, time zero, intervention, comparator and follow-up defined?", {
     yes: "Yes, in a study protocol",
-    no: "No or unsure",
+    no: "One or more elements are missing",
   });
   if (s.protocol !== "yes") return;
   if (["trial", "observed"].includes(s.design)) {
@@ -426,10 +426,10 @@ function causalQuestions(s, ask) {
       "overlap",
       "Are key confounders measured before treatment and comparison groups sufficiently overlapping?",
       {
-        yes: "Plausible after assessment",
+        yes: "Key confounders measured and adequate overlap",
         missing: "Important confounders unmeasured",
-        poor: "Poor overlap",
-        unknown: "Not assessed",
+        poor: "Key confounders measured but poor overlap",
+        unknown: "Assessment incomplete, no limitation established",
       },
     );
   if (s.design === "trial")
@@ -439,9 +439,9 @@ function causalQuestions(s, ask) {
     });
   if (s.design === "long")
     ask("feedback", "Can earlier treatment change later confounders?", {
-      yes: "Yes or plausible",
+      yes: "Yes, this is plausible",
       no: "No",
-      unknown: "Unsure",
+      unknown: "Not assessed",
     });
   if (s.design === "did")
     ask("rollout", "When did adoption occur?", {
@@ -459,7 +459,7 @@ function causalQuestions(s, ask) {
     ask(
       "instrument",
       "Can you justify relevance, independence and exclusion, and monotonicity for a local effect?",
-      { yes: "Plausible with a documented rationale", no: "No or unsure" },
+      { yes: "Plausible with a documented rationale", no: "One or more assumptions lack justification" },
     );
 }
 function causalPlan(s) {
@@ -608,7 +608,7 @@ function causalPlan(s) {
     title = "Longitudinal treatment strategies";
     add(
       "Align decisions and measurements",
-      "Example — compare starting treatment when a biomarker first crosses a threshold with starting at baseline. At each visit, order covariate measurement, treatment, censoring and outcome.",
+      "For example, compare starting treatment when a biomarker first crosses a threshold with starting at baseline. At each visit, order covariate measurement, treatment, censoring and outcome.",
     );
     if (s.feedback !== "no")
       warnings.push(
@@ -1277,7 +1277,7 @@ const tips = {
 
   goal: "Choose the primary question your study will answer.",
   target:
-    "Binary — pathogen growth in a blood culture (yes or no). Three or more unordered categories — organism group. Three or more ordered categories — infection severity. Continuous — temperature. Count — infection-related admissions. Time to event — time to relapse.",
+    "Binary (positive or negative blood culture), unordered categories (organism group), ordered categories (infection severity), continuous (temperature), count (admissions) or time to event (relapse).",
   follow:
     "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
   compete: "Death can prevent observation of a subsequent infection relapse.",
@@ -1299,7 +1299,7 @@ const tips = {
     "If patients contribute multiple visits, decide whether the model will be used for new patients or their later visits.",
   support:
     "Count independent patients, events and forecast windows. Many rows can come from very few participants.",
-  state: "Example — define acceptable error or alert burden before looking at validation results.",
+  state: "For example, define acceptable error or alert burden before looking at validation results.",
   series:
     "Count the separate sequences of values you want to predict. Several predictors for one hospital’s daily admissions still give one target time series.",
   horizon: "The forecast horizon is the time between making a prediction and the time it refers to.",
@@ -1316,7 +1316,7 @@ const tips = {
     "Masks outline a region, boxes enclose it and points mark locations. If images are unlabelled, define the annotation protocol before continuing.",
   design: "If the design is uncertain, first establish who received the treatment or exposure, when and why.",
   protocol:
-    "Example — among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
+    "For example, among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
   estimand:
     "Decide whether the contrast concerns everyone eligible, those treated or subgroups defined before treatment.",
   endpoint:
@@ -1445,12 +1445,28 @@ const intervals = {
 function descriptive(s) {
   return s.goal === "patterns" && ["describe", "relations"].includes(s.explore);
 }
+const refinements = new Set([
+  "rare",
+  "support",
+  "state",
+  "priority",
+  "recruitment",
+  "horizon",
+  "future",
+  "action",
+  "absent",
+]);
 function questions(s) {
   let q = [];
   function ask(k, label, choices) {
-    q.push({ k, label, choices });
+    // Keep earlier example and saved-plan values readable without offering generic uncertainty.
+    if (k !== "overlap" && choices.unknown && s[k] !== "unknown") {
+      const { unknown, ...specified } = choices;
+      choices = specified;
+    }
+    q.push({ k, label, choices, optional: refinements.has(k) });
   }
-  const yes = { yes: "Yes", no: "No", unknown: "Unsure" };
+  const yes = { yes: "Yes", no: "No", unknown: "Not assessed" };
   ask("goal", "What is your main research question?", goals);
   if (!s.goal) return q;
   if (s.goal === "effect") {
@@ -1467,25 +1483,25 @@ function questions(s) {
       ask("follow", "Does follow-up cover the time needed to determine the outcome?", {
         yes: "Yes, or no follow-up is needed",
         no: "No, it may end too early",
-        unknown: "Unsure",
+        unknown: "Not assessed",
       });
     if (s.target === "survival") ask("compete", "Can another event prevent the event of interest?", yes);
     if (s.target === "binary" && ["no", "unknown"].includes(s.follow)) return q;
     if (s.target === "survival" && s.compete === "unknown") return q;
-    ask("labels", "Are verified outcomes available?", {
-      all: "For all cases",
-      some: "For some cases",
-      none: "None yet",
+    ask("labels", "Which cases have a verified outcome?", {
+      all: "All cases",
+      some: "Some but not all cases",
+      none: "No cases",
     });
     if (s.labels === "none") return q;
     if (s.target === "binary")
-      ask("recruitment", "How are participants or records selected?", {
+      ask("recruitment", "How were participants or records sampled?", {
         consecutive: "Without considering the outcome",
         caseControl: "By outcome, as in a case-control study",
-        other: "Another approach or undecided",
+        other: "Other sampling design",
       });
     if (["binary", "class"].includes(s.target))
-      ask("rare", "Are any outcome categories infrequent in the study population?", yes);
+      ask("rare", "Is class imbalance a concern for evaluation?", yes);
   }
   if (s.goal === "forecast") {
     ask("series", "How many time series will you forecast?", {
@@ -1517,10 +1533,10 @@ function questions(s) {
       shift: "Change in the distribution of observations, such as an increase in infection reports",
     });
     if (s.unit !== "shift")
-      ask("truth", "Which examples are available?", {
+      ask("truth", "Which verified examples are available for anomaly detection?", {
         both: "Verified normal and anomalous examples",
-        normal: "A trusted normal reference sample",
-        mixed: "Unlabelled, possibly contaminated data",
+        normal: "Verified normal examples only",
+        mixed: "Unlabelled observations only",
       });
     ask("action", "How will flags be reviewed?", {
       batch: "Retrospective review",
@@ -1551,7 +1567,7 @@ function questions(s) {
   if (s.goal === "vision" || (usesInputs && s.inputs?.includes("image")))
     ask(
       "imaging",
-      "How were the images acquired?",
+      "Which imaging methods were used? Select all that apply.",
       Object.fromEntries(Object.entries(imagingTypes).map(([k, v]) => [k, v[0]])),
     );
   if (usesInputs && s.inputs?.some((k) => ["dna", "variants"].includes(k)))
@@ -1574,7 +1590,7 @@ function questions(s) {
     ask("sampling", "When are observations recorded?", intervals);
   }
   if (q.some((o) => o.k === "inputs") && s.inputs?.length > 1)
-    ask("absent", "Can an input type be absent at use time?", yes);
+    ask("absent", "Could a data source be missing when the method is applied?", yes);
   if (s.goal === "predict")
     ask("priority", "What should the prediction support? Select all that apply.", {
       risk: "Estimate an absolute risk or value",
@@ -1584,7 +1600,7 @@ function questions(s) {
   if (["predict", "forecast"].includes(s.goal))
     ask("quality", "Have you checked how the outcome is defined and when predictors are available?", {
       yes: "Yes",
-      no: "Not yet",
+      no: "No",
     });
   if (s.quality === "no") return q;
   ask(
@@ -1612,9 +1628,9 @@ function questions(s) {
   );
   if (s.unitSplit === "other" && s.series === "one") return q;
   if (["predict", "forecast", "vision"].includes(s.goal))
-    ask("support", "Is there enough information for development and evaluation?", {
-      limited: "Limited observations, events or history",
-      reviewed: "Assessed and adequate for this analysis",
+    ask("support", "What did the sample size assessment show?", {
+      limited: "Insufficient data for the planned analysis",
+      reviewed: "Sufficient data for the planned analysis",
       unknown: "Not assessed",
     });
   ask("state", "What is the status of internal validation?", {
@@ -1632,7 +1648,7 @@ const baseCase = {
   recruitment: "other",
   follow: "yes",
   labels: "all",
-  rare: "unknown",
+
   inputs: ["table"],
   unitSplit: "new",
   support: "limited",
@@ -1649,17 +1665,14 @@ const examples = {
       recruitment: "other",
       follow: "yes",
       labels: "all",
-      rare: "unknown",
+
       inputs: ["table"],
       unitSplit: "new",
       support: "limited",
       state: "start",
     },
   ],
-  culture: [
-    "Blood culture positivity",
-    { ...baseCase, recruitment: "consecutive", rare: "unknown", support: "unknown" },
-  ],
+  culture: ["Blood culture positivity", { ...baseCase, recruitment: "consecutive", support: undefined }],
   rareReview: [
     "Rare disease chart review",
     {
@@ -1750,7 +1763,7 @@ const examples = {
       imaging: "ct",
       absent: "yes",
       unitSplit: "site",
-      support: "unknown",
+
       state: "start",
     },
   ],
@@ -1852,7 +1865,9 @@ function plan(s) {
         "Resolve incomplete follow-up",
         "An event indicator alone does not establish a fixed-horizon outcome. Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
       );
-    if (s.target === "binary") {
+    if (s.target === "binary" && !s.recruitment && selections(s, "priority").includes("risk"))
+      warn("Check whether sampling depended on the outcome before estimating absolute risk.");
+    if (s.target === "binary" && s.recruitment) {
       if (s.recruitment === "caseControl") {
         warn(
           "Outcome-based sampling changes the case fraction. Do not interpret it as population prevalence or report uncorrected absolute risks, predictive values or net benefit.",
@@ -1938,12 +1953,13 @@ function plan(s) {
       transparent:
         "Start with a sparse model or additive effects. Check coefficient or explanation stability across resamples. An association is not a causal explanation.",
     };
-    add(
-      "Match the intended use",
-      selections(s, "priority")
-        .map((key) => priorities[key])
-        .join(" "),
-    );
+    if (s.priority)
+      add(
+        "Match the intended use",
+        selections(s, "priority")
+          .map((key) => priorities[key])
+          .join(" "),
+      );
   }
   if (g === "forecast") {
     ref("forecast");
@@ -1996,24 +2012,25 @@ function plan(s) {
         "Handle counts",
         "Use an exposure-aware count observation model and separate measurement gaps from zero events.",
       );
-    add(
-      "Construct predictors",
-      {
-        known:
-          "Include only covariates actually known at the origin, such as calendar indicators. Archive the version available then.",
-        past: "Lag predictors or forecast them within each training window. Never substitute their realised future values.",
-        none: "Use only observations available at the forecast origin. Define lookback windows in elapsed time.",
-      }[s.future],
-    );
+    if (s.future)
+      add(
+        "Construct predictors",
+        {
+          known:
+            "Include only covariates actually known at the origin, such as calendar indicators. Archive the version available then.",
+          past: "Lag predictors or forecast them within each training window. Never substitute their realised future values.",
+          none: "Use only observations available at the forecast origin. Define lookback windows in elapsed time.",
+        }[s.future],
+      );
     add(
       "Backtest chronologically",
-      {
+      ({
         one: "At each forecast origin, evaluate the same prespecified time ahead.",
         many:
           s.sampling === "irregular"
             ? "Evaluate each elapsed time separately using prespecified observation windows. Report how many outcomes were observed."
             : "Compare a separate model for each horizon with repeated one-step forecasts using predicted values for unavailable lags.",
-      }[s.horizon] +
+      }[s.horizon] || "") +
         " Refit on expanding or sliding windows and score each horizon separately. Keep the final period untouched.",
     );
     add(
@@ -2089,12 +2106,13 @@ function plan(s) {
             : " Record the fraction sent for review."),
       );
     }
-    add(
-      "Choose the operating point",
-      s.action === "live"
-        ? "Replay the stream in arrival order. Freeze thresholds before testing and log delays, repeated alerts and drift."
-        : "Choose a review budget on development data and audit a separate batch. Check flags with a domain expert before any exclusion.",
-    );
+    if (s.action)
+      add(
+        "Choose the operating point",
+        s.action === "live"
+          ? "Replay the stream in arrival order. Freeze thresholds before testing and log delays, repeated alerts and drift."
+          : "Choose a review budget on development data and audit a separate batch. Check flags with a domain expert before any exclusion.",
+      );
   }
   if (g === "patterns") {
     if (s.explore === "map") ref("pcaReview");
@@ -2233,16 +2251,15 @@ function plan(s) {
           (g === "predict"
             ? " Compare late fusion using out-of-fold predictions for the combiner."
             : " Compare results with and without each modality.") +
-          (s.absent === "no"
-            ? " Verify this availability assumption at deployment."
-            : " Evaluate absent modalities explicitly and specify a fallback for each available combination."),
+          (!s.absent
+            ? " Check which modalities will be available at use time."
+            : s.absent === "no"
+              ? " Verify this availability assumption at deployment."
+              : " Evaluate absent modalities explicitly and specify a fallback for each available combination."),
       );
     }
   }
-  if (s.support === "limited")
-    warn(
-      "With limited data, treat performance estimates as preliminary.",
-    );
+  if (s.support === "limited") warn("With limited data, treat performance estimates as preliminary.");
   if (s.unitSplit) {
     if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))
       ref("grouped");
@@ -2830,6 +2847,8 @@ function evidenceFor(v, p) {
   if (v.state === "fail" || v.quality === "no") link("Evaluation safeguards", "reproducibility");
   if (pred && (v.state === "pass" || selections(v, "unitSplit").includes("site")))
     link("Validation sample size", "externalSize");
+  if (v.target === "binary" && !v.recruitment && selections(v, "priority").includes("risk"))
+    link("Participant selection", "sampleRisk");
   if (v.recruitment)
     link("Participant selection", v.recruitment !== "consecutive" && "sampleRisk", "spectrum");
   if (
@@ -2894,7 +2913,7 @@ function report(s, code = "", profile = null) {
   let v = visible(s);
   v = visible(v);
   const q = questions(v);
-  if (q.some((o) => !v[o.k])) return null;
+  if (q.some((o) => !v[o.k] && (!o.optional || Boolean(s[o.k])))) return null;
   const p = plan(v);
   const z = validateProfile(profile);
   let example;
@@ -2951,13 +2970,15 @@ function report(s, code = "", profile = null) {
       p.warnings = [];
     }
   }
-  const answers = q.map((o) => [
-    o.label,
-    (Object.hasOwn(supplemental, o.k) ? selections(v, o.k) : [v[o.k]])
-      .flat()
-      .map((x) => o.choices[x])
-      .join(", "),
-  ]);
+  const answers = q
+    .filter((o) => v[o.k])
+    .map((o) => [
+      o.label,
+      (Object.hasOwn(supplemental, o.k) ? selections(v, o.k) : [v[o.k]])
+        .flat()
+        .map((x) => o.choices[x])
+        .join(", "),
+    ]);
   const final = {
     ...p,
     answers,

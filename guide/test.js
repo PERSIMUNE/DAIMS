@@ -26,7 +26,20 @@ function check(s) {
   return p;
 }
 const sample = (k) => ({ ...r.examples[k][1] });
-for (const k in r.examples) check(sample(k));
+for (const k in r.examples) {
+  const full = sample(k);
+  check(full);
+  const core = { ...full };
+  const skipped = r.questions(full).filter((o) => o.optional);
+  for (const { k } of skipped) delete core[k];
+  const result = check(core);
+  for (const { k, label } of skipped) {
+    assert(!(k in result.decisions));
+    assert(!result.answers.some(([text]) => text === label));
+  }
+  assert(!/Unsure|None yet|\u2014/i.test(JSON.stringify(result.answers)));
+}
+assert(r.report({ goal: "predict", target: "binary", follow: "yes", labels: "none" }).hold);
 assert(!r.report({ goal: "forecast" }));
 assert(check({ ...sample("clinic"), follow: "no" }).hold);
 assert(check({ ...sample("clinic"), labels: "none" }).hold);
@@ -137,13 +150,13 @@ function click(dataset, id = "") {
 for (const k in r.examples) {
   click({ case: k });
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
-  const result=elements.results.innerHTML;
+  const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
   assert(!result.includes("Assess sample size requirements before tuning"));
   assert(result.includes('<details class="notes">'));
-  assert(result.includes('class="methodSummary"'),k);
-  if(k==="culture"){
-    const main=result.split('<details')[0];
+  assert(result.includes('class="methodSummary"'), k);
+  if (k === "culture") {
+    const main = result.split("<details")[0];
     assert(main.includes("Logistic regression"));
     assert(!main.includes("Partition before preprocessing"));
     assert(result.includes("Partition before preprocessing"));
@@ -312,7 +325,6 @@ async function checkImport() {
   choose("follow", "yes");
   choose("labels", "all");
   choose("recruitment", "other");
-  choose("rare", "unknown");
   assert(elements.fields.innerHTML.includes("Include the checked table"));
   click({ accept: "table" });
   choose("priority", "risk");
@@ -334,7 +346,6 @@ async function checkImport() {
   choose("follow", "yes");
   choose("labels", "all");
   choose("recruitment", "other");
-  choose("rare", "unknown");
   click({ accept: "table" });
   choose("priority", "risk");
   choose("quality", "yes");
@@ -509,21 +520,21 @@ function mapTest() {
   click({ branch: "predict", leaf: "binary" });
   const answer = (question, value) => click({ question, value });
   answer("follow", "yes");
-  assert(elements.fields.innerHTML.includes("For all cases"));
+  assert(elements.fields.innerHTML.includes("All cases"));
   assert(!elements.fields.innerHTML.includes("training sample"));
   answer("labels", "all");
-  elements.fields.onchange({ target: { id: "recruitment", value: "other" } });
   click({ mode: "table" });
-  for (const key of ["risk", "rank", "transparent"]) answer("priority", key);
   answer("quality", "yes");
   answer("unitSplit", "repeat");
+  assert.equal(inspect("last.answers.length"), 7);
+  assert(!inspect("last.decisions.priority || last.decisions.recruitment"));
+  for (const key of ["risk", "rank", "transparent"]) answer("priority", key);
   answer("unitSplit", "site");
   assert.equal(inspect('selections(state,"priority").length'), 3);
   assert.equal(inspect('selections(state,"unitSplit").length'), 2);
   assert(!inspect("last.hold"));
-  assert.deepEqual([...inspect("last.planningDefaults")].sort(), ["rare", "state", "support"]);
   assert(!inspect("state.rare||state.support||state.state"));
-  assert.equal(inspect('last.answers.filter(a=>a[1].includes("planning default")).length'), 3);
+  assert.equal(inspect("last.answers.length"), 8);
   answer("unitSplit", "new");
   assert(!inspect('selections(state,"unitSplit").includes("repeat")'));
   assert(inspect('selections(state,"unitSplit").includes("site")'));
