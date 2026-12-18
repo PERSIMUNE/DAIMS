@@ -17,8 +17,8 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
 <div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><div class="row"><button class="primary" data-map="close">Open guide</button></div></div>
-<div id="overview"><p class="sub">Select an objective or task to review the study criteria.</p><div id="diagram" tabindex="0"></div></div>
-<section id="mapPreview" hidden tabindex="-1" aria-label="Decision criteria"></section>
+<div id="overview"><p class="sub" id="mapHint"></p><div id="diagram" tabindex="0"></div></div>
+
 </section>
 <div id="guideView">
 <div id="intro"><h1>Study guide for clinical artificial intelligence and machine learning</h1><p>Choose one main objective per plan or import your DAIMS report if available.</p></div>
@@ -46,7 +46,7 @@ const hints={
  predict:"Will a blood culture be positive? Where is a lung lesion on a scan?",
  forecast:"How many people will be admitted with influenza next week?",
  detect:"Which unusual lab patterns merit a rare disease review? Is there an unexpected rise in reported infections?",
- patterns:"Do patients with sepsis have distinct patterns of organ dysfunction?",
+ patterns:"How do lab results vary across patients with sepsis? Which tests are missing?",
  vision:"Where are the lung lesions on a chest computed tomography scan, and how large are they?",
  effect:"Would an early follow-up programme reduce readmissions after pneumonia?"
 };

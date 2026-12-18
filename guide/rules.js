@@ -1,6 +1,10 @@
 "use strict";
 
 const refs = {
+  eda: [
+    "National Institute of Standards and Technology · Exploratory data analysis",
+    "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+  ],
   externalSize: [
     "Riley et al. · Planning the sample size for external validation",
     "https://pubmed.ncbi.nlm.nih.gov/38253388/",
@@ -248,7 +252,7 @@ const goals = {
   predict: "Predict an outcome or locate a finding in an image",
   forecast: "Forecast future values of a time series",
   detect: "Detect anomalies",
-  patterns: "Find subgroups or explore structure",
+  patterns: "Explore the data",
   vision: "Locate objects or segment images",
   effect: "Estimate a causal effect",
 };
@@ -681,6 +685,18 @@ function causalPlan(s) {
 }
 
 const catalog = {
+  seaborn: [
+    "seaborn",
+    "Python",
+    "seaborn.pydata.org/",
+    "Visualise distributions, group differences and relationships.",
+  ],
+  ggplot: [
+    "ggplot2",
+    "R",
+    "ggplot2.tidyverse.org/",
+    "Plot distributions and compare variables across groups.",
+  ],
   slides: [
     "OpenSlide",
     "Python",
@@ -1214,7 +1230,8 @@ function toolList(s, p) {
         s.truth === "both" ? use("sk", "tidy") : use("pyod", "iso");
       }
     }
-    if (s.goal === "patterns")
+    if (descriptive(s)) use("seaborn", "ggplot");
+    else if (s.goal === "patterns")
       s.explore === "map" ? use("pca", "rp") : use("cluster", s.explore === "density" ? "db" : "rcl");
     if (s.goal === "vision") use("mon", "tv");
     if (
@@ -1293,7 +1310,8 @@ const tips = {
   truth:
     "Verified examples have been independently reviewed. An unlabelled archive may include missed events or undiagnosed cases.",
   action: "A live sensor alert cannot use later measurements to decide whether to fire.",
-  explore: "Example — compare patient phenotypes or visualise relationships among correlated biomarkers.",
+  explore:
+    "For example, examine missing test results, compare biomarker distributions or identify patient subgroups.",
   annotations:
     "Masks outline a region, boxes enclose it and points mark locations. If images are unlabelled, define the annotation protocol before continuing.",
   design: "If the design is uncertain, first establish who received the treatment or exposure, when and why.",
@@ -1411,7 +1429,12 @@ function illustrative(s, p) {
       s.kind === "real"
         ? "Forecast serum creatinine 48 hours after admission and define how to handle patients without a measurement in that window."
         : "Forecast the number of hospital admissions for influenza at a prespecified horizon using data available at the forecast date.",
-    patterns: tips.explore,
+    patterns:
+      s.explore === "describe"
+        ? "Among patients with sepsis, how are admission lactate values distributed, and how often is lactate missing at each hospital?"
+        : s.explore === "relations"
+          ? "Plot admission lactate against heart rate for patients with sepsis, using one measurement pair per patient."
+          : tips.explore,
   }[s.goal];
 }
 
@@ -1419,6 +1442,9 @@ const intervals = {
   regular: "At fixed intervals, such as every hour",
   irregular: "At unequal intervals, such as unscheduled clinic visits",
 };
+function descriptive(s) {
+  return s.goal === "patterns" && ["describe", "relations"].includes(s.explore);
+}
 function questions(s) {
   let q = [];
   function ask(k, label, choices) {
@@ -1503,10 +1529,13 @@ function questions(s) {
   }
   if (s.goal === "patterns")
     ask("explore", "What is the primary objective of the exploratory analysis?", {
+      describe: "Describe distributions and missing data",
+      relations: "Explore relationships between variables",
       groups: "Identify subgroups by similarity between observations",
       map: "Reduce the number of dimensions while preserving structure",
       density: "Identify dense regions separated by low-density regions",
     });
+  if (descriptive(s)) return q;
   if (s.goal === "vision")
     ask("annotations", "Which annotation will you evaluate in this analysis?", {
       mask: "Pixel or voxel masks",
@@ -1766,6 +1795,34 @@ function plan(s) {
   }
   const g = s.goal;
   if (g === "effect") return causalPlan(s);
+  if (descriptive(s)) {
+    ref("eda", "dataQuality");
+    title = s.explore === "describe" ? "Distributions and missing data" : "Relationships between variables";
+    add(
+      "Define the unit of analysis",
+      "Count patients and visits separately. Decide whether each patient or each visit should contribute equally.",
+    );
+    if (s.explore === "describe") {
+      add(
+        "Summarise the data",
+        "Report counts and percentages for categories. Plot numerical distributions and report their centre and spread in the original units.",
+      );
+      add(
+        "Check missing data",
+        "Report the number missing and the denominator for each variable. Compare missingness by site or time period and distinguish unmeasured values from zeros.",
+      );
+    } else {
+      add(
+        "Compare variables",
+        "Use scatter plots for two measurements, box plots for measurements across groups and cross-tabulations for two categorical variables. Report how many observations contribute to each comparison.",
+      );
+      add(
+        "Check interpretation",
+        "Examine unusual values and differences by site or time. Account for repeated observations and avoid interpreting an exploratory association as a causal effect.",
+      );
+    }
+    return finish();
+  }
   if (s.quality === "no")
     return stop(
       "Resolve data definitions",
@@ -2644,6 +2701,24 @@ function implications(s, z, c) {
   const lines = [],
     failed = (n) => c?.failed.includes(n);
   const add = (a, b) => lines.push([a, b]);
+  if (descriptive(s)) {
+    if (failed(2) || failed(4) || z?.repeatedIDs)
+      add(
+        "Repeated observations",
+        "Distinguish repeated visits from duplicate records. Check whether patients with more visits contribute disproportionately to the summaries.",
+      );
+    if (failed(8) || failed(22) || z?.missingCells || z?.missingOutcomes)
+      add(
+        "Missing data",
+        "Show the number of observations available for each summary or plot and compare missingness across groups.",
+      );
+    if (failed(10) || failed(11) || failed(12) || failed(15))
+      add(
+        "Values and units",
+        "Check units, codes and extreme values before combining groups or summarising distributions.",
+      );
+    return lines;
+  }
   if (failed(2) || failed(4) || z?.repeatedIDs) {
     const reason = [
       failed(2) ? "Check 2" : "",
@@ -2815,7 +2890,7 @@ function evidenceFor(v, p) {
     v.imaging && "claim",
     v.goal === "forecast" && v.kind !== "real" && "epiforge",
     ["observed", "long"].includes(v.design) && "targetReport",
-    ["detect", "patterns"].includes(v.goal) && "miClaim",
+    !descriptive(v) && ["detect", "patterns"].includes(v.goal) && "miClaim",
   );
   return groups;
 }
