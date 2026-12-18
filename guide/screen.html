@@ -153,10 +153,13 @@ function change(k,v){
  state=visible(state);
  draw();
 }
+function paperLink(p){
+ return '<a target="_blank" rel="noopener noreferrer" href="'+p.url+'">'+p.label+' ↗</a>';
+}
 function toolCards(p){
  if(!p.tools.length)return "";
  const langs=["All","Python","R","Model card"].filter(l=>l==="All"||p.tools.some(t=>t.language.includes(l)));
- return '<section class="kit"><div class="row">'+langs.map(l=>'<button data-lang="'+l+'" aria-pressed="'+(l==="All")+'">'+l+'</button>').join("")+'</div>'+p.tools.map(t=>'<div class="tool" data-language="'+t.language+'"><small>'+t.language+'</small><a target="_blank" rel="noopener noreferrer" href="'+t.url+'">'+t.name+' ↗</a><p>'+t.why+'</p></div>').join("")+'</section>'
+ return '<section class="kit"><div class="row">'+langs.map(l=>'<button data-lang="'+l+'" aria-pressed="'+(l==="All")+'">'+l+'</button>').join("")+'</div>'+p.tools.map(t=>'<div class="tool" data-language="'+t.language+'"><small>'+t.language+'</small><a target="_blank" rel="noopener noreferrer" href="'+t.url+'">'+t.name+' ↗</a><p>'+t.why+'</p><small>'+t.reading.scope+'</small>'+paperLink(t.reading)+'</div>').join("")+'</section>'
 }
 /*MAP_JS*/
 function questionTip(s,k){
@@ -265,13 +268,14 @@ function renderResult(p,note){
  }).join("");
  const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
  const notes='<details class="notes"><summary>Methodological notes</summary><p class="examplebox"><strong>Example</strong> · '+p.illustration+'</p>'+additional.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join("")+'</details>';
- const refsPanel=p.sources.length?'<details><summary>References ('+p.sources.length+')</summary>'+p.evidence.map(g=>'<h3>'+g.topic+'</h3>'+g.keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")).join("")+'</details>':"";
+ const basis='<details><summary>Evidence for these decisions</summary>'+p.decisionReading.map(r=>'<h3>'+r.topic+'</h3><p>'+r.reason+'</p>'+r.papers.map(paperLink).join("")).join("")+'</details>';
+ const refsPanel=p.sources.length?'<details><summary>References</summary>'+basis+p.evidence.map(g=>'<h3>'+g.topic+'</h3>'+g.keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")).join("")+'</details>':"";
  return '<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+notes+refsPanel+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
  if(!last)return;
  const p={...last,example:example?examples[example][0]:"",sources:last.sources.map(k=>refs[k]),evidence:last.evidence.map(g=>({topic:g.topic,references:g.keys.map(k=>refs[k])}))};
- const md=["# DAIMS · "+p.title,"Clinical machine learning study guide"+(example?" · Adapted from "+p.example:""),"## Example",p.illustration,...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",p.checklist.failed.length+" flagged, "+p.checklist.unknown.length+" unreviewed, "+p.checklist.review.length+" require review, "+p.checklist.na.length+" not applicable",...p.checklist.actions.map(([n,t,f,b])=>"- "+n+" · "+t+" ("+f+") · "+b)]:[]),...(p.profile?["## Dataset profile",...observations(p.profile)]:[]),...(p.implications.length?["## How the findings affect your study design",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),"## Study design",...p.answers.map(([a,b])=>"- "+a+" · "+b),...p.warnings.map(x=>"> "+x),...p.steps.map(([a,b])=>"## "+a+"\n\n"+b),"## Software options",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why),"## Reading",...p.evidence.flatMap(g=>["### "+g.topic,...g.references.map(([t,u])=>"- ["+t+"]("+u+")")])].join("\n\n");
+ const md=["# DAIMS · "+p.title,"Clinical machine learning study guide"+(example?" · Adapted from "+p.example:""),"## Example",p.illustration,...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",p.checklist.failed.length+" flagged, "+p.checklist.unknown.length+" unreviewed, "+p.checklist.review.length+" require review, "+p.checklist.na.length+" not applicable",...p.checklist.actions.map(([n,t,f,b])=>"- "+n+" · "+t+" ("+f+") · "+b)]:[]),...(p.profile?["## Dataset profile",...observations(p.profile)]:[]),...(p.implications.length?["## How the findings affect your study design",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),"## Study design",...p.answers.map(([a,b])=>"- "+a+" · "+b),...p.warnings.map(x=>"> "+x),...p.steps.map(([a,b])=>"## "+a+"\n\n"+b),"## Software options",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why+" · "+t.reading.scope+" · ["+t.reading.label+"]("+t.reading.url+")"),"## Evidence for these decisions",...p.decisionReading.flatMap(r=>["### "+r.topic,r.reason,...r.papers.map(p=>"- ["+p.label+"]("+p.url+")")]),"## Reading",...p.evidence.flatMap(g=>["### "+g.topic,...g.references.map(([t,u])=>"- ["+t+"]("+u+")")])].join("\n\n");
  const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }

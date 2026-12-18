@@ -1,0 +1,1718 @@
+{
+  "papers": {
+    "verification": [
+      "Begg and Greenes · Verification bias in diagnostic studies",
+      "https://doi.org/10.2307/2530820"
+    ],
+    "split": [
+      "Roberts et al. · Cross-validation with dependent data",
+      "https://doi.org/10.1111/ecog.02881"
+    ],
+    "rolling": [
+      "Tashman · Out-of-sample forecast evaluation",
+      "https://doi.org/10.1016/S0169-2070(00)00065-0"
+    ],
+    "series": [
+      "Montero-Manso and Hyndman · Global and local forecasts",
+      "https://doi.org/10.1016/j.ijforecast.2021.03.004"
+    ],
+    "horizon": [
+      "Ben Taieb et al. · Multi-step forecasting strategies",
+      "https://doi.org/10.1016/j.eswa.2012.01.039"
+    ],
+    "season": [
+      "Hyndman and Koehler · Comparing forecast accuracy",
+      "https://doi.org/10.1016/j.ijforecast.2006.03.001"
+    ],
+    "count": [
+      "Zeileis et al. · Count regression and hurdle models",
+      "https://doi.org/10.18637/jss.v027.i08"
+    ],
+    "intermittent": [
+      "Intermittent demand forecasting · Comparative study",
+      "https://doi.org/10.1057/palgrave.jors.2602569"
+    ],
+    "anomaly": [
+      "Chandola et al. · Anomaly detection survey",
+      "https://doi.org/10.1145/1541880.1541882"
+    ],
+    "normal": [
+      "Schölkopf et al. · One-class support estimation",
+      "https://doi.org/10.1162/089976601750264965"
+    ],
+    "lof": [
+      "Breunig et al. · Local Outlier Factor",
+      "https://doi.org/10.1145/342009.335388"
+    ],
+    "adwin": [
+      "Bifet and Gavaldà · Adaptive windowing",
+      "https://doi.org/10.1137/1.9781611972771.42"
+    ],
+    "cusum": [
+      "Gomon et al. · Continuous-time cumulative sum monitoring",
+      "https://doi.org/10.1093/biostatistics/kxac041"
+    ],
+    "exploration": [
+      "Huebner et al. · Initial data analysis",
+      "https://doi.org/10.1016/j.jtcvs.2015.09.085"
+    ],
+    "clusters": [
+      "Xu and Wunsch · Clustering in biomedical research",
+      "https://doi.org/10.1109/RBME.2010.2083647"
+    ],
+    "boxes": [
+      "Ren et al. · Region proposals for object detection",
+      "https://doi.org/10.1109/TPAMI.2016.2577031"
+    ],
+    "points": [
+      "Payer et al. · Heatmaps for landmark localisation",
+      "https://doi.org/10.1016/j.media.2019.03.007"
+    ],
+    "masks": [
+      "Ronneberger et al. · U-Net",
+      "https://doi.org/10.1007/978-3-319-24574-4_28"
+    ],
+    "interpret": [
+      "Janzing et al. · Causal interpretation of feature relevance",
+      "https://proceedings.mlr.press/v108/janzing20a.html"
+    ],
+    "positive": [
+      "Westreich and Cole · Positivity in practice",
+      "https://doi.org/10.1093/aje/kwp436"
+    ],
+    "local": [
+      "Imbens and Angrist · Local average treatment effects",
+      "https://doi.org/10.2307/2951620"
+    ],
+    "curve": [
+      "Vickers and Elkin · Decision curve analysis",
+      "https://doi.org/10.1177/0272989X06295361"
+    ],
+    "survforest": [
+      "Ishwaran et al. · Random survival forests",
+      "https://doi.org/10.1214/08-AOAS169"
+    ],
+    "inform": [
+      "Informative missingness in laboratory data",
+      "https://doi.org/10.1016/j.jbi.2023.104306"
+    ],
+    "corr": [
+      "Dormann et al. · Collinearity and model stability",
+      "https://doi.org/10.1111/j.1600-0587.2012.07348.x"
+    ],
+    "privacy": [
+      "Anonymisation of clinical trial data for sharing",
+      "https://doi.org/10.1177/17407745221087469"
+    ],
+    "rmst": [
+      "Royston and Parmar · Restricted mean survival time",
+      "https://doi.org/10.1186/1471-2288-13-152"
+    ],
+    "calSurv": [
+      "Austin et al. · Calibration curves for survival models",
+      "https://doi.org/10.1002/sim.8570"
+    ],
+    "gam": [
+      "Hastie and Tibshirani · Generalised additive models",
+      "https://doi.org/10.1080/01621459.1987.10478440"
+    ],
+    "msm": [
+      "Robins et al. · Marginal structural models",
+      "https://doi.org/10.1097/00001648-200009000-00011"
+    ],
+    "missingMod": [
+      "Havaei et al. · HeMIS with missing imaging modalities",
+      "https://doi.org/10.1007/978-3-319-46723-8_54"
+    ],
+    "care": [
+      "Agniel et al. · Bias from healthcare processes in medical records",
+      "https://doi.org/10.1136/bmj.k1479"
+    ],
+    "umap": [
+      "McInnes et al. · UMAP",
+      "https://doi.org/10.21105/joss.00861"
+    ],
+    "batch": [
+      "Leek et al. · Batch effects in high-throughput assays",
+      "https://doi.org/10.1038/nrg2825"
+    ],
+    "donor": [
+      "Zimmerman et al. · Pseudoreplication in single-cell studies",
+      "https://doi.org/10.1038/s41467-021-21038-1"
+    ],
+    "genoqc": [
+      "Anderson et al. · Genotype quality control",
+      "https://doi.org/10.1038/nprot.2010.116"
+    ],
+    "variantqc": [
+      "Van der Auwera et al. · From sequence reads to variant calls",
+      "https://doi.org/10.1002/0471250953.bi1110s43"
+    ],
+    "stains": [
+      "Tellez et al. · Stain normalisation in computational pathology",
+      "https://doi.org/10.1016/j.media.2019.101544"
+    ],
+    "chestshift": [
+      "Zech et al. · Generalisation of pneumonia detection across hospitals",
+      "https://doi.org/10.1371/journal.pmed.1002683"
+    ],
+    "radiomics": [
+      "Zwanenburg et al. · Standardisation of radiomic features",
+      "https://doi.org/10.1148/radiol.2020191145"
+    ],
+    "gaps": [
+      "Che et al. · Recurrent models with missing observations",
+      "https://doi.org/10.1038/s41598-018-24271-9"
+    ],
+    "microbe": [
+      "Wirbel et al. · Microbiome prediction across studies",
+      "https://doi.org/10.1186/s13059-021-02306-1"
+    ],
+    "seaborn": [
+      "Waskom · Statistical visualisation with seaborn",
+      "https://doi.org/10.21105/joss.03021"
+    ],
+    "ggplot": [
+      "Wickham · Layered grammar of graphics",
+      "https://doi.org/10.1198/jcgs.2009.07098"
+    ],
+    "slides": [
+      "Goode et al. · OpenSlide for whole-slide images",
+      "https://doi.org/10.4103/2153-3539.119005"
+    ],
+    "variantData": [
+      "Obenchain et al. · VariantAnnotation",
+      "https://doi.org/10.1093/bioinformatics/btu168"
+    ],
+    "assayData": [
+      "Huber et al. · Bioconductor for high-throughput assays",
+      "https://doi.org/10.1038/nmeth.3252"
+    ],
+    "spatialData": [
+      "Righelli et al. · SpatialExperiment",
+      "https://doi.org/10.1093/bioinformatics/btac299"
+    ],
+    "multipleData": [
+      "Ramos et al. · MultiAssayExperiment",
+      "https://doi.org/10.1158/0008-5472.CAN-17-0344"
+    ],
+    "chest": [
+      "Cohen et al. · TorchXRayVision",
+      "https://proceedings.mlr.press/v172/cohen22a.html"
+    ],
+    "records": [
+      "Yang et al. · PyHealth",
+      "https://doi.org/10.1145/3580305.3599178"
+    ],
+    "bert": [
+      "Lee et al. · BioBERT for biomedical text",
+      "https://doi.org/10.1093/bioinformatics/btz682"
+    ],
+    "impute": [
+      "White et al. · Multiple imputation by chained equations",
+      "https://doi.org/10.1002/sim.4067"
+    ],
+    "mice": [
+      "van Buuren and Groothuis-Oudshoorn · mice",
+      "https://doi.org/10.18637/jss.v045.i03"
+    ],
+    "glmnet": [
+      "Friedman et al. · Penalised generalised linear models",
+      "https://doi.org/10.18637/jss.v033.i01"
+    ],
+    "ranger": [
+      "Wright and Ziegler · ranger",
+      "https://doi.org/10.18637/jss.v077.i01"
+    ],
+    "xgb": [
+      "Chen and Guestrin · XGBoost",
+      "https://doi.org/10.1145/2939672.2939785"
+    ],
+    "lgb": [
+      "Ke et al. · LightGBM",
+      "https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html"
+    ],
+    "cat": [
+      "Prokhorenkova et al. · CatBoost",
+      "https://proceedings.neurips.cc/paper/2018/hash/14491b756b3a51daac41c24863285549-Abstract.html"
+    ],
+    "imb": [
+      "Lemaître et al. · imbalanced-learn",
+      "https://www.jmlr.org/papers/v18/16-365.html"
+    ],
+    "life": [
+      "Davidson-Pilon · lifelines",
+      "https://doi.org/10.21105/joss.01317"
+    ],
+    "pt": [
+      "Paszke et al. · PyTorch",
+      "https://proceedings.neurips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html"
+    ],
+    "keras": [
+      "LeCun et al. · Deep learning",
+      "https://doi.org/10.1038/nature14539"
+    ],
+    "hf": [
+      "Wolf et al. · Transformers",
+      "https://doi.org/10.18653/v1/2020.emnlp-demos.6"
+    ],
+    "tfidf": [
+      "Salton and Buckley · Term weighting for text retrieval",
+      "https://doi.org/10.1016/0306-4573(88)90021-0"
+    ],
+    "scipy": [
+      "Virtanen et al. · SciPy",
+      "https://doi.org/10.1038/s41592-019-0686-2"
+    ],
+    "mait": [
+      "Zargari Marandi et al. · Medical Artificial Intelligence Toolbox",
+      "https://arxiv.org/abs/2501.04547"
+    ],
+    "exp": [
+      "Zargari Marandi et al. · ExplaineR",
+      "https://doi.org/10.1093/bioadv/vbae049"
+    ],
+    "sk": [
+      "Pedregosa et al. · scikit-learn",
+      "https://www.jmlr.org/papers/v12/pedregosa11a.html"
+    ],
+    "tidy": [
+      "Cawley and Talbot · Model selection and evaluation bias",
+      "https://jmlr.org/papers/v11/cawley10a.html"
+    ],
+    "sm": [
+      "Seabold and Perktold · statsmodels",
+      "https://doi.org/10.25080/Majora-92bf1922-011"
+    ],
+    "glm": [
+      "Nelder and Wedderburn · Generalised linear models",
+      "https://doi.org/10.2307/2344614"
+    ],
+    "ord": [
+      "McCullagh · Ordinal regression",
+      "https://doi.org/10.1111/j.2517-6161.1980.tb01109.x"
+    ],
+    "surv": [
+      "Pölsterl · scikit-survival",
+      "https://www.jmlr.org/papers/v21/20-729.html"
+    ],
+    "rs": [
+      "Cox · Regression models and life tables",
+      "https://doi.org/10.1111/j.2517-6161.1972.tb00899.x"
+    ],
+    "cr": [
+      "Fine and Gray · Subdistribution hazards",
+      "https://doi.org/10.1080/01621459.1999.10474144"
+    ],
+    "rr": [
+      "Ozenne et al. · riskRegression for Cox models",
+      "https://doi.org/10.32614/RJ-2017-062"
+    ],
+    "ts": [
+      "Hyndman and Khandakar · Automatic forecasting in the forecast package",
+      "https://doi.org/10.18637/jss.v027.i03"
+    ],
+    "time": [
+      "Löning et al. · sktime",
+      "https://arxiv.org/abs/1909.07872"
+    ],
+    "nk": [
+      "Makowski et al. · NeuroKit2",
+      "https://doi.org/10.3758/s13428-020-01516-y"
+    ],
+    "mne": [
+      "Gramfort et al. · MNE-Python",
+      "https://doi.org/10.3389/fnins.2013.00267"
+    ],
+    "sig": [
+      "Widmann et al. · Digital filtering of electrophysiological signals",
+      "https://doi.org/10.1016/j.jneumeth.2014.08.002"
+    ],
+    "text": [
+      "Benoit et al. · quanteda",
+      "https://doi.org/10.21105/joss.00774"
+    ],
+    "bio": [
+      "Cock et al. · Biopython",
+      "https://doi.org/10.1093/bioinformatics/btp163"
+    ],
+    "mon": [
+      "MONAI · Deep learning in healthcare",
+      "https://arxiv.org/abs/2211.02701"
+    ],
+    "pyod": [
+      "Zhao et al. · PyOD",
+      "https://www.jmlr.org/papers/v20/19-011.html"
+    ],
+    "iso": [
+      "Liu et al. · Isolation Forest",
+      "https://doi.org/10.1109/ICDM.2008.17"
+    ],
+    "river": [
+      "Montiel et al. · River",
+      "https://www.jmlr.org/papers/v22/20-1380.html"
+    ],
+    "cp": [
+      "Killick and Eckley · changepoint",
+      "https://doi.org/10.18637/jss.v058.i03"
+    ],
+    "rcl": [
+      "Gower · Similarity for mixed variables",
+      "https://doi.org/10.2307/2528823"
+    ],
+    "db": [
+      "Hahsler et al. · dbscan",
+      "https://doi.org/10.18637/jss.v091.i01"
+    ],
+    "dag": [
+      "Textor et al. · dagitty and causal diagrams",
+      "https://doi.org/10.1093/ije/dyw341"
+    ],
+    "dowhy": [
+      "Sharma and Kiciman · DoWhy",
+      "https://arxiv.org/abs/2011.04216"
+    ],
+    "dml": [
+      "Bach et al. · DoubleML for Python",
+      "https://jmlr.org/papers/v23/21-0862.html"
+    ],
+    "w": [
+      "Austin and Stuart · Inverse probability of treatment weighting",
+      "https://doi.org/10.1002/sim.6607"
+    ],
+    "bal": [
+      "Austin · Balance diagnostics after matching",
+      "https://doi.org/10.1002/sim.3697"
+    ],
+    "match": [
+      "Ho et al. · MatchIt",
+      "https://doi.org/10.18637/jss.v042.i08"
+    ],
+    "tmle": [
+      "Gruber and van der Laan · tmle",
+      "https://doi.org/10.18637/jss.v051.i13"
+    ],
+    "grf": [
+      "Athey et al. · Generalised random forests",
+      "https://doi.org/10.1214/18-AOS1709"
+    ],
+    "econ": [
+      "Wager and Athey · Causal forests",
+      "https://doi.org/10.1080/01621459.2017.1319839"
+    ],
+    "dr": [
+      "Kennedy · Doubly robust estimation of heterogeneous effects",
+      "https://doi.org/10.1214/23-EJS2157"
+    ],
+    "meta": [
+      "Künzel et al. · Meta-learners for treatment effects",
+      "https://doi.org/10.1073/pnas.1804597116"
+    ],
+    "gr": [
+      "McGrath et al. · Parametric g-formula in R",
+      "https://doi.org/10.1016/j.patter.2020.100008"
+    ],
+    "did": [
+      "Callaway and Sant’Anna · Multiple-period difference-in-differences",
+      "https://doi.org/10.1016/j.jeconom.2020.12.001"
+    ],
+    "rd": [
+      "Calonico et al. · rdrobust",
+      "https://doi.org/10.32614/RJ-2015-004"
+    ],
+    "rlm": [
+      "Lin · Regression adjustment in randomised experiments",
+      "https://doi.org/10.1214/12-AOAS583"
+    ],
+    "medgemma": [
+      "Sellergren et al. · MedGemma 1.5 technical report",
+      "https://arxiv.org/abs/2604.05081"
+    ]
+  },
+  "tools": {
+    "seaborn": [
+      "Software paper",
+      "seaborn"
+    ],
+    "ggplot": [
+      "Method paper",
+      "ggplot"
+    ],
+    "slides": [
+      "Software paper",
+      "slides"
+    ],
+    "variantData": [
+      "Software paper",
+      "variantData"
+    ],
+    "assayData": [
+      "Parent software or ecosystem",
+      "assayData"
+    ],
+    "spatialData": [
+      "Software paper",
+      "spatialData"
+    ],
+    "multipleData": [
+      "Software paper",
+      "multipleData"
+    ],
+    "chest": [
+      "Software paper",
+      "chest"
+    ],
+    "records": [
+      "Software paper",
+      "records"
+    ],
+    "chronos": [
+      "Model family paper",
+      "chronosPaper"
+    ],
+    "timesfm": [
+      "Model family paper",
+      "timesPaper"
+    ],
+    "medsam": [
+      "Model family paper",
+      "medsamPaper"
+    ],
+    "bert": [
+      "Model family paper",
+      "bert"
+    ],
+    "impute": [
+      "Method paper",
+      "missing"
+    ],
+    "mice": [
+      "Software paper",
+      "mice"
+    ],
+    "glmnet": [
+      "Software paper",
+      "glmnet"
+    ],
+    "ranger": [
+      "Software paper",
+      "ranger"
+    ],
+    "xgb": [
+      "Software paper",
+      "xgb"
+    ],
+    "lgb": [
+      "Software paper",
+      "lgb"
+    ],
+    "cat": [
+      "Software paper",
+      "cat"
+    ],
+    "imb": [
+      "Software paper",
+      "imb"
+    ],
+    "life": [
+      "Software paper",
+      "life"
+    ],
+    "pt": [
+      "Software paper",
+      "pt"
+    ],
+    "keras": [
+      "Method paper",
+      "keras"
+    ],
+    "tabpfn": [
+      "Model family paper",
+      "foundation"
+    ],
+    "biostr": [
+      "Parent software or ecosystem",
+      "assayData"
+    ],
+    "hf": [
+      "Software paper",
+      "hf"
+    ],
+    "tfidf": [
+      "Method paper",
+      "tfidf"
+    ],
+    "scipy": [
+      "Parent software or ecosystem",
+      "scipy"
+    ],
+    "mait": [
+      "Preprint or technical report",
+      "mait"
+    ],
+    "exp": [
+      "Software paper",
+      "exp"
+    ],
+    "shap": [
+      "Method paper",
+      "shapley"
+    ],
+    "sk": [
+      "Software paper",
+      "sk"
+    ],
+    "tidy": [
+      "Method paper",
+      "tidy"
+    ],
+    "sm": [
+      "Software paper",
+      "sm"
+    ],
+    "glm": [
+      "Method paper",
+      "glm"
+    ],
+    "ord": [
+      "Method paper",
+      "ord"
+    ],
+    "ordered": [
+      "Method paper",
+      "ord"
+    ],
+    "surv": [
+      "Software paper",
+      "surv"
+    ],
+    "rs": [
+      "Method paper",
+      "rs"
+    ],
+    "cr": [
+      "Method paper",
+      "cr"
+    ],
+    "rr": [
+      "Software paper",
+      "rr"
+    ],
+    "ts": [
+      "Method paper",
+      "ts"
+    ],
+    "fable": [
+      "Method paper",
+      "ts"
+    ],
+    "time": [
+      "Preprint or technical report",
+      "time"
+    ],
+    "nk": [
+      "Software paper",
+      "nk"
+    ],
+    "mne": [
+      "Software paper",
+      "mne"
+    ],
+    "sig": [
+      "Method paper",
+      "sig"
+    ],
+    "text": [
+      "Software paper",
+      "text"
+    ],
+    "bio": [
+      "Parent software or ecosystem",
+      "bio"
+    ],
+    "mon": [
+      "Preprint or technical report",
+      "mon"
+    ],
+    "tv": [
+      "Parent software or ecosystem",
+      "pt"
+    ],
+    "pyod": [
+      "Software paper",
+      "pyod"
+    ],
+    "iso": [
+      "Method paper",
+      "iso"
+    ],
+    "river": [
+      "Software paper",
+      "river"
+    ],
+    "cp": [
+      "Software paper",
+      "cp"
+    ],
+    "cluster": [
+      "Parent software or ecosystem",
+      "sk"
+    ],
+    "rcl": [
+      "Method paper",
+      "rcl"
+    ],
+    "db": [
+      "Software paper",
+      "db"
+    ],
+    "pca": [
+      "Method paper",
+      "pcaReview"
+    ],
+    "rp": [
+      "Method paper",
+      "pcaReview"
+    ],
+    "dag": [
+      "Software paper",
+      "dag"
+    ],
+    "dowhy": [
+      "Preprint or technical report",
+      "dowhy"
+    ],
+    "dml": [
+      "Software paper",
+      "dml"
+    ],
+    "w": [
+      "Method paper",
+      "w"
+    ],
+    "bal": [
+      "Method paper",
+      "bal"
+    ],
+    "match": [
+      "Software paper",
+      "match"
+    ],
+    "tmle": [
+      "Software paper",
+      "tmle"
+    ],
+    "grf": [
+      "Method paper",
+      "grf"
+    ],
+    "econ": [
+      "Method paper",
+      "econ"
+    ],
+    "dr": [
+      "Method paper",
+      "dr"
+    ],
+    "meta": [
+      "Method paper",
+      "meta"
+    ],
+    "gf": [
+      "Method paper",
+      "gr"
+    ],
+    "gr": [
+      "Software paper",
+      "gr"
+    ],
+    "did": [
+      "Method paper",
+      "did"
+    ],
+    "fix": [
+      "Method paper",
+      "did"
+    ],
+    "rd": [
+      "Software paper",
+      "rd"
+    ],
+    "iv": [
+      "Method paper",
+      "ivIntro"
+    ],
+    "iivm": [
+      "Method paper",
+      "doubleML"
+    ],
+    "rlm": [
+      "Method paper",
+      "rlm"
+    ],
+    "nt": [
+      "Model family paper",
+      "ntpaper"
+    ],
+    "mgm": [
+      "Preprint or technical report",
+      "mgm2paper"
+    ],
+    "geneformer": [
+      "Model family paper",
+      "cellsref"
+    ],
+    "medgemma": [
+      "Preprint or technical report",
+      "medgemma"
+    ]
+  },
+  "rules": {
+    "goal": [
+      "Primary objective",
+      "Choose by the quantity or output sought. A causal contrast requires assumptions beyond predictive accuracy. The six menu headings are an interface choice.",
+      [
+        "aim",
+        "image"
+      ]
+    ],
+    "target": [
+      "Outcome scale",
+      "Choose the model family by the outcome scale and observation process. Comparisons are candidates for evaluation.",
+      [
+        "development",
+        "clinical"
+      ]
+    ],
+    "follow": [
+      "Binary outcome at a fixed time",
+      "An event-free record censored before the horizon does not establish a negative outcome. Review censoring and event times before using a binary model.",
+      [
+        "survivalReading",
+        "calSurv"
+      ]
+    ],
+    "compete": [
+      "Competing events",
+      "An event that prevents the outcome changes how absolute risk is estimated. Distinguish competing events from loss to follow-up.",
+      [
+        "competing",
+        "competingValidation"
+      ]
+    ],
+    "labels": [
+      "Outcome verification",
+      "Supervised evaluation requires reference outcomes. Selective verification can bias accuracy estimates. A pause is a guide safeguard.",
+      [
+        "verification",
+        "probast"
+      ]
+    ],
+    "recruitment": [
+      "Outcome-based sampling",
+      "Case sampling changes the outcome proportion. Account for sampling before interpreting absolute risks. The cited application concerns hospital-acquired infection.",
+      [
+        "sampleRisk",
+        "spectrum"
+      ]
+    ],
+    "rare": [
+      "Infrequent classes",
+      "Assess performance at the intended prevalence. Precision and recall evidence here concerns binary classification. Rebalancing may impair calibration.",
+      [
+        "rarePR",
+        "imbalance"
+      ]
+    ],
+    "inputs": [
+      "Input representation",
+      "Use a representation compatible with each measurement. Compare combined models with single-source baselines. Additional input-specific papers appear with the tools.",
+      [
+        "fusion",
+        "development"
+      ]
+    ],
+    "imaging": [
+      "Image acquisition",
+      "Document acquisition and site variation. Choose task-specific metrics and evaluate transfer across patients and sites. The imaging checklist concerns reporting. Radiomics standards apply to extracted image features.",
+      [
+        "claim",
+        "image",
+        "radiomics"
+      ]
+    ],
+    "assay": [
+      "Genomic representation",
+      "A sequence model consumes nucleotide strings. Called variants require a different representation. Sequencing technology alone does not determine the model.",
+      [
+        "variantqc",
+        "variantData",
+        "ntpaper"
+      ]
+    ],
+    "trace": [
+      "Physiological signals",
+      "Account for signal processing and prevent leakage between recordings from the same person. The leakage study concerns electroencephalography.",
+      [
+        "sig",
+        "eegPaper"
+      ]
+    ],
+    "sampling": [
+      "Observation times",
+      "Check whether measurement timing reflects the underlying condition. Visit-process evidence applies to longitudinal clinical data.",
+      [
+        "visits",
+        "care"
+      ]
+    ],
+    "absent": [
+      "Missing modalities",
+      "Evaluate the source combinations expected in use. HeMIS is an imaging example and does not establish a universal fusion rule.",
+      [
+        "fusion",
+        "missingMod"
+      ]
+    ],
+    "priority": [
+      "Intended prediction use",
+      "Evaluate probabilities, ranking or attribution according to intended use. Net benefit requires a specified action and thresholds. Attribution does not identify a causal effect.",
+      [
+        "calibration",
+        "curve",
+        "interpret"
+      ]
+    ],
+    "quality": [
+      "Predictor availability",
+      "Define the prediction time. Exclude results available only afterwards. The decision to pause is a safeguard.",
+      [
+        "leakage",
+        "dataQuality"
+      ]
+    ],
+    "unitSplit": [
+      "Evaluation setting",
+      "Group dependent observations and test transfer to later periods or other sites when that matches intended use.",
+      [
+        "identity",
+        "split",
+        "external"
+      ]
+    ],
+    "support": [
+      "Feasibility of comparison",
+      "Assess size for the intended model and precision. No universal threshold justifies selecting a model. Clinical regression calculations do not establish forecasting sample size.",
+      [
+        "size",
+        "continuousReading",
+        "tidy"
+      ]
+    ],
+    "state": [
+      "Validation status",
+      "Prespecify performance criteria, separate tuning from evaluation and quantify uncertainty. Passing a criterion does not establish utility.",
+      [
+        "tidy",
+        "clinical",
+        "external"
+      ]
+    ],
+    "series": [
+      "One or multiple series",
+      "Distinguish local forecasts from models fitted across series. A single series cannot evaluate transfer to other series.",
+      [
+        "series",
+        "rolling"
+      ]
+    ],
+    "horizon": [
+      "Forecast horizon",
+      "Backtest at each intended time ahead. Evidence on multi-step strategies includes nonclinical benchmarks.",
+      [
+        "horizon",
+        "rolling"
+      ]
+    ],
+    "season": [
+      "Seasonality",
+      "When a cycle repeats, compare a seasonal reference with the last observation. Choose periods using development data.",
+      [
+        "season",
+        "ts"
+      ]
+    ],
+    "future": [
+      "Future predictors",
+      "At each forecast origin use only then-available values. Reconstruct the information available at that date in evaluation.",
+      [
+        "rolling",
+        "leakage"
+      ]
+    ],
+    "kind": [
+      "Forecast target",
+      "Match the error measure to the forecast. Distinguish counts from separate occurrence and positive magnitude models. Intermittent-demand evidence comes from inventory forecasting.",
+      [
+        "count",
+        "intermittent",
+        "forecastScore"
+      ]
+    ],
+    "unit": [
+      "Anomaly definition",
+      "Choose the unit before evaluation. Record-level screening, episode detection and population changes have different error definitions.",
+      [
+        "anomaly",
+        "episodes",
+        "shiftReview"
+      ]
+    ],
+    "truth": [
+      "Anomaly labels",
+      "Verified examples from both classes permit supervised comparison. Normal-only examples support novelty detection. Unlabelled outlier scores need independent review.",
+      [
+        "anomaly",
+        "normal",
+        "iso"
+      ]
+    ],
+    "action": [
+      "Alert review",
+      "Evaluate temporal alerts in arrival order, with an explicit event-matching rule. Retrospective review requires an audit sample. A flag is not a diagnosis.",
+      [
+        "episodes",
+        "outbreak",
+        "labAnomaly"
+      ]
+    ],
+    "explore": [
+      "Exploratory aim",
+      "Separate descriptive summaries, clustering and projection. Assess stability before treating a cluster as reproducible.",
+      [
+        "exploration",
+        "clusters",
+        "clusterStability",
+        "pcaReview"
+      ]
+    ],
+    "annotations": [
+      "Spatial annotations",
+      "Use masks for segmentation, boxes for object detection and points for landmarks. A whole-image label alone cannot measure localisation error.",
+      [
+        "image",
+        "claim"
+      ]
+    ],
+    "design": [
+      "Causal design",
+      "Choose an identification strategy from the assignment process. The designs can overlap and require separate assumptions.",
+      [
+        "targetPaper",
+        "policy",
+        "cutoff",
+        "ivIntro"
+      ]
+    ],
+    "protocol": [
+      "Time zero and eligibility",
+      "Align eligibility, treatment assignment and follow-up. For observational studies specify the target trial and report deviations.",
+      [
+        "targetPaper",
+        "trialDesign",
+        "targetReport"
+      ]
+    ],
+    "estimand": [
+      "Population and effect",
+      "Distinguish population averages, effects among treated people and conditional effects. Subgroup effects require prespecification and assessment of heterogeneity.",
+      [
+        "doubleML",
+        "hetero",
+        "w"
+      ]
+    ],
+    "endpoint": [
+      "Causal endpoint",
+      "Use the planned outcome scale. For censored event times specify a horizon, contrast and censoring assumptions. Missing fixed-time outcomes require a missing-data analysis.",
+      [
+        "rmst",
+        "causalTrial",
+        "impute"
+      ]
+    ],
+    "overlap": [
+      "Confounding and overlap",
+      "Check whether comparison groups exist for relevant covariate patterns. Balance diagnostics cannot establish absence of unmeasured confounding.",
+      [
+        "positive",
+        "bal",
+        "dag"
+      ]
+    ],
+    "random": [
+      "Randomisation unit",
+      "Preserve assignment groups and account for clustering. Assignment and per-protocol effects answer different questions.",
+      [
+        "smallTrials",
+        "causalTrial",
+        "rlm"
+      ]
+    ],
+    "feedback": [
+      "Treatment-confounder feedback",
+      "When earlier treatment changes later confounders, consider longitudinal g-methods under sequential exchangeability, consistency and positivity.",
+      [
+        "gMethods",
+        "msm",
+        "gr"
+      ]
+    ],
+    "rollout": [
+      "Policy adoption",
+      "For staggered implementation consider cohort-time effects. Check comparators, anticipation and parallel trends.",
+      [
+        "policy",
+        "did"
+      ]
+    ],
+    "threshold": [
+      "Eligibility cutoff",
+      "Distinguish deterministic assignment from a discontinuity in uptake. Check continuity, manipulation and bandwidth sensitivity.",
+      [
+        "cutoff",
+        "rd"
+      ]
+    ],
+    "instrument": [
+      "Instrumental variables",
+      "Justify relevance, independence and exclusion. A local effect also requires assumptions including monotonicity. Software cannot verify these conditions.",
+      [
+        "ivIntro",
+        "local"
+      ]
+    ],
+    "target.binary": [
+      "Binary prediction",
+      "Compare logistic regression with penalised models and boosted trees. Assess calibration and discrimination independently.",
+      [
+        "baseline",
+        "glmnet",
+        "xgb",
+        "calibration"
+      ]
+    ],
+    "target.class": [
+      "Unordered categories",
+      "Use a multinomial reference and assess class-specific calibration. Compare multiclass boosting on identical splits.",
+      [
+        "multiclassReading",
+        "glmnet",
+        "xgb"
+      ]
+    ],
+    "target.ordinal": [
+      "Ordered categories",
+      "Examine proportional odds and calibration by cumulative threshold before choosing a proportional odds model.",
+      [
+        "ord",
+        "ordinalReading"
+      ]
+    ],
+    "target.continuous": [
+      "Continuous measurements",
+      "Compare a linear baseline with flexible functions for nonlinear associations. Assess errors on the measurement scale.",
+      [
+        "development",
+        "gam",
+        "continuousReading"
+      ]
+    ],
+    "target.count": [
+      "Event counts",
+      "Use a log offset for exposure when estimating rates. Examine overdispersion before choosing a negative binomial model.",
+      [
+        "glm",
+        "count"
+      ]
+    ],
+    "target.survival": [
+      "Event times",
+      "Define time origin and censoring. Compare appropriate survival models using time-specific calibration and censoring-aware errors.",
+      [
+        "rs",
+        "survforest",
+        "calSurv",
+        "survivalReading"
+      ]
+    ],
+    "compete.yes": [
+      "Event precluded by another event",
+      "Use cumulative incidence for absolute risk. A Fine–Gray subdistribution model is one option. Specify the target before choosing a hazard model.",
+      [
+        "competingValidation",
+        "cr"
+      ]
+    ],
+    "inputs.dna": [
+      "Nucleotide sequences",
+      "Evaluate sequence representations against simpler baselines on independent biological groups. The publication covers a model family.",
+      [
+        "ntpaper"
+      ]
+    ],
+    "inputs.micro": [
+      "Microbial abundances",
+      "Consider compositional constraints and batch effects. MGM2 is a preprint and remains an exploratory comparator.",
+      [
+        "composition",
+        "microbe",
+        "mgm2paper"
+      ]
+    ],
+    "inputs.cells": [
+      "Single-cell expression",
+      "Evaluate transfer across donors. The Geneformer paper concerns single-cell transcriptomes.",
+      [
+        "cellsref",
+        "donor",
+        "split"
+      ]
+    ],
+    "inputs.text": [
+      "Clinical notes",
+      "Compare sparse text features with encoders. Biomedical publications and clinical notes have different distributions. Verify extraction with independently annotated records.",
+      [
+        "tfidf",
+        "bert",
+        "textPaper"
+      ]
+    ],
+    "inputs.signal": [
+      "Repeated signals",
+      "Keep recordings from one patient together when estimating performance for unseen patients.",
+      [
+        "identity",
+        "eegPaper"
+      ]
+    ],
+    "inputs.image": [
+      "Whole-image prediction",
+      "Match evaluation to image labels and patient grouping. A classification label does not provide lesion boundaries.",
+      [
+        "image",
+        "claim"
+      ]
+    ],
+    "inputs.table": [
+      "Tabular prediction",
+      "Use regression and tree ensembles as comparators. A benchmark on small tables does not establish superiority on a clinical dataset.",
+      [
+        "baseline",
+        "ranger",
+        "foundation"
+      ]
+    ],
+    "unit.row": [
+      "Record screening",
+      "Inspect unusual combinations and verify diagnoses independently. ThinkRare illustrates rule-based case finding, without validating outlier scores for diagnosis.",
+      [
+        "labAnomaly",
+        "caseFinding"
+      ]
+    ],
+    "unit.point": [
+      "Point anomaly",
+      "Compare single-observation deviations with a reference appropriate to the time series.",
+      [
+        "anomaly"
+      ]
+    ],
+    "unit.episode": [
+      "Episode anomaly",
+      "Evaluate intervals using an explicit overlap or matching rule and alert delays.",
+      [
+        "episodes"
+      ]
+    ],
+    "unit.shift": [
+      "Population change",
+      "Separate retrospective change points, online changes in means and outbreak counts. Ascertainment can change over time.",
+      [
+        "adwin",
+        "cp",
+        "outbreak",
+        "cusum"
+      ]
+    ],
+    "truth.normal": [
+      "Normal reference only",
+      "Learn the support of normal observations. Estimate false alarms on held-out normal data.",
+      [
+        "normal",
+        "lof"
+      ]
+    ],
+    "truth.mixed": [
+      "Unlabelled sample",
+      "Compare isolation and local-density scores. Examine contamination and verify flagged cases.",
+      [
+        "iso",
+        "lof"
+      ]
+    ],
+    "explore.groups": [
+      "Subgroup discovery",
+      "Check scaling, distance and stability under resampling. Use mixed-variable dissimilarities where warranted.",
+      [
+        "clusters",
+        "rcl",
+        "clusterStability"
+      ]
+    ],
+    "explore.density": [
+      "Density clustering",
+      "Vary neighbourhood scale and minimum density. Inspect the fraction of unassigned observations.",
+      [
+        "db",
+        "clusterStability"
+      ]
+    ],
+    "explore.map": [
+      "Dimension reduction",
+      "Use principal components for linear structure. Test sensitivity to neighbourhoods and initialisation for nonlinear projections.",
+      [
+        "pcaReview",
+        "umap"
+      ]
+    ],
+    "annotations.mask": [
+      "Segmentation",
+      "Compare a segmentation baseline with a prompted model only if equivalent prompts are available at evaluation.",
+      [
+        "masks",
+        "unet",
+        "medsamPaper"
+      ]
+    ],
+    "annotations.box": [
+      "Object detection",
+      "Match boxes and assess detection at prespecified overlap criteria. Region proposals are one candidate architecture.",
+      [
+        "boxes",
+        "image"
+      ]
+    ],
+    "annotations.point": [
+      "Landmarks",
+      "Measure localisation errors in meaningful physical units under a prespecified matching rule.",
+      [
+        "points",
+        "image"
+      ]
+    ],
+    "design.observed": [
+      "Baseline observational contrast",
+      "Use a causal diagram to identify an adjustment set. Compare weighting, standardisation or doubly robust estimators under justified assumptions.",
+      [
+        "dag",
+        "w",
+        "doubleML",
+        "tmle"
+      ]
+    ],
+    "design.trial": [
+      "Randomised assignment",
+      "Estimate the assignment effect by randomised arm and justify any covariate adjustment.",
+      [
+        "causalTrial",
+        "rlm"
+      ]
+    ],
+    "estimand.subgroup": [
+      "Effect heterogeneity",
+      "Compare prespecified effect modifiers or causal forests with cross-fitted approaches. Avoid interpreting estimated conditional means as individual causal effects.",
+      [
+        "econ",
+        "dr",
+        "meta",
+        "hetero"
+      ]
+    ],
+    "estimand.treated": [
+      "Effect among treated participants",
+      "Matching or weighting must target the treated population. Document exclusions and resulting population changes.",
+      [
+        "match",
+        "w",
+        "bal"
+      ]
+    ],
+    "endpoint.time": [
+      "Survival contrasts",
+      "Compare risks by a specified time or restricted mean survival under declared censoring assumptions.",
+      [
+        "rmst",
+        "calSurv"
+      ]
+    ],
+    "inputs.variants": [
+      "Called variants",
+      "Check genotype quality and population structure. Variant calls and sequence strings require different processing.",
+      [
+        "genoqc",
+        "variantData"
+      ]
+    ],
+    "inputs.bulk": [
+      "Bulk expression",
+      "Check sample alignment, assay processing and batch effects before comparing cohorts.",
+      [
+        "batch",
+        "assayData"
+      ]
+    ],
+    "inputs.protein": [
+      "Protein abundance",
+      "Assess measurement batches and alignment across assays. General high-throughput guidance does not establish a specific normalisation method.",
+      [
+        "batch",
+        "multipleData"
+      ]
+    ],
+    "inputs.metabolite": [
+      "Metabolite abundance",
+      "Inspect acquisition batches and assay alignment. Normalisation depends on the platform.",
+      [
+        "batch",
+        "multipleData"
+      ]
+    ],
+    "inputs.methyl": [
+      "Methylation",
+      "Inspect technical batches and document processing before combining studies.",
+      [
+        "batch",
+        "assayData"
+      ]
+    ],
+    "inputs.spatial": [
+      "Spatial transcriptomics",
+      "Preserve coordinates, sample identity and grouping in evaluation.",
+      [
+        "spatialData",
+        "split"
+      ]
+    ],
+    "assay.array": [
+      "Genotyping array",
+      "Apply genotype-level quality control. The array does not provide complete nucleotide sequences.",
+      [
+        "genoqc"
+      ]
+    ],
+    "imaging.chest": [
+      "Chest radiographs",
+      "Hospital-specific cues can predict study site. Test performance on independent hospitals.",
+      [
+        "chestshift",
+        "chest"
+      ]
+    ],
+    "imaging.slide": [
+      "Whole-slide pathology",
+      "Inspect stain variation and keep patches from one patient together.",
+      [
+        "stains",
+        "slides",
+        "split"
+      ]
+    ],
+    "trace.ecg": [
+      "Electrocardiography",
+      "Inspect preprocessing and filter effects. A processing package does not validate the endpoint.",
+      [
+        "nk",
+        "sig"
+      ]
+    ],
+    "trace.eeg": [
+      "Electroencephalography",
+      "Group epochs by person and check artefacts before comparing signal models.",
+      [
+        "mne",
+        "eegPaper"
+      ]
+    ],
+    "trace.vitals": [
+      "Repeated vital signs",
+      "Record measurement timing and missingness. Recurrent models with masks are a candidate for comparison.",
+      [
+        "gaps",
+        "care"
+      ]
+    ],
+    "priority.transparent": [
+      "Model interpretation",
+      "State the output scale and reference population. Interpret contributions as explanations of model predictions.",
+      [
+        "shapley",
+        "interpret"
+      ]
+    ],
+    "priority.risk": [
+      "Absolute risk",
+      "Evaluate calibration and, for decisions at a threshold, net benefit. For continuous values assess prediction errors instead.",
+      [
+        "calibration",
+        "curve",
+        "clinical"
+      ]
+    ],
+    "unitSplit.site": [
+      "New sites",
+      "Evaluate on sites excluded from development and quantify uncertainty.",
+      [
+        "external",
+        "split"
+      ]
+    ],
+    "unitSplit.repeat": [
+      "Repeated observations",
+      "Keep observations from the same person in the same partition when estimating performance for unseen people.",
+      [
+        "identity",
+        "split"
+      ]
+    ],
+    "unitSplit.later": [
+      "Later observations",
+      "Respect temporal order. Define which patients or series can recur.",
+      [
+        "split",
+        "rolling"
+      ]
+    ],
+    "endpoint.missing": [
+      "Missing fixed-time outcomes",
+      "A missing outcome is not automatically a censored event time. Define assumptions before choosing an analysis.",
+      [
+        "impute",
+        "causalTrial"
+      ]
+    ],
+    "design.long": [
+      "Sustained treatment strategies",
+      "Specify the order of treatment, time-dependent variables, censoring and outcome for each interval.",
+      [
+        "msm",
+        "gr"
+      ]
+    ],
+    "design.did": [
+      "Policy comparisons",
+      "Specify comparison groups, adoption times and the timing of the treatment effect.",
+      [
+        "policy",
+        "did"
+      ]
+    ],
+    "design.rd": [
+      "Cutoff-based assignment",
+      "Check discontinuities in receipt and outcomes before estimating a local contrast.",
+      [
+        "cutoff",
+        "rd"
+      ]
+    ],
+    "design.iv": [
+      "Instrument-based assignment",
+      "Specify the population to which a local effect applies, including compliance assumptions.",
+      [
+        "ivIntro",
+        "local"
+      ]
+    ],
+    "check.1": [
+      "Wide layout",
+      "One row per observation is a guide convention. Longitudinal data may require several rows per patient. Check what each row represents.",
+      [
+        "kahn",
+        "identity"
+      ]
+    ],
+    "check.2": [
+      "Patient identifiers",
+      "Establish whether the identifier refers to a person or a visit. Repetition can be valid. Group observations by patient for new-patient evaluation.",
+      [
+        "identity",
+        "split"
+      ]
+    ],
+    "check.3": [
+      "Character encoding",
+      "Inspect decoding and preservation of text. Excluding Unicode is a compatibility convention with no general methodological justification.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.4": [
+      "Duplicates",
+      "Verify whether exact copies are errors. Prevent duplicated samples from crossing evaluation partitions.",
+      [
+        "reproducibility",
+        "split"
+      ]
+    ],
+    "check.5": [
+      "Identifier position",
+      "First-column placement is a DAIMS layout convention. No model selection or performance inference follows.",
+      []
+    ],
+    "check.6": [
+      "Outcome position",
+      "Last-column placement is a DAIMS layout convention. Literature supports excluding outcome leakage, independent of column order.",
+      [
+        "leakage"
+      ]
+    ],
+    "check.7": [
+      "Numeric parsing",
+      "Check for unintended conversion of separators and units. Punctuation rules depend on the input format.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.8": [
+      "Missing-value codes",
+      "Distinguish unknown, absent and unmeasured values. Avoid learning transformations from held-out data.",
+      [
+        "missing",
+        "impute",
+        "reproducibility"
+      ]
+    ],
+    "check.9": [
+      "Empty rows and columns",
+      "Check capture and completeness before deciding whether to exclude an observation or field.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.10": [
+      "Dictionary and units",
+      "Verify definitions and units across sources before pooling.",
+      [
+        "dataQuality",
+        "kahn"
+      ]
+    ],
+    "check.11": [
+      "Numeric ranges",
+      "Investigate implausible values against source records. Thresholds depend on the measurement and population.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.12": [
+      "Category definitions",
+      "Reconcile observed codes with the dictionary. Avoid information leakage when learning an encoding.",
+      [
+        "dataQuality",
+        "reproducibility"
+      ]
+    ],
+    "check.13": [
+      "Rare categories",
+      "Check sparse levels and model stability. Pooling categories requires substantive justification.",
+      [
+        "development",
+        "events"
+      ]
+    ],
+    "check.14": [
+      "Correlation",
+      "Investigate redundancy. The absolute correlation cutoff of 0.999 is a DAIMS rule. Do not remove confounders on that basis alone.",
+      [
+        "corr",
+        "dag"
+      ]
+    ],
+    "check.15": [
+      "Extreme values",
+      "Distinguish measurement errors from genuine clinical extremes. An outlier score alone is insufficient reason for exclusion.",
+      [
+        "labAnomaly"
+      ]
+    ],
+    "check.16": [
+      "Dates and times",
+      "Verify date parsing and event order. Check that results were available at the time of prediction.",
+      [
+        "kahn",
+        "leakage"
+      ]
+    ],
+    "check.17": [
+      "Decimal notation",
+      "A decimal point is a parser convention. The scientific concern is faithful numeric conversion.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.18": [
+      "Language and script",
+      "Check translation accuracy and population coverage. English and Latin script requirements are local conventions.",
+      [
+        "diversity"
+      ]
+    ],
+    "check.19": [
+      "Terminology",
+      "Record coding systems and versions. Confirm definitions before comparing sources.",
+      [
+        "kahn",
+        "dataQuality"
+      ]
+    ],
+    "check.20": [
+      "Changes over time",
+      "Inspect shifts in coding or ascertainment and consider evaluation in later periods.",
+      [
+        "shiftReview",
+        "care"
+      ]
+    ],
+    "check.21": [
+      "Data errors",
+      "Confirm implausible values at source and document corrections and exclusions.",
+      [
+        "kahn",
+        "dataQuality"
+      ]
+    ],
+    "check.22": [
+      "Informative missingness",
+      "Testing decisions can carry information about patient state. Assess transfer between care settings.",
+      [
+        "inform",
+        "care"
+      ]
+    ],
+    "check.23": [
+      "Irrelevant fields",
+      "Exclude unavailable or leaking predictors. Preserve identifiers needed for grouping separately.",
+      [
+        "leakage",
+        "identity"
+      ]
+    ],
+    "check.24": [
+      "Sensitive information",
+      "Review disclosure risk and data permissions. A checklist cannot establish anonymity or legal compliance.",
+      [
+        "privacy"
+      ]
+    ]
+  }
+}

@@ -8,7 +8,16 @@ function check(s) {
   assert(p, JSON.stringify(s));
   assert(p.illustration);
   for (const q of r.questions(s)) assert(r.tips[q.k], q.k);
+  for (const [key] of Object.entries(p.decisions)) {
+    if (r.tips[key])
+      assert(
+        p.decisionReading.some((row) => row.id === key),
+        key,
+      );
+  }
   for (const t of p.tools) {
+    assert(t.reading.label && t.reading.scope);
+    assert.equal(new URL(t.reading.url).protocol, "https:");
     assert(t.name && t.why && t.language);
     assert.equal(new URL(t.url).protocol, "https:");
   }
@@ -24,6 +33,14 @@ function check(s) {
   for (const k of p.sources) assert(r.refs[k]);
   count++;
   return p;
+}
+assert.deepEqual(Object.keys(r.literature.tools).sort(), Object.keys(r.catalog).sort());
+for (const key of Object.keys(r.catalog)) assert(r.softwareOption(key).reading.url.startsWith("https://"));
+for (const key of [...Object.keys(r.tips), ...r.checks.map((_, i) => "check." + (i + 1))])
+  assert(r.literature.rules[key], key);
+for (const [id, [topic, reason, keys]] of Object.entries(r.literature.rules)) {
+  assert(topic && reason && (keys.length || id === "check.5"), id);
+  for (const key of keys) assert(new URL((r.literature.papers[key] || r.refs[key])[1]).protocol === "https:");
 }
 const sample = (k) => ({ ...r.examples[k][1] });
 for (const k in r.examples) {
@@ -120,6 +137,7 @@ assert.equal(
     .replace("/*MAP_CSS*/", fs.readFileSync("map.css", "utf8"))
     .replace("/*MAP_JS*/", fs.readFileSync("map.js", "utf8"))
     .replace("/*RULES*/", fs.readFileSync("rules.js", "utf8"))
+    .replace("/*PAPER_DATA*/ null", fs.readFileSync("literature.json", "utf8"))
     .replace("/*IMPORT*/", importer)
     .replace("/*DEMOS*/", fs.readFileSync("profiles.json", "utf8")),
 );
@@ -152,6 +170,8 @@ for (const k in r.examples) {
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
   const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
+  assert(result.includes("Evidence for these decisions"));
+  for (const t of r.report(sample(k)).tools) assert(result.includes(t.reading.url), t.name);
   assert(
     !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(
       result + elements.fields.innerHTML,
@@ -279,6 +299,10 @@ const starter = r.report(sample("clinic"), r.presets.starter);
 assert.deepEqual(starter.checklist.failed, [8, 10, 12]);
 assert.equal(starter.checklist.unknown.length, 9);
 assert(starter.tools.some((t) => t.name === "mice"));
+assert(starter.decisionReading.some((r) => r.id === "check.8"));
+assert(starter.decisionReading.some((r) => r.id === "target.binary"));
+assert(!starter.decisionReading.some((r) => r.id === "target.count"));
+assert(starter.tools.some((t) => t.name === "MAIT" && t.reading.scope.includes("Preprint")));
 assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
 assert.equal(r.report(sample("clinic"), "bad").checklist, null);
 assert(names(sample("beds")).includes("TimesFM"));

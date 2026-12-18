@@ -2,6 +2,14 @@
 
 The expanded guide collection contains a targeted set of articles, software documentation and educational resources. This was a targeted search, not a systematic review. Coverage of a topic does not establish that the exact implementation is optimal. The interface, branch order, software shortlist and decision to pause are DAIMS design choices.
 
+## Decision and software citations
+
+The [literature registry](literature.json) maps each question, additional answer-specific decisions, the 24 checklist findings and all software entries to research papers. Run `node guide/reading.cjs > DAIMS-evidence-map.html` from the repository root for the searchable index. The guide embeds the same registry in the standalone file and in Streamlit. Open **References** and then **Evidence for these decisions** to review the selected path. Expand **Models and software** for the source attached to each suggestion.
+
+The registry uses short source labels. A method paper discusses the analysis. It does not evaluate the named implementation. For example, the gfoRmula article describes the R package and supplies methodological context for the separate Python implementation. Model family papers may concern different checkpoints. Preprints and technical reports are identified separately. Check the linked software documentation for current features and version-specific limits.
+
+The papers address methodological principles. The mapping of inputs to software, the choice to pause, column order, numeric parsing rules, the 0.999 threshold and checklist scoring are DAIMS decisions. The references below also include guidance and documentation for further reading.
+
 ### Prediction and shared decisions
 
 | Field | Rule and boundary | Relevant reading |

@@ -1204,6 +1204,37 @@ Object.assign(refs, {
   ],
 });
 
+// Node reads the same registry that study_guide.py embeds for offline use.
+const literature =
+  typeof module !== "undefined" && module.exports ? require("./literature.json") : /*PAPER_DATA*/ null;
+
+function paper(key) {
+  const [label, url] = literature.papers[key] || refs[key];
+  return { label, url };
+}
+function softwareOption(id) {
+  const [name, language, path, why] = catalog[id];
+  const [scope, key] = literature.tools[id];
+  return { name, language, url: "https://" + path, why, reading: { scope, ...paper(key) } };
+}
+function decisionReading(v, checklist) {
+  const ids = new Set();
+  for (const { k } of questions(v)) {
+    if (!v[k]) continue;
+    ids.add(k);
+    const values = k === "inputs" ? v.inputs : selections(v, k);
+    for (const value of values) {
+      const option = k + "." + value;
+      if (Object.hasOwn(literature.rules, option)) ids.add(option);
+    }
+  }
+  for (const [number] of checklist?.actions || []) ids.add("check." + number);
+  return [...ids].map((id) => {
+    const [topic, reason, keys] = literature.rules[id];
+    return { id, topic, reason, papers: keys.map(paper) };
+  });
+}
+
 function toolList(s, p) {
   const ids = new Set(),
     use = (...items) => items.forEach((x) => ids.add(x));
@@ -1272,10 +1303,7 @@ function toolList(s, p) {
     if (s.inputs?.includes("dna")) use("bio", "biostr");
     if (s.inputs?.includes("image")) use("tv", "mon");
   }
-  return [...ids].map((id) => {
-    const [name, language, path, why] = catalog[id];
-    return { name, language, url: "https://" + path, why };
-  });
+  return [...ids].map(softwareOption);
 }
 
 const tips = {
@@ -2512,8 +2540,7 @@ function checklist(code, s, p) {
   }
   if (!p.hold && result.failed.includes(8) && s.inputs?.includes("table") && s.goal === "predict") {
     for (const id of ["mice", "impute"]) {
-      const [name, language, path, why] = catalog[id];
-      p.tools.push({ name, language, url: "https://" + path, why });
+      p.tools.push(softwareOption(id));
     }
   }
   return result;
@@ -2524,8 +2551,7 @@ function extend(s, p) {
   function offer(name, detail, ...ids) {
     extra.push([name, detail]);
     for (const id of ids) {
-      const [name, language, path, why] = catalog[id];
-      p.tools.push({ name, language, url: "https://" + path, why });
+      p.tools.push(softwareOption(id));
     }
   }
   if (s.goal === "forecast" && s.sampling === "regular" && s.support === "reviewed") {
@@ -3021,6 +3047,7 @@ function report(s, code = "", profile = null) {
     final.warnings.unshift(
       "Confirm that identifiers refer to people rather than records. Unique record identifiers cannot rule out patient overlap.",
     );
+  final.decisionReading = decisionReading(v, final.checklist);
   final.evidence = evidenceFor(v, final);
   final.sources = [...new Set(final.evidence.flatMap((item) => item.keys))];
   return final;
@@ -3037,6 +3064,8 @@ if (typeof module !== "undefined")
     visible,
     refs,
     catalog,
+    literature,
+    softwareOption,
     tips,
     checks,
     presets,

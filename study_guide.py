@@ -30,6 +30,7 @@ def render_guide(checklist=None, summary=None):
         .replace("/*MAP_CSS*/", read("map.css"))
         .replace("/*MAP_JS*/", read("map.js"))
         .replace("/*RULES*/", read("rules.js"))
+        .replace("/*PAPER_DATA*/ null", read("literature.json"))
         .replace("/*IMPORT*/", reader)
         .replace("/*DEMOS*/", read("profiles.json"))
     )

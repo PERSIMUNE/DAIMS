@@ -22,3 +22,34 @@ console.log(
     Object.keys(r.refs).length +
     " source links indexed",
 );
+
+// Exercise the standalone index and resolve every citation against the same
+// catalogue used by the exported plans, including seldom selected branches.
+const index = require("node:child_process").execFileSync(
+  process.execPath,
+  [path.join(__dirname, "../guide/reading.cjs")],
+  { encoding: "utf8" },
+);
+const { rules, tools, papers } = r.literature;
+const urls = new Set();
+for (const key of [
+  ...Object.values(rules).flatMap((item) => item[2]),
+  ...Object.values(tools).map((item) => item[1]),
+]) {
+  const [, url] = papers[key] || r.refs[key];
+  assert.equal(new URL(url).protocol, "https:");
+  assert(index.includes(url.replaceAll("&", "&amp;")), key);
+  urls.add(url);
+}
+assert.equal(
+  (index.match(/<tr data-group=/g) || []).length,
+  Object.keys(rules).length + Object.keys(tools).length,
+);
+console.log(
+  urls.size,
+  "distinct research links across",
+  Object.keys(rules).length,
+  "decision and checklist entries and",
+  Object.keys(tools).length,
+  "software entries",
+);
