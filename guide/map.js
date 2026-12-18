@@ -79,11 +79,11 @@ function diagram() {
     ink = "#123852",
     wire = "#2184b3";
   let a = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 936" width="1260" height="936" role="group" aria-label="' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 622" width="1260" height="622" role="group" aria-label="' +
       title +
       '" font-family="Arial, sans-serif"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="' +
       wire +
-      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1260" height="936" fill="white"/>',
+      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1260" height="622" fill="white"/>',
   ];
   function textAt(x, y, str, size = 15, color = "white", weight = 500) {
     const lines = str.split("|");
@@ -249,39 +249,7 @@ function diagram() {
       keys.forEach((k, j) => choice(x, 316 + j * 41, 224, 37, g, k, short[g]?.[k] || paths[g][k][1], ink));
       textAt(x, 570, notes[g], 14, ink, 500);
     }
-    path("M" + x + " 608V626", false);
   });
-  path("M122 626H1090", false);
-  path("M630 626V647");
-  box(630, 680, 1190, 64, "#e3f3fa");
-  textAt(630, 668, "Identify relevant data sources and the unit of analysis", 17, ink, 700);
-  textAt(
-    630,
-    694,
-    "Clinical tables   ·   Time series   ·   Medical images   ·   Clinical text   ·   Molecular and omics data   ·   Combined sources",
-    16,
-    ink,
-  );
-  path("M630 712V731");
-  box(630, 758, 1190, 52, "#126967");
-  textAt(
-    630,
-    758,
-    "Review individual DAIMS findings, missing data, repeated observations and timing where relevant.",
-    17,
-    "white",
-    600,
-  );
-  path("M630 784V805");
-  diamond(630, 862, 340, 112, "Design assumptions|supported?");
-  path("M460 862H387");
-  tag(425, 848, "No");
-  box(210, 862, 350, 74, "#fae6ef");
-  textAt(210, 862, "Resolve limitations or revise|the research question.", 16, ink);
-  path("M800 862H873");
-  tag(837, 848, "Yes");
-  box(1050, 862, 350, 74, blue);
-  textAt(1050, 862, "Compare candidate methods and|software. Plan evaluation and|sensitivity analyses.", 16);
   return a.join("") + "</svg>";
 }
 function drawDiagram() {
@@ -289,7 +257,7 @@ function drawDiagram() {
   $("mapPreview").hidden = true;
 }
 function mapView(open) {
-  $("guideView").hidden = !open;
+  $("guideView").hidden = open;
   $("mapView").hidden = !open;
   if (open) {
     drawDiagram();
@@ -515,8 +483,9 @@ function criteriaFor(selection) {
 }
 function showCriteria(d) {
   const g = d.branch;
-  draft = g ? { goal: g } : {};
-  const second = g ? questions(draft)[1] : null;
+  if (!Object.hasOwn(limbs, g)) return;
+  draft = { goal: g };
+  const second = questions(draft)[1];
   if (d.leaf) {
     if (!second || !Object.hasOwn(second.choices, d.leaf)) return;
     draft[second.k] = d.leaf;
@@ -526,9 +495,9 @@ function showCriteria(d) {
     const item = button.dataset;
     button.setAttribute("aria-current", String(item.branch === g && item.leaf === d.leaf));
   });
-  const title = g ? limbs[g][0] + (d.leaf ? " · " + limbs[g][2][d.leaf][0] : "") : "All decision criteria";
+  const title = limbs[g][0] + (d.leaf ? " · " + limbs[g][2][d.leaf][0] : "");
   const panel = $("mapPreview");
-  const terminal = g && !nodes.length ? report(draft) : null;
+  const terminal = !nodes.length ? report(draft) : null;
   const detail = d.leaf ? paths[g][d.leaf][2].replaceAll("|", " ") : "";
   const note =
     g === "predict" && d.leaf && d.leaf !== "survival" ? "Example reference model · " + detail : detail;
@@ -537,12 +506,10 @@ function showCriteria(d) {
     '<div class="row between"><h2>' +
     title +
     '</h2><button data-map="top">↑ Back to top</button></div>' +
-    (g
-      ? '<div class="row"><button class="primary" data-map="apply">Use this branch in the guide →</button>' +
-        (state.goal ? "<span>Replaces your current answers.</span>" : "") +
-        (imported ? "<span>Your linked report stays attached.</span>" : "") +
-        "</div>"
-      : "") +
+    '<div class="row"><button type="button" class="primary" data-map="apply">Use this branch in the guide →</button>' +
+    (state.goal ? "<span>Replaces your current answers.</span>" : "") +
+    (imported ? "<span>Your linked report stays attached.</span>" : "") +
+    "</div>" +
     (note && !terminal ? '<p class="guidehelp">' + note + "</p>" : "") +
     (terminal
       ? '<p class="reviewNote">' + terminal.steps[0][1] + "</p>"
@@ -608,8 +575,8 @@ function mapClick(d) {
         : { ...draft };
     example = "";
     if (!imported) source = "";
-    mapView(false);
     draw();
+    mapView(false);
     const next = questions(state).find((q) => !state[q.k] && !Object.hasOwn(defaults, q.k));
     if (next) focusField(next.k);
     else {
@@ -618,5 +585,5 @@ function mapClick(d) {
     }
     return;
   }
-  if (d.branch || d.map === "all") showCriteria(d);
+  if (d.branch) showCriteria(d);
 }

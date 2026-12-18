@@ -501,6 +501,8 @@ function mapTest() {
   click({ map: "apply" });
   const answer = (question, value) => click({ question, value });
   answer("follow", "yes");
+  assert(elements.fields.innerHTML.includes("For all cases"));
+  assert(!elements.fields.innerHTML.includes("training sample"));
   answer("labels", "all");
   elements.fields.onchange({ target: { id: "recruitment", value: "other" } });
   click({ mode: "table" });
@@ -571,6 +573,7 @@ function mapTest() {
   click({}, "reset");
   click({ map: "open" });
   assert.equal(elements.mapView.hidden, false);
+  assert.equal(elements.guideView.hidden, true);
   assert.equal((elements.diagram.innerHTML.match(/<svg /g) || []).length, 1);
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
@@ -593,6 +596,15 @@ function mapTest() {
         for (const answer of Object.keys(field.choices))
           assert(answer in all.choices, field.k + " " + answer);
       }
+      click({ map: "apply" });
+      assert.equal(elements.mapView.hidden, true);
+      assert.equal(elements.guideView.hidden, false);
+      assert.equal(elements.study.hidden, false);
+      assert(elements.fields.innerHTML.length > 0);
+      assert.equal(inspect("state.goal"), g === "vision" && key === "label" ? "predict" : g);
+      click({}, "reset");
+      click({ map: "open" });
+      assert.equal(elements.guideView.hidden, true);
       leaves++;
     }
   }
@@ -602,14 +614,15 @@ function mapTest() {
 
   click({ branch: "predict", leaf: "survival" });
   const view = elements.mapPreview.innerHTML;
-  assert.equal(view.split("verified outcome labels").length - 1, 1);
+  assert.equal(view.split("Are verified outcomes available?").length - 1, 1);
   assert(
     view.includes("cumulative incidence") &&
       view.includes("standard survival") &&
       view.includes("preclude the endpoint"),
   );
   assert(!view.includes("data-answer") && !view.includes("How were patients"));
-  click({ map: "all" });
+  assert(!html.includes('data-map="all"'));
+  assert(!elements.diagram.innerHTML.includes("Design assumptions"));
   const fields = inspect("criteriaFor({})");
   const covered = new Set(fields.map((q) => q.k));
   assert.equal(covered.size, fields.length);

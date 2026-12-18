@@ -1264,7 +1264,7 @@ const tips = {
   follow:
     "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
   compete: "Death can prevent observation of a subsequent infection relapse.",
-  labels: "Define how to classify contaminants and confirm which cultures have a final result.",
+  labels: "Consider all eligible cases before splitting the data.",
   recruitment:
     "For example, did you include all eligible blood cultures, or select positive cultures and a sample of negative cultures? Check the source protocol.",
   rare: "Consider the number of cases in each validation split, not just the overall percentage.",
@@ -1438,25 +1438,25 @@ function questions(s) {
       Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v[0]])),
     );
     if (s.target === "binary")
-      ask("follow", "Can you ascertain the binary outcome for every participant at the specified time?", {
-        yes: "Yes, including outcomes measured at baseline",
-        no: "No, follow-up can end earlier",
+      ask("follow", "Does follow-up cover the time needed to determine the outcome?", {
+        yes: "Yes, or no follow-up is needed",
+        no: "No, it may end too early",
         unknown: "Unsure",
       });
     if (s.target === "survival") ask("compete", "Can another event prevent the event of interest?", yes);
     if (s.target === "binary" && ["no", "unknown"].includes(s.follow)) return q;
     if (s.target === "survival" && s.compete === "unknown") return q;
-    ask("labels", "Do you have verified outcome labels for training?", {
-      all: "Yes, for the training sample",
-      some: "Only for a subset",
-      none: "No",
+    ask("labels", "Are verified outcomes available?", {
+      all: "For all cases",
+      some: "For some cases",
+      none: "None yet",
     });
     if (s.labels === "none") return q;
     if (s.target === "binary")
-      ask("recruitment", "How were patients or records selected for the study?", {
-        consecutive: "Eligible records selected without using the outcome",
-        caseControl: "Cases and controls selected by outcome",
-        other: "Other sampling design or unsure",
+      ask("recruitment", "How are participants or records selected?", {
+        consecutive: "Without considering the outcome",
+        caseControl: "By outcome, as in a case-control study",
+        other: "Another approach or undecided",
       });
     if (["binary", "class"].includes(s.target))
       ask("rare", "Are any outcome categories infrequent in the study population?", yes);
@@ -1553,16 +1553,16 @@ function questions(s) {
       transparent: "Explain individual predictions",
     });
   if (["predict", "forecast"].includes(s.goal))
-    ask("quality", "Have you verified the outcome definition and when predictors become available?", {
-      yes: "Yes, checked against source definitions",
-      no: "No, or unresolved timing concerns",
+    ask("quality", "Have you checked how the outcome is defined and when predictors are available?", {
+      yes: "Yes",
+      no: "Not yet",
     });
   if (s.quality === "no") return q;
   ask(
     "unitSplit",
     s.series === "one"
       ? "What should the evaluation represent?"
-      : "Which settings should you evaluate? Select all that apply.",
+      : "Which settings should the evaluation cover? Select all that apply.",
     s.goal === "forecast" && s.series === "one"
       ? {
           later: "Later observations in this time series",
@@ -1571,8 +1571,8 @@ function questions(s) {
       : s.goal === "forecast"
         ? {
             later: "Later observations in the same time series",
-            repeat: "Time series from patients excluded from training",
-            site: "Time series from hospitals excluded from training",
+            repeat: "New patients",
+            site: "New hospitals",
           }
         : {
             new: "New independent patients or cases, one observation each",
@@ -1588,10 +1588,10 @@ function questions(s) {
       reviewed: "Assessed and adequate for this analysis",
       unknown: "Not assessed",
     });
-  ask("state", "Has the model or method met the evaluation criteria set in advance?", {
-    start: "Planning or not yet evaluated",
-    pass: "Yes, in internal validation",
-    fail: "No, in internal validation",
+  ask("state", "What is the status of internal validation?", {
+    start: "Not yet evaluated",
+    pass: "Met the prespecified criteria",
+    fail: "Did not meet the prespecified criteria",
   });
   return q;
 }
@@ -1788,7 +1788,7 @@ function plan(s) {
     if (s.labels === "none")
       return stop(
         "Obtain reference outcomes",
-        "Define an annotation protocol or choose exploratory analysis. Unlabelled groups do not establish prediction accuracy.",
+        "Plan how to measure or verify the outcome before developing or evaluating a prediction model.",
       );
     if (s.target === "binary" && s.follow !== "yes")
       return stop(
