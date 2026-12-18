@@ -2,6 +2,8 @@
 
 18 December 2026
 
+See the [full evidence map](evidence.md) for all question fields and checklist items, including participant selection, model appraisal and reporting.
+
 This is a targeted selection of methodological papers, clinical examples and technical documentation. The guide displays a subset according to the chosen path. The source labels describe their relevance. They are not verbatim article titles. No systematic ranking was undertaken.
 
 ## Outcome prediction

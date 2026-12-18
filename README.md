@@ -89,6 +89,8 @@ The guide receives no individual records or reviewer comments through the direct
 
 Select **Explore decision tree** to browse the six aims and preview which question, review step or method each single choice leads to under the same rules as the guide. **Return to guide** leaves existing answers intact. **Continue in guide** applies your selections and keeps an attached report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
 
+The [evidence map](guide/evidence.md) links individual questions and findings to the literature. The [comparative evaluation](evaluation/comparison.md) describes the software checks, their limits and a proposed independent assessment.
+
 Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Both files work offline and differ only in which view opens first. See the [reading guide](guide/references.md) for source selection by study design. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
 
 ### Assisted review in this branch

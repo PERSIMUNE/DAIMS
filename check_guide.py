@@ -61,5 +61,7 @@ def check(folder):
 
 
 if __name__ == "__main__":
+    for script in ("audit.cjs", "scenarios.cjs"):
+        subprocess.run(["node", str(ROOT / "evaluation" / script)], check=True)
     with TemporaryDirectory() as tmp:
         check(Path(tmp))

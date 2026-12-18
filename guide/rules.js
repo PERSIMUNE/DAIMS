@@ -1,6 +1,125 @@
 "use strict";
 
 const refs = {
+  externalSize: [
+    "Riley et al. · Planning the sample size for external validation",
+    "https://pubmed.ncbi.nlm.nih.gov/38253388/",
+  ],
+  reproducibility: [
+    "Kapoor and Narayanan · Leakage and reproducibility",
+    "https://pubmed.ncbi.nlm.nih.gov/37720327/",
+  ],
+  designAlgorithm: [
+    "Study design algorithm · Recognising primary clinical designs",
+    "https://pubmed.ncbi.nlm.nih.gov/26247261/",
+  ],
+  aim: [
+    "Ito et al. · Description, prediction and causal inference",
+    "https://pubmed.ncbi.nlm.nih.gov/39899793/",
+  ],
+  development: [
+    "Efthimiou et al. · Developing clinical prediction models",
+    "https://doi.org/10.1136/bmj-2023-078276",
+  ],
+  dataQuality: [
+    "Schwabe et al. · Medical dataset quality dimensions",
+    "https://pubmed.ncbi.nlm.nih.gov/39097662/",
+  ],
+  kahn: [
+    "Kahn et al. · Conformance, completeness and plausibility",
+    "https://pubmed.ncbi.nlm.nih.gov/27713905/",
+  ],
+  diversity: [
+    "STANDING Together · Health dataset transparency and bias",
+    "https://pubmed.ncbi.nlm.nih.gov/39701919/",
+  ],
+  leakage: [
+    "Davis et al. · Label leakage and time of prediction",
+    "https://pubmed.ncbi.nlm.nih.gov/37669138/",
+  ],
+  tripod: ["TRIPOD+AI · Reporting clinical prediction studies", "https://pubmed.ncbi.nlm.nih.gov/38626948/"],
+  probast: ["PROBAST+AI · Appraisal of prediction studies", "https://pubmed.ncbi.nlm.nih.gov/40127903/"],
+  missing: [
+    "De Mul et al. · Validation with missing predictors",
+    "https://pubmed.ncbi.nlm.nih.gov/41577263/",
+  ],
+  calibration: [
+    "Van Calster et al. · Calibration of risk estimates",
+    "https://pubmed.ncbi.nlm.nih.gov/31842878/",
+  ],
+  utility: [
+    "Decision curves · Net benefit at action thresholds",
+    "https://pubmed.ncbi.nlm.nih.gov/33676020/",
+  ],
+  baseline: [
+    "Christodoulou et al. · Logistic regression and machine learning comparisons",
+    "https://pubmed.ncbi.nlm.nih.gov/30763612/",
+  ],
+  events: [
+    "Riley et al. · Sample size for binary and time-to-event outcomes",
+    "https://pubmed.ncbi.nlm.nih.gov/30357870/",
+  ],
+  imbalance: [
+    "Effects of class balancing on logistic risk prediction",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9382395/",
+  ],
+  clustered: [
+    "TRIPOD-Cluster · Reporting prediction with clustered datasets",
+    "https://pubmed.ncbi.nlm.nih.gov/36750236/",
+  ],
+  shapley: [
+    "Lundberg and Lee · Additive feature attribution",
+    "https://proceedings.neurips.cc/paper/2017/file/8a20a8621978632d76c43dfd28b67767-Paper.pdf",
+  ],
+  epiforge: ["EPIFORGE · Reporting epidemic forecasts", "https://pubmed.ncbi.nlm.nih.gov/34665805/"],
+  labAnomaly: [
+    "Spies et al. · Anomaly detection in laboratory medicine",
+    "https://pubmed.ncbi.nlm.nih.gov/36610428/",
+  ],
+  claim: ["CLAIM · Reporting medical imaging studies", "https://pubmed.ncbi.nlm.nih.gov/38809149/"],
+  unet: [
+    "Isensee et al. · Self-configuring image segmentation",
+    "https://www.nature.com/articles/s41592-020-01008-z",
+  ],
+  medsamPaper: [
+    "Ma et al. · Prompted segmentation in medical images",
+    "https://www.nature.com/articles/s41467-024-44824-z",
+  ],
+  timesPaper: ["Das et al. · Time series foundation model", "https://proceedings.mlr.press/v235/das24c.html"],
+  chronosPaper: [
+    "Ansari et al. · Chronos forecasting model",
+    "https://openreview.net/pdf/1603ed6e85e2e89a1cf91078cfb925f8636e1caa.pdf",
+  ],
+  textPaper: ["Alsentzer et al. · Clinical text embeddings", "https://aclanthology.org/W19-1909/"],
+  eegPaper: ["Data leakage in electroencephalography studies", "https://pubmed.ncbi.nlm.nih.gov/38765672/"],
+  targetPaper: ["Hernán and Robins · Target trial emulation", "https://pubmed.ncbi.nlm.nih.gov/26994063/"],
+  targetReport: [
+    "TARGET · Reporting observational target trial emulations",
+    "https://pubmed.ncbi.nlm.nih.gov/40903028/",
+  ],
+  forests: ["Causal forests in epidemiology", "https://pubmed.ncbi.nlm.nih.gov/38319713/"],
+  doubleML: [
+    "Chernozhukov et al. · Double machine learning for treatment effects",
+    "https://academic.oup.com/ectj/article/21/1/C1/5056401",
+  ],
+  miClaim: ["MI-CLAIM · Clinical modelling documentation", "https://pubmed.ncbi.nlm.nih.gov/32908275/"],
+  oxford: [
+    "Oxford Centre for Evidence-Based Medicine · Recognising study designs",
+    "https://www.cebm.ox.ac.uk/resources/ebm-tools/study-designs",
+  ],
+  nccmt: [
+    "National Collaborating Centre for Methods and Tools · Classifying quantitative studies",
+    "https://www.nccmt.ca/tools/study-design-algorithm",
+  ],
+  sampleRisk: [
+    "Staus et al. · Sampling and absolute risk of hospital-acquired infections",
+    "https://pubmed.ncbi.nlm.nih.gov/36134385/",
+  ],
+  spectrum: [
+    "Case-control sampling in diagnostic accuracy studies",
+    "https://pubmed.ncbi.nlm.nih.gov/15961549/",
+  ],
+
   cultureStudy: [
     "Clinical example · Blood culture positivity using routine laboratory data",
     "https://pubmed.ncbi.nlm.nih.gov/43155007/",
@@ -945,7 +1064,7 @@ function toolList(s, p) {
   const ids = new Set(),
     use = (...items) => items.forEach((x) => ids.add(x));
   if (s.goal === "effect") {
-    if (s.design === "observed" || p.hold) use("dag", "dowhy");
+    if (s.design === "observed" && !p.hold) use("dag", "dowhy");
     if (!p.hold) {
       if (s.endpoint === "time") use("rs", "rr");
       else if (s.estimand === "subgroup") {
@@ -1009,6 +1128,8 @@ const tips = {
     "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
   compete: "Death can prevent observation of a subsequent infection relapse.",
   labels: "Define how to classify contaminants and confirm which cultures have a final result.",
+  recruitment:
+    "For example, did you include all eligible blood cultures, or select positive cultures and a sample of negative cultures? Check the source protocol.",
   rare: "Consider the number of cases in each validation split, not just the overall percentage.",
   inputs:
     "Select the data available at the intended decision time. For example, include vital signs recorded before blood collection and exclude subsequent culture results.",
@@ -1185,6 +1306,12 @@ function questions(s) {
       none: "No",
     });
     if (s.labels === "none") return q;
+    if (s.target === "binary")
+      ask("recruitment", "How were patients or records selected for the study?", {
+        consecutive: "Eligible records selected without using the outcome",
+        caseControl: "Cases and controls selected by outcome",
+        other: "Other sampling design or unsure",
+      });
     if (["binary", "class"].includes(s.target)) ask("rare", "Are some outcomes rare?", yes);
   }
   if (s.goal === "forecast") {
@@ -1295,6 +1422,7 @@ const baseCase = {
   priority: "risk",
   quality: "yes",
   target: "binary",
+  recruitment: "other",
   follow: "yes",
   labels: "all",
   rare: "unknown",
@@ -1311,6 +1439,7 @@ const examples = {
       priority: "risk",
       quality: "yes",
       target: "binary",
+      recruitment: "other",
       follow: "yes",
       labels: "all",
       rare: "unknown",
@@ -1320,7 +1449,10 @@ const examples = {
       state: "start",
     },
   ],
-  culture: ["Blood culture positivity", { ...baseCase, rare: "unknown", support: "unknown" }],
+  culture: [
+    "Blood culture positivity",
+    { ...baseCase, recruitment: "consecutive", rare: "unknown", support: "unknown" },
+  ],
   rareReview: [
     "Rare disease chart review",
     {
@@ -1475,6 +1607,25 @@ function plan(s) {
         "Resolve incomplete follow-up",
         "An event indicator alone does not establish a fixed-horizon outcome. Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
       );
+    if (s.target === "binary") {
+      if (s.recruitment === "caseControl") {
+        warn(
+          "Outcome-based sampling changes the case fraction. Do not interpret it as population prevalence or report uncorrected absolute risks, predictive values or net benefit.",
+        );
+        add(
+          "Account for case selection",
+          "Document the source population, selection probabilities and any matching. Use design-appropriate estimation. For simple case-control sampling, assess whether weighting or recalibration using reliable population information is justified. Evaluate calibration and clinical utility in a representative sample.",
+        );
+      } else if (s.recruitment === "other")
+        warn(
+          "Establish how participants entered the sample before interpreting absolute risks. Check selection, referral and testing patterns against the intended population.",
+        );
+      else
+        add(
+          "Check eligibility",
+          "Compare included and excluded patients. Assess whether referral or testing criteria restrict the population to which predictions apply.",
+        );
+    }
     if (s.labels === "some")
       warn(
         "Compare labelled and unlabelled samples for selection bias. Reserve independently verified outcomes for evaluation.",
@@ -1503,9 +1654,14 @@ function plan(s) {
     if (s.rare === "yes")
       add(
         "Preserve prevalence",
-        "Keep the evaluation sample representative. Apply weighting or resampling only inside training folds. Check probability calibration after any prevalence change.",
+        "Keep the evaluation sample representative. Restrict class balancing to training folds. Account separately for the sampling design in evaluation. Check probability calibration after any prevalence change.",
       );
     add("Measure performance", metric);
+    if (s.target === "binary" && s.priority === "risk")
+      add(
+        "If risk will trigger action",
+        "Specify the action and clinically plausible thresholds. On representative evaluation data, compare net benefit with acting on everyone, acting on no one and current practice. Report uncertainty and check calibration in prespecified groups.",
+      );
     ref("caution");
     add(
       "Explain a prediction for two patients",
@@ -1826,7 +1982,7 @@ function plan(s) {
     if (g === "predict" && ["repeat", "site"].includes(s.unitSplit)) ref("grouped");
     if (g === "predict" && s.unitSplit === "repeat") ref("identity");
     const split = {
-      new: "Verify the independent unit. Unique visit or recording IDs do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
+      new: "Verify the independent unit. Unique visit or recording identifiers do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
       repeat:
         "Keep all records from one patient in the same partition. Resample patients when estimating uncertainty. Define whether performance is per patient or per observation and how multiple predictions are combined.",
       later:
@@ -2102,7 +2258,7 @@ function extend(s, p) {
     if (s.rare === "yes")
       offer(
         "Class imbalance",
-        "Compare class weights with the unmodified training sample. If resampling is justified, do it only within training folds and reassess calibration at the intended prevalence.",
+        "Keep the original class distribution as the baseline. For probability estimation, routine class balancing can harm calibration. If justified, compare balancing inside training folds and reassess calibration at the target prevalence.",
         "imb",
       );
   }
@@ -2248,7 +2404,7 @@ function implications(s, z, c) {
     const reason = [
       failed(2) ? "Check 2" : "",
       failed(4) ? "Check 4" : "",
-      z?.repeatedIDs ? z.rows + " rows across " + z.uniqueIDs + " observed IDs" : "",
+      z?.repeatedIDs ? z.rows + " rows across " + z.uniqueIDs + " observed identifiers" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -2311,7 +2467,7 @@ function implications(s, z, c) {
           : "") +
         "Verify measurement availability at the index time. For forecasting, validate in chronological order.",
     );
-  if (z && "eventRows" in z)
+  if (z && "eventRows" in z && (s.target === "survival" || s.endpoint === "time"))
     add(
       "Event profile · " + z.eventRows + " event rows",
       "Confirm the event definition, time origin and censoring rules. Repeated rows may overcount events. Verify the number of independent events before assessing model complexity.",
@@ -2329,6 +2485,87 @@ function implications(s, z, c) {
   return lines;
 }
 
+// Separate literature on methods, software examples, design aids and reporting.
+function evidenceFor(v, p) {
+  const groups = [],
+    seen = new Set();
+  function link(topic, ...ids) {
+    const keys = [];
+    for (const key of ids) {
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        keys.push(key);
+      }
+    }
+    if (keys.length) groups.push({ topic, keys });
+  }
+  const is = (k) => v.inputs?.includes(k);
+  const pred = v.goal === "predict",
+    causal = v.goal === "effect";
+  const hasMissing =
+    p.profile?.missingCells ||
+    p.profile?.missingOutcomes ||
+    p.checklist?.failed.some((n) => [8, 9, 22].includes(n));
+  if (p.hold || p.checklist || p.profile)
+    link("Dataset review", "dataQuality", p.checklist && "kahn", hasMissing && pred && "missing");
+  if (v.quality === "no" || pred) link("Timing and eligibility", "leakage");
+  if (v.state === "fail" || v.quality === "no") link("Evaluation safeguards", "reproducibility");
+  if (pred && (v.state === "pass" || v.unitSplit === "site")) link("Validation sample size", "externalSize");
+  if (v.recruitment)
+    link("Participant selection", v.recruitment !== "consecutive" && "sampleRisk", "spectrum");
+  if (v.unitSplit === "repeat" || p.profile?.repeatedIDs || p.checklist?.failed.includes(2))
+    link("Repeated measurements", "identity", "grouped");
+  link(
+    "Methods",
+    ...p.sources.filter(
+      (k) =>
+        !["foundation", "ntpaper", "mgmpaper", "mgm2paper", "cellsref", "caseFinding", "caution"].includes(k),
+    ),
+    pred && "development",
+    causal && "aim",
+  );
+  if (pred) {
+    link(
+      "Outcome and evaluation",
+      ["binary", "survival"].includes(v.target) && "events",
+      v.target === "binary" && "calibration",
+      v.target === "binary" && v.rare === "yes" && "imbalance",
+      v.target === "binary" && v.priority === "risk" && "utility",
+      v.target === "binary" && !p.hold && "baseline",
+    );
+    if (!p.hold) link("Interpretation", "shapley", "caution");
+  }
+  if (v.goal === "detect" && v.unit === "row") link("Record review", "labAnomaly");
+  if (causal)
+    link(
+      "Causal assumptions and estimation",
+      ["observed", "long"].includes(v.design) && "targetPaper",
+      !p.hold && v.estimand === "subgroup" && v.endpoint !== "time" && "forests",
+      !p.hold && v.design === "observed" && v.estimand !== "subgroup" && v.endpoint !== "time" && "doubleML",
+    );
+  link(
+    "Input data",
+    v.trace === "eeg" && "eegPaper",
+    is("text") && "textPaper",
+    v.unitSplit === "site" && "diversity",
+  );
+  if (!p.hold && v.goal === "forecast" && v.series !== "irregular" && v.support === "reviewed")
+    link("Forecasting models", "chronosPaper", "timesPaper");
+  if (!p.hold && v.annotations === "mask") link("Segmentation models", "unet", "medsamPaper");
+  link("Examples and model papers", ...p.sources.filter((k) => k !== "caution"));
+  if (causal || v.recruitment === "other") link("Study design aids", "oxford", "nccmt", "designAlgorithm");
+  link(
+    "Reporting and appraisal",
+    pred && "tripod",
+    pred && "probast",
+    pred && v.unitSplit === "site" && "clustered",
+    v.goal === "vision" && "claim",
+    v.goal === "forecast" && v.kind !== "real" && "epiforge",
+    ["observed", "long"].includes(v.design) && "targetReport",
+    ["detect", "patterns"].includes(v.goal) && "miClaim",
+  );
+  return groups;
+}
 function report(s, code = "", profile = null) {
   let v = visible(s);
   v = visible(v);
@@ -2338,7 +2575,7 @@ function report(s, code = "", profile = null) {
   const z = validateProfile(profile);
   let example;
   if (z?.repeatedIDs && v.goal === "predict" && !p.sources.includes("identity")) p.sources.push("identity");
-  if (!p.hold && z && v.goal === "predict") {
+  if (!p.hold && z) {
     const issues = [];
     if (v.unitSplit === "new" && z.repeatedIDs > 0) {
       issues.push(
@@ -2347,7 +2584,23 @@ function report(s, code = "", profile = null) {
       example =
         "With six recordings per person, record-level splitting can put the same person in training and evaluation.";
     }
+    if (v.goal === "predict" && z.outcomes === 1 && z.missingOutcomes === z.rows) {
+      issues.push(
+        "The linked outcome has no observed values. Verify missing codes and the outcome role. Obtain observed outcomes for development or evaluation, or unlink the report if labels are stored separately.",
+      );
+      example = "A blank outcome column cannot distinguish an unmeasured result from an observed value.";
+    }
+    if (v.target === "survival" && z.eventRows === 0) {
+      issues.push(
+        "No events were recorded with code 1. Check the event definition, coding, follow-up and censoring before fitting a model for this endpoint.",
+      );
+      example = z.unknownEvents
+        ? "Unknown event codes cannot be counted as censoring."
+        : "With all observations censored, there are no observed events from which to estimate predictor effects.";
+    }
     if (
+      v.goal === "predict" &&
+      z.missingOutcomes !== z.rows &&
       ["binary", "class", "ordinal"].includes(v.target) &&
       (z.classes < 2 || (v.target === "binary" && z.classes > 2))
     ) {
@@ -2361,7 +2614,13 @@ function report(s, code = "", profile = null) {
           ? "If three severity grades are collapsed into two, prespecify the threshold and verify the resulting labels."
           : "A training table containing only controls cannot support a conventional two-class comparison.";
     }
+    if (v.target === "survival" && z.unknownEvents > 0 && z.eventRows > 0)
+      p.warnings.push(
+        "Resolve missing or unrecognised event codes before analysis. Document any exclusions and assess selection bias.",
+      );
     if (issues.length) {
+      // Remove references to inactive model candidates when profile checks override a plan.
+      p.sources = p.sources.filter((k) => !["foundation", "fusion", "caution"].includes(k));
       p.hold = true;
       p.title = "Reconcile the study design and dataset";
       p.steps = issues.map((text) => ["Resolve this first", text]);
@@ -2389,8 +2648,10 @@ function report(s, code = "", profile = null) {
   final.implications = implications(v, z, final.checklist);
   if (!final.hold && v.goal === "predict" && v.unitSplit === "new" && z?.uniqueIDs)
     final.warnings.unshift(
-      "Confirm that identifiers refer to people rather than records. Unique record IDs cannot rule out patient overlap.",
+      "Confirm that identifiers refer to people rather than records. Unique record identifiers cannot rule out patient overlap.",
     );
+  final.evidence = evidenceFor(v, final);
+  final.sources = [...new Set(final.evidence.flatMap((item) => item.keys))];
   return final;
 }
 if (typeof module !== "undefined")

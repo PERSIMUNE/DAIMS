@@ -16,6 +16,11 @@ function check(s) {
   assert(p.title && p.steps.length);
   assert(!JSON.stringify(p).includes("undefined"));
   for (const [a, b] of p.steps) assert(a && b);
+  assert(p.sources.length > 0);
+  assert.deepEqual(
+    p.sources,
+    p.evidence.flatMap((g) => g.keys),
+  );
   for (const k of p.sources) assert(r.refs[k]);
   count++;
   return p;
@@ -279,6 +284,7 @@ async function checkImport() {
   }
   choose("follow", "yes");
   choose("labels", "all");
+  choose("recruitment", "other");
   choose("rare", "unknown");
   assert(elements.fields.innerHTML.includes("Include the checked table"));
   click({ accept: "table" });
@@ -302,6 +308,7 @@ async function checkImport() {
   assert(elements.fields.innerHTML.includes("follow"));
   choose("follow", "yes");
   choose("labels", "all");
+  choose("recruitment", "other");
   choose("rare", "unknown");
   click({ accept: "table" });
   choose("priority", "risk");
@@ -544,3 +551,29 @@ function mapTest() {
   click({}, "reset");
   console.log(leaves, "map branches and", Object.keys(r.examples).length, "complete example paths passed");
 }
+
+for (const [recruitment, reference] of [
+  ["caseControl", "sampleRisk"],
+  ["consecutive", "spectrum"],
+  ["other", "nccmt"],
+]) {
+  const p = check({ ...sample("culture"), recruitment });
+  assert(p.sources.includes(reference));
+  assert.equal(
+    p.warnings.some((w) => w.includes("case fraction")),
+    recruitment === "caseControl",
+  );
+  assert.equal(
+    p.steps.some(([a]) => a === "Account for case selection"),
+    recruitment === "caseControl",
+  );
+}
+const eventProfile = { ...baseProfile.reviewed, eventRows: 2, censoredRows: 8, unknownEvents: 2 };
+assert(r.report(sample("relapse"), "", eventProfile).warnings.some((x) => x.includes("event codes")));
+assert(!r.report(sample("phenotype"), "", baseProfile.repeated).hold);
+assert(!r.report({ ...sample("scan"), unitSplit: "repeat" }, "", baseProfile.repeated).hold);
+assert(
+  !r.report({ ...sample("clinic"), target: "continuous", recruitment: "caseControl" }).decisions.recruitment,
+);
+const held = check({ ...sample("effects"), overlap: "poor" });
+assert(held.hold && !held.tools.length);
