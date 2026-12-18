@@ -123,6 +123,9 @@ for (const k in r.examples) {
 assert.equal(files.length, Object.keys(r.examples).length * 2);
 click({}, "reset");
 click({ goal: "predict" });
+assert(elements.results.hidden);
+assert(elements.fields.innerHTML.includes("blood culture"));
+assert(!/ECG|electrocardiogram/i.test(elements.fields.innerHTML));
 elements.fields.onchange({ target: { id: "target", value: "binary" } });
 assert(elements.fields.innerHTML.includes("follow"));
 elements.fields.onchange({ target: { id: "target", value: "continuous" } });
@@ -265,7 +268,7 @@ async function checkImport() {
   await assert.rejects(read(buf("starter").subarray(0, 2000)));
   await load(buf("repeated"));
   assert(elements.linkbox.innerHTML.includes("12/24"));
-  assert(elements.linkbox.innerHTML.includes("ID repeats"));
+  assert(elements.linkbox.innerHTML.includes("identifier repeats"));
   assert(!elements.linkbox.innerHTML.includes("p01"));
   click({ goal: "predict" });
   assert(elements.fields.innerHTML.includes("Confirm binary outcome"));
@@ -471,6 +474,11 @@ function mapTest() {
   }
   assert.equal((elements.branches.innerHTML.match(/data-leaf=/g) || []).length, leaves);
   click({ branch: "predict", leaf: "binary" });
+  assert(elements.mapPreview.innerHTML.includes("Resolve incomplete follow-up"));
+  assert(elements.mapPreview.innerHTML.includes("verified outcome labels"));
+  click({ revise: "target" });
+  assert.equal(inspect("mapNext().k"), "target");
+  click({ answer: "binary" });
   click({ answer: "no" });
   assert(elements.mapPreview.innerHTML.includes("Resolve incomplete follow-up"));
   click({ map: "back" });
@@ -494,6 +502,19 @@ function mapTest() {
   }
   click({}, "reset");
   assert(!html.includes("Background for this path"));
+  assert(!/View guidance|Research prototype|Imported reports are read in your browser|0\.10\.0/.test(html));
+  assert(html.includes("Scope and limitations"));
+  window.innerWidth = 390;
+  click({ goal: "predict" });
+  for (const [id, value] of [
+    ["target", "binary"],
+    ["follow", "no"],
+  ])
+    elements.fields.onchange({ target: { id, value } });
+  assert(!elements.results.hidden);
+  assert(elements.results.innerHTML.includes("Resolve incomplete follow-up"));
+  click({}, "reset");
+  window.innerWidth = 1000;
   assert(html.includes("import your DAIMS report if available"));
   assert(html.includes("data:image/svg+xml;base64,"));
   assert(!html.includes("/*MAP_"));

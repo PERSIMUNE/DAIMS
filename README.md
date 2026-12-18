@@ -77,15 +77,17 @@ The dictionary accepts `Predictor` as an alias for `feature`. Check 6 evaluates 
 
 The report contains all 24 checklist items and any informational notes. With `validate_dataset`, checks 16–24 start as `Unknown`. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
 
-### ML study design support (research prototype)
+### Clinical machine learning guide
 
-Run `python -m pip install -r requirements.txt` and `streamlit run app.py` from this checkout. Open **ML study design support** to start with a research question, try a synthetic example or import an Excel report. If the checklist is active, the guide receives the 24 decisions and aggregate profile directly. You can remove or reconnect the checklist. Save the plan before changing inputs.
+Run `python -m pip install -r requirements.txt` and `streamlit run app.py` from this checkout. Open **Clinical machine learning guide** to start with a research question, try a synthetic example or import an Excel report. If the checklist is active, the guide receives the 24 decisions and aggregate profile directly. You can remove or reconnect the checklist. Save the plan before changing inputs.
+
+The guide follows DAIMS release versioning. Its scope is clinical artificial intelligence and machine learning, including statistical benchmarks and selected causal designs. It does not cover general hypothesis testing, trial planning, generative model development or deployment.
 
 The guide uses explicit rules to suggest preparation steps, candidate methods, software and validation strategies. Confirm the unit of analysis, intended use and outcome. For example, repeated identifiers can reflect separate visits or duplicated observations. The repeated clinic example contains both and deliberately places the outcome before the predictors. Check the source before deciding how to split patients. The checklist total does not determine the suggested model.
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
-Select **Explore study design map** to browse the six aims and follow the same conditional questions as in the main guide. **Return to guide** leaves existing answers intact. **Continue in guide** applies your selections and keeps an attached report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
+Select **Explore decision tree** to browse the six aims and preview which question, review step or method each single choice leads to under the same rules as the guide. **Return to guide** leaves existing answers intact. **Continue in guide** applies your selections and keeps an attached report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
 
 Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Both files work offline and differ only in which view opens first. See the [reading guide](guide/references.md) for source selection by study design. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
 

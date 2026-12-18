@@ -1,6 +1,6 @@
 # DAIMS study design guide · Reading by research question
 
-Version 0.10.0 · 18 December 2026
+18 December 2026
 
 This is a targeted selection of methodological papers, clinical examples and technical documentation. The guide displays a subset according to the chosen path. The source labels describe their relevance. They are not verbatim article titles. No systematic ranking was undertaken.
 

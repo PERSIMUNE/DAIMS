@@ -1,5 +1,5 @@
 "use strict";
-const version = "0.10.0";
+
 const refs = {
   cultureStudy: [
     "Clinical example · Blood culture positivity using routine laboratory data",
@@ -22,7 +22,7 @@ const refs = {
     "https://pubmed.ncbi.nlm.nih.gov/30347470/",
   ],
   countReading: [
-    "UCLA · Negative binomial regression for overdispersed counts",
+    "University of California, Los Angeles · Negative binomial regression for overdispersed counts",
     "https://stats.oarc.ucla.edu/r/dae/negative-binomial-regression/",
   ],
   external: [
@@ -112,7 +112,10 @@ const refs = {
     "scikit-learn · Clustering and evaluation",
     "https://scikit-learn.org/stable/modules/clustering.html",
   ],
-  fusion: ["Acosta et al. · Multimodal biomedical AI", "https://pubmed.ncbi.nlm.nih.gov/36109635/"],
+  fusion: [
+    "Acosta et al. · Multimodal biomedical artificial intelligence",
+    "https://pubmed.ncbi.nlm.nih.gov/36109635/",
+  ],
   foundation: [
     "Hollmann et al. · Tabular foundation models",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC11711098/",
@@ -131,22 +134,22 @@ const modes = {
   signal: "Time series & physiological signals",
   text: "Clinical text",
   image: "Images",
-  dna: "DNA sequences",
+  dna: "Deoxyribonucleic acid (DNA) sequences",
   micro: "Microbiome abundance profiles",
-  cells: "Single-cell RNA expression",
+  cells: "Single-cell ribonucleic acid (RNA) expression",
 };
 const targets = {
   binary: [
     "Binary outcome",
     "Logistic regression",
     "Compare penalised logistic regression with gradient-boosted trees if the data support tuning.",
-    "Check calibration plots, calibration slope and intercept, ROC AUC and precision–recall performance. At a prespecified threshold report sensitivity, specificity and predictive values.",
+    "Check calibration plots, calibration slope and intercept, area under the receiver operating characteristic curve and precision–recall performance. At a prespecified threshold report sensitivity, specificity and predictive values.",
   ],
   class: [
     "Unordered classes",
     "Multinomial logistic regression",
     "Compare regularised multinomial regression with multiclass boosting.",
-    "Check class-specific calibration, the confusion matrix, macro F1 and log loss. Report rare classes separately.",
+    "Check class-specific calibration, the confusion matrix, the unweighted mean of class-specific F1 scores (harmonic means of precision and recall) and log loss. Report rare classes separately.",
   ],
   ordinal: [
     "Ordered categories",
@@ -170,7 +173,7 @@ const targets = {
     "Time to event",
     "Survival analysis",
     "Define time zero, event, censoring and horizon. Check proportional hazards before using Cox regression. Consider flexible parametric survival models if effects vary over time.",
-    "Use censoring-aware calibration, time-dependent AUC and Brier scores at prespecified horizons. Report the numbers still at risk.",
+    "Use censoring-aware calibration, area under the time-dependent receiver operating characteristic curve and Brier scores at prespecified horizons. Report the numbers still at risk.",
   ],
 };
 Object.assign(refs, {
@@ -180,7 +183,7 @@ Object.assign(refs, {
     "https://pubmed.ncbi.nlm.nih.gov/37203150/",
   ],
   caution: [
-    "SHAP · Limits of causal interpretation",
+    "Shapley additive explanations · Limits of causal interpretation",
     "https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html",
   ],
   whatif: [
@@ -207,9 +210,9 @@ function causalQuestions(s, ask) {
   if (s.protocol !== "yes") return;
   if (["trial", "observed"].includes(s.design)) {
     ask("estimand", "Whose effect do you want to estimate?", {
-      average: s.design === "trial" ? "Average effect of assignment" : "Average treatment effect (ATE)",
-      ...(s.design === "observed" ? { treated: "Effect in those treated (ATT)" } : {}),
-      subgroup: "Conditional average effects (CATE)",
+      average: s.design === "trial" ? "Average effect of assignment" : "Average treatment effect",
+      ...(s.design === "observed" ? { treated: "Average effect among those treated" } : {}),
+      subgroup: "Conditional average treatment effects",
     });
     ask("endpoint", "Outcome for this comparison", {
       binary: "Binary at a fixed horizon, fully observed",
@@ -382,15 +385,15 @@ function causalPlan(s) {
       add(
         "Construct a comparator",
         att
-          ? "Consider matching or ATT weights. Treated participants receive weight one and controls receive propensity odds. Document discarded participants and any change of target."
+          ? "Consider matching or weighting for the average treatment effect among treated participants. Treated participants receive weight one and controls receive propensity odds. Document discarded participants and any change of target."
           : "Compare outcome standardisation with inverse probability weighting. Assess weighted standardised differences, extreme weights and effective sample size.",
       );
       add(
-        "Use causal ML when justified",
+        "Assess whether machine learning is useful",
         "For a binary exposure, estimate propensity and outcome regressions in training folds. Evaluate an augmented inverse probability weighted score on held-out folds. Compare a cross-fitted DoubleML interactive regression model with the " +
           (att
-            ? "ATTE score. A default population ATE is a different estimand."
-            : "ATE score. Targeted maximum likelihood estimation (TMLE) is an alternative for suitable outcomes.") +
+            ? "average treatment effect on the treated (ATTE) score."
+            : "average treatment effect (ATE) score. Targeted maximum likelihood estimation is an alternative for suitable outcomes.") +
           " Prespecify nuisance learners, such as penalised regression and boosted trees.",
       );
     }
@@ -471,7 +474,7 @@ function causalPlan(s) {
     );
     add(
       "Estimate and challenge",
-      "Compare the reduced-form outcome difference with the treatment uptake difference using the Wald ratio. Consider two-stage least squares for a linear contrast or cross-fitted interactive IV for binary instruments and treatment. Report first-stage strength and weak-instrument-robust uncertainty.",
+      "Compare the reduced-form outcome difference with the treatment uptake difference using the Wald ratio. Consider two-stage least squares for a linear contrast or a cross-fitted interactive instrumental variable model for a binary instrument and treatment. Report first-stage strength and weak-instrument-robust uncertainty.",
     );
   }
   add(
@@ -580,7 +583,7 @@ const catalog = {
     "scikit-learn text features",
     "Python",
     "scikit-learn.org/stable/modules/feature_extraction.html",
-    "Fit a TF–IDF vocabulary within each training fold.",
+    "Fit a term frequency–inverse document frequency vocabulary within each training fold.",
   ],
   scipy: [
     "SciPy signal",
@@ -592,16 +595,16 @@ const catalog = {
     "MAIT",
     "Python",
     "github.com/PERSIMUNE/MAIT",
-    "Fit and interpret tabular binary, regression or survival models. Run analyses locally. Its binary workflow includes SHAP plots for structured predictors. The public app prepares scripts and displays saved results.",
+    "The Medical Artificial Intelligence Toolbox fits and interprets tabular binary classification, regression and survival models. Run analyses locally. Its binary workflow includes Shapley additive explanation plots for structured predictors. The public app prepares scripts and displays saved results.",
   ],
   exp: [
     "ExplaineR",
     "R",
     "github.com/PERSIMUNE/explainer",
-    "Explore SHAP contributions for individual predictions and subgroups, including class-specific explanations for multiclass models. Use a compatible fitted model and feature table.",
+    "Explore Shapley additive explanations for individual predictions and subgroups, including class-specific explanations for multiclass models. Use a compatible fitted model and feature table.",
   ],
   shap: [
-    "SHAP",
+    "SHAP (Shapley additive explanations)",
     "Python",
     "shap.readthedocs.io/en/latest/",
     "Explain a supported model output relative to a reference distribution. Verify whether the scale is probability, log odds or another score.",
@@ -676,7 +679,7 @@ const catalog = {
     "fable",
     "R",
     "fable.tidyverts.org/",
-    "Fit and compare benchmark, ARIMA and exponential smoothing forecasts.",
+    "Fit and compare benchmark, autoregressive integrated moving average and exponential smoothing forecasts.",
   ],
   time: [
     "sktime",
@@ -688,13 +691,13 @@ const catalog = {
     "NeuroKit2",
     "Python",
     "neuropsychology.github.io/NeuroKit/",
-    "Process physiological signals such as ECG and extract features such as heart rate variability.",
+    "Process physiological signals such as electrocardiograms and extract features such as heart rate variability.",
   ],
   mne: [
     "MNE-Python",
     "Python",
     "mne.tools/stable/",
-    "Preprocess EEG or MEG and extract epochs and spectral features.",
+    "Preprocess electroencephalography or magnetoencephalography recordings and extract epochs and spectral features.",
   ],
   sig: [
     "signal",
@@ -710,7 +713,7 @@ const catalog = {
     "Parse sequence files before extracting features.",
   ],
   mon: [
-    "MONAI",
+    "MONAI (Medical Open Network for Artificial Intelligence)",
     "Python",
     "github.com/Project-MONAI/MONAI",
     "Build medical imaging pipelines for preprocessing and segmentation.",
@@ -734,7 +737,7 @@ const catalog = {
     "Score observations with isolation forests. Select alert thresholds separately.",
   ],
   river: [
-    "River · ADWIN",
+    "River · Adaptive Windowing (ADWIN)",
     "Python",
     "riverml.xyz/latest/api/drift/ADWIN/",
     "Monitor a scalar stream for changes in its mean. A distribution can shift without a mean change.",
@@ -767,7 +770,7 @@ const catalog = {
     "scikit-learn decomposition",
     "Python",
     "scikit-learn.org/stable/modules/decomposition.html",
-    "Fit PCA and transform held-out numeric observations.",
+    "Fit principal component analysis and transform held-out numeric observations.",
   ],
   rp: [
     "stats · prcomp",
@@ -791,7 +794,7 @@ const catalog = {
     "DoubleML",
     "Python / R",
     "docs.doubleml.org/stable/guide/models.html",
-    "Use an interactive regression model for binary treatment, selecting the ATE or ATTE score to match the estimand.",
+    "Use an interactive regression model for binary treatment, selecting the score for the population or for treated participants.",
   ],
   w: [
     "WeightIt",
@@ -893,12 +896,12 @@ const catalog = {
 const assist = {
   notes: [
     "Extract information from notes",
-    "MedGemma 1.5 4B IT",
+    "MedGemma 1.5 instruction-tuned model with four billion parameters",
     "Compare structured extraction against a rules baseline on synthetic or approved local text. Score field accuracy, negation, missing information and unsupported claims against independent annotations. Review access terms and language coverage.",
     "huggingface.co/google/medgemma-1.5-4b-it",
   ],
   dna: [
-    "Represent DNA sequences",
+    "Represent deoxyribonucleic acid sequences",
     "Nucleotide Transformer v2",
     "For nucleotide strings, compare representations with a simple sequence baseline on held-out groups. A variant table or gene name alone is not a sequence.",
     "huggingface.co/InstaDeepAI/nucleotide-transformer-v2-500m-multi-species",
@@ -906,13 +909,13 @@ const assist = {
   micro: [
     "Represent microbial communities",
     "MGM2",
-    "Consider for compatible community abundance tables with matching taxonomic or sequence information. Check feature coverage and study-level transfer. The earlier MGM publication does not validate this newer model.",
+    "Consider for compatible community abundance tables with matching taxonomic or sequence information. Check feature coverage and study-level transfer. The earlier microbiome model publication does not validate this newer model.",
     "huggingface.co/LudensZhang/MGM2",
   ],
   cells: [
     "Represent single-cell transcriptomes",
     "Geneformer",
-    "For compatible single-cell RNA expression data, compare with PCA and simple reference annotations. Separate donors across splits. Do not treat bulk expression as single-cell input.",
+    "For compatible single-cell gene expression data, compare with principal component analysis and simple reference annotations. Separate donors across splits. Do not treat bulk expression as single-cell input.",
     "huggingface.co/ctheodoris/Geneformer",
   ],
 };
@@ -920,7 +923,12 @@ Object.assign(catalog, {
   nt: ["Nucleotide Transformer v2 · 500M", "Model card", assist.dna[3], assist.dna[2]],
   mgm: ["MGM2 · research candidate", "Model card", assist.micro[3], assist.micro[2]],
   geneformer: ["Geneformer", "Model card", assist.cells[3], assist.cells[2]],
-  medgemma: ["MedGemma 1.5 · 4B IT", "Model card", assist.notes[3], assist.notes[2]],
+  medgemma: [
+    "MedGemma 1.5 · instruction-tuned model with four billion parameters",
+    "Model card",
+    assist.notes[3],
+    assist.notes[2],
+  ],
 });
 Object.assign(refs, {
   ntpaper: ["Nucleotide Transformer · human genomics", "https://www.nature.com/articles/s41592-024-02523-z"],
@@ -994,20 +1002,20 @@ function toolList(s, p) {
 }
 
 const tips = {
-  goal: "Example — ECG windows used to classify rhythm belong under prediction. Estimating the next heart rate belongs under forecasting.",
+  goal: "Choose the primary question your study will answer.",
   target:
-    "Binary — bloodstream infection confirmed by culture. Unordered — diagnosis A, B or C. Ordered — mild, moderate or severe. Continuous — blood pressure. Count — admissions. Time to event — time to relapse.",
-  follow: "A patient last observed on day 12 cannot automatically be counted as event-free at day 30.",
-  compete: "Death before a first readmission prevents that readmission.",
-  labels: "Examples include adjudicated diagnoses and verified event dates.",
+    "Binary — pathogen growth in a blood culture (yes or no). Unordered classes — organism group. Ordered categories — infection severity. Continuous — temperature. Count — infection-related admissions. Time to event — time to relapse.",
+  follow:
+    "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
+  compete: "Death can prevent observation of a subsequent infection relapse.",
+  labels: "Define how to classify contaminants and confirm which cultures have a final result.",
   rare: "Consider the number of cases in each validation split, not just the overall percentage.",
   inputs:
-    "Tabular — age and lab values. Time series and signals — repeated vital signs, ECG or EEG. Text — clinical notes. Images — CT or MRI. DNA — nucleotide sequences. Microbiome — taxa by sample. Single-cell RNA — gene expression by cell.",
-  trace:
-    "Time series is the broader term. ECG and EEG are physiological waveforms. Repeated glucose values are also a time series.",
+    "Select the data available at the intended decision time. For example, include vital signs recorded before blood collection and exclude subsequent culture results.",
+  trace: "Choose the signal or repeated measurement used as a predictor.",
   sampling:
-    "Regular — ECG at 250 Hz or hourly observations. Irregular — measurements taken at changing visit times.",
-  absent: "For example, MRI may be available at a specialist site but missing in routine care.",
+    "Hourly observations are regularly spaced. Measurements taken only at clinic visits may be irregular.",
+  absent: "A specialist centre may collect measurements unavailable at a smaller clinic.",
   priority:
     "For patient-level interpretation, compare the same model output and reference group across patients.",
   quality:
@@ -1021,8 +1029,7 @@ const tips = {
     "One series — daily hospital admissions. Many — daily admissions for each ward. Irregular — lab measurements at unscheduled visits.",
   horizon:
     "One step — tomorrow. Several steps — each of the next seven days. Long range — planning capacity several months ahead.",
-  season:
-    "Daily bed occupancy may have a weekly cycle. Check for recurrent patterns using training data only.",
+  season: "Daily admissions may have a weekly cycle. Check for recurrent patterns using training data only.",
   future: "Public holidays are known in advance. Tomorrow’s observed laboratory values are not.",
   kind: "Temperature is continuous. Admissions are counts. A rare procedure may have zero cases on most days.",
   unit: "An unusual combination of findings may warrant review for a rare condition. An outlier score cannot establish a diagnosis. For a named disease with verified labels, consider outcome prediction.",
@@ -1037,7 +1044,7 @@ const tips = {
   protocol:
     "Example — among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
   estimand:
-    "ATE covers everyone eligible. ATT covers recipients. CATE compares average effects at particular baseline characteristics.",
+    "Decide whether the contrast concerns everyone eligible, those treated or subgroups defined before treatment.",
   endpoint:
     "Examples include 30-day readmission, a measured change in blood pressure or time to readmission with loss to follow-up.",
   overlap:
@@ -1059,7 +1066,9 @@ function illustrative(s, p) {
     s.labels !== "none" &&
     s.quality === "yes"
   )
-    return "Death before transplantation precludes a subsequent transplant. Define whether the target is transplant incidence or a composite endpoint.";
+    return "Death before infection relapse precludes a later relapse. Decide whether death is a competing event or part of a composite endpoint.";
+  if (p.hold && s.goal === "predict" && s.target !== "binary" && s.labels === "none")
+    return "Identify a reliable reference outcome before assessing predictive accuracy.";
   if (p.hold)
     return tips[
       s.goal === "effect"
@@ -1101,37 +1110,45 @@ function illustrative(s, p) {
       shift:
         "A rise in weekly infection reports could reflect an outbreak, increased testing or a change in reporting. Compare counts with a seasonal baseline and check test volume before interpreting the alert.",
     }[s.unit];
+  if (s.goal === "predict" && s.target === "binary" && s.trace === "ecg")
+    return "Using a recording from each patient, predict whether atrial fibrillation is present. Verify labels against independent rhythm review.";
   if (s.goal === "predict" && s.target === "binary" && s.inputs.includes("text"))
     return "Use notes available when a blood culture is drawn to predict whether it will grow a pathogen. Exclude later addenda and culture results.";
   if (s.inputs?.includes("micro"))
     return "Compare gut community profiles across independent cohorts. Check whether a model distinguishes the study site instead of the phenotype.";
   if (s.inputs?.includes("dna"))
     return "Compare sequence representations for a prespecified research label. Hold out related sequences together and group by donor when applicable.";
-  if (s.inputs?.includes("cells"))
+  if (s.goal === "patterns" && s.inputs?.includes("cells"))
     return "Explore cell groups across donors and check whether the structure replicates in a separate donor cohort.";
   if (s.goal === "predict" && s.trace === "ecg" && s.target === "class")
-    return "Compare sinus rhythm, atrial fibrillation and other rhythms using ECG-derived features. Explain the atrial fibrillation output for both patients on the same scale.";
+    return "Compare sinus rhythm, atrial fibrillation and other rhythms using electrocardiogram features. Explain the atrial fibrillation output for both patients on the same scale.";
   if (s.goal === "predict")
     return {
       binary:
         "At the time of blood collection, estimate the probability that the culture will grow a pathogen. Define how contaminants are classified and use only information available at collection.",
       class:
-        "For a classifier with three rhythm classes, select the same class for both patients before comparing explanations.",
+        "Predict the organism group from information available at blood collection. Prespecify how to handle mixed cultures.",
       ordinal:
-        "Predict a severity grade. Specify whether a two-grade error is more consequential than a one-grade error.",
-      continuous: "Predict systolic blood pressure in mmHg. Compare errors on that scale.",
-      count: "Predict hospital admissions per year, accounting for differing observation time.",
+        "Predict infection severity at 48 hours. Define mild, moderate and severe disease before training.",
+      continuous:
+        "Predict the highest temperature over the next 24 hours of infection. Report errors in degrees Celsius.",
+      count: "Predict infection-related admissions per year, accounting for differences in observation time.",
       survival:
         s.compete === "no"
           ? "Estimate all-cause mortality by one year. Check when follow-up ends for each person."
-          : "Estimate two-year relapse risk. Distinguish loss to follow-up from a competing event such as death.",
+          : "Estimate the risk of infection relapse within one year. Distinguish loss to follow-up from a competing event such as death.",
     }[s.target];
+  if (s.goal === "vision")
+    return {
+      mask: "Outline lung lesions on chest scans and compare the predicted boundaries with expert contours.",
+      box: "Locate lung nodules on chest scans using expert bounding boxes.",
+      point: "Compare predicted lung nodule centres with expert point annotations.",
+    }[s.annotations];
   return {
     forecast:
       s.series === "irregular"
         ? "Forecast the next creatinine value at a specified elapsed time after the last sample."
         : "Forecast the number of hospital admissions for influenza at a prespecified horizon using data available at the forecast date.",
-    vision: tips.annotations,
     patterns: tips.explore,
   }[s.goal];
 }
@@ -1333,7 +1350,7 @@ const examples = {
     { ...baseCase, inputs: ["text"], rare: "yes", priority: "transparent", support: "reviewed" },
   ],
   rhythm: [
-    "ECG classes",
+    "Electrocardiogram classes",
     {
       goal: "predict",
       target: "class",
@@ -1389,10 +1406,13 @@ const examples = {
       state: "start",
     },
   ],
-  genetics: ["DNA sequences", { ...baseCase, inputs: ["dna"], unitSplit: "site", support: "reviewed" }],
+  genetics: [
+    "Deoxyribonucleic acid (DNA) sequences",
+    { ...baseCase, inputs: ["dna"], unitSplit: "site", support: "reviewed" },
+  ],
   gut: ["Gut microbiome", { ...baseCase, inputs: ["micro"], unitSplit: "site", support: "reviewed" }],
   cells: [
-    "Single-cell RNA",
+    "Single-cell ribonucleic acid (RNA)",
     { goal: "patterns", explore: "groups", inputs: ["cells"], unitSplit: "repeat", state: "start" },
   ],
   effects: [
@@ -1499,7 +1519,7 @@ function plan(s) {
               : s.target === "count"
                 ? "Compare rates at the same exposure. "
                 : "") +
-        "Compare local contributions feature by feature. With SHAP, verify that the reference plus all contributions reconstructs the model output. Correlated variables may share attribution. Check stability across folds and plausible reference groups.",
+        "Compare local contributions feature by feature. With Shapley additive explanations (SHAP), verify that the reference plus all contributions reconstructs the model output. Correlated variables may share attribution. Check stability across folds and plausible reference groups.",
     );
     if (s.target === "binary" || s.target === "class")
       add(
@@ -1548,7 +1568,7 @@ function plan(s) {
       add(
         "Compare parsimonious alternatives",
         s.kind === "real"
-          ? "Compare exponential smoothing and ARIMA. Inspect residual autocorrelation. Add seasonal terms only if repeated cycles are available."
+          ? "Compare exponential smoothing and autoregressive integrated moving average models. Inspect residual autocorrelation. Add seasonal terms only if repeated cycles are available."
           : s.kind === "counts"
             ? "Compare a lagged Poisson model with negative binomial regression for overdispersion. Preserve non-negative expected counts."
             : "Compare a zero forecast, a Croston-type method for intermittent demand and a two-part model for occurrence and positive magnitude. Check performance on non-zero periods.",
@@ -1591,7 +1611,7 @@ function plan(s) {
     );
     add(
       "Quantify error",
-      "Report MAE and bias by horizon plus prediction interval coverage and width. Use scaled errors only with a non-zero training denominator. Avoid percentage errors around zero.",
+      "Report mean absolute error and bias by horizon plus prediction interval coverage and width. Use scaled errors only with a non-zero training denominator. Avoid percentage errors around zero.",
     );
   }
   if (g === "detect") {
@@ -1642,7 +1662,7 @@ function plan(s) {
         {
           both: "Compare a threshold rule with a penalised classifier using independently confirmed labels. Separate tuning and evaluation by unit or episode.",
           normal:
-            "Fit a one-class SVM or novelty-mode Local Outlier Factor on verified normal examples only. Score unseen examples. Use a held-out normal set to estimate false alarms.",
+            "Fit a one-class support vector machine or novelty-mode Local Outlier Factor on verified normal examples only. Score unseen examples. Use a held-out normal set to estimate false alarms.",
           mixed:
             "Compare robust screening with Isolation Forest. Investigate contamination and masking. Treat the score as review priority, never a diagnosis.",
         }[s.truth],
@@ -1684,9 +1704,9 @@ function plan(s) {
       {
         groups:
           "For scaled numeric variables compare k-means with hierarchical clustering. Vary cluster count and initialisation. Investigate whether site or missingness drives membership.",
-        map: "Start with PCA for scaled numeric features. Check variance explained and loadings. Compare a nonlinear embedding across seeds and neighbourhood sizes. Visual separation alone cannot establish subgroups.",
+        map: "Start with principal component analysis for scaled numeric features. Check variance explained and loadings. Compare a nonlinear embedding across seeds and neighbourhood sizes. Visual separation alone cannot establish subgroups.",
         density:
-          "Compare DBSCAN across neighbourhood radii and minimum group sizes. Inspect the proportion labelled noise and sensitivity to feature scaling. Noise points are not necessarily errors.",
+          "Compare density-based spatial clustering of applications with noise (DBSCAN) across neighbourhood radii and minimum group sizes. Inspect the proportion labelled noise and sensitivity to feature scaling. Noise points are not necessarily errors.",
       }[s.explore],
     );
     add(
@@ -1713,7 +1733,7 @@ function plan(s) {
       ],
       box: [
         "Object detection",
-        "Compare a simple candidate generator with a detector such as Faster R-CNN. Define overlap and one-to-one matching rules.",
+        "Compare a simple candidate generator with a detector such as a faster region-based convolutional neural network (Faster R-CNN). Define overlap and one-to-one matching rules.",
         "Report average precision at stated overlap thresholds and lesion sensitivity at fixed false positives per scan.",
       ],
       point: [
@@ -1739,7 +1759,7 @@ function plan(s) {
         "Prepare the time series",
         s.sampling === "regular"
           ? {
-              ecg: "Verify lead placement, sample rate and artefacts. Review detected R peaks before deriving RR intervals and heart rate variability. Keep all recordings from one patient together for new-patient evaluation.",
+              ecg: "Verify lead placement, sample rate and artefacts. Review detected R peaks before measuring intervals between successive R peaks and heart rate variability. Keep all recordings from one patient together for new-patient evaluation.",
               eeg: "Verify electrode labels, referencing, sample rate and artefacts. Define epochs around the event of interest and compare spectral band power with learned features. Avoid leakage between adjacent epochs.",
               vitals:
                 "For hourly vital signs, compare past-only lags, trends, minima and variability. Distinguish a carried-forward value from a new measurement.",
@@ -1754,7 +1774,7 @@ function plan(s) {
           "Check units and predictor availability. Fit imputation, category encoding and scaling on training data. Exclude patient IDs from predictors.",
         image:
           "Group scans by patient. Check acquisition protocol. Compare prespecified image measurements with embeddings from a pretrained ResNet or DenseNet. Apply plausible augmentation only during training.",
-        text: "Remove identifiers and text added after the analysis cutoff. Compare word or character TF–IDF with contextual embeddings from a language-matched clinical transformer. Check for copied notes across splits.",
+        text: "Remove identifiers and text added after the analysis cutoff. Compare word or character term frequency–inverse document frequency with contextual embeddings from a language-matched clinical transformer. Check for copied notes across splits.",
         signal:
           (s.sampling === "regular"
             ? "Define windows and sampling frequency. Compare amplitude, variability and frequency-band features with a temporal convolutional or recurrent encoder."
@@ -1877,7 +1897,7 @@ const checks = [
   ],
   [
     "Patient identifiers",
-    "Check whether identifiers are absent, missing or repeated. For genuine repeat visits, group by patient when testing on new patients. A visit ID alone may not identify repeat patients.",
+    "Check for missing or repeated identifiers. For genuine repeat visits, group by patient when testing on new patients. A visit identifier alone may not identify repeat patients.",
   ],
   [
     "Character encoding",
@@ -1887,10 +1907,7 @@ const checks = [
     "Duplicates",
     "Resolve duplicate rows or columns and keep copies out of separate training and test partitions.",
   ],
-  [
-    "Identifier layout",
-    "Verify the ID role. Moving a correctly identified ID column is a formatting change only.",
-  ],
+  ["Identifier layout", "Verify the identifier role. Moving the identifier column changes only the layout."],
   [
     "Outcome layout",
     "Confirm the outcome role and exclude outcomes from predictors. Column order alone does not affect algorithm choice.",
@@ -2039,7 +2056,7 @@ function extend(s, p) {
   if (s.inputs?.includes("dna")) {
     p.sources.push("ntpaper");
     offer(
-      "DNA language model comparison",
+      "Language models for deoxyribonucleic acid sequences",
       assist.dna[2] +
         " Confirm the biological unit, label provenance and overlap with pretraining. Compare performance across independent cohorts.",
       "nt",
@@ -2065,7 +2082,7 @@ function extend(s, p) {
   if (s.inputs?.includes("text") && s.goal === "predict") {
     offer(
       "Optional language model comparison",
-      "For example, extract a smoking history documented before the cutoff. Compare rules or TF–IDF with a domain-matched encoder. If testing an LLM, require a structured output, an evidence span and an unknown option. Check negation, dates and hallucinations against independent annotations. Keep identifiable notes in an approved environment.",
+      "For example, extract a smoking history documented before the cutoff. Compare rules or term frequency–inverse document frequency with a domain-matched encoder. If testing a large language model, require a structured output, an evidence span and an unknown option. Check negation, dates and hallucinations against independent annotations. Keep identifiable notes in an approved environment.",
       "bert",
       "medgemma",
     );
@@ -2166,13 +2183,13 @@ function observations(z) {
   if ("uniqueIDs" in z)
     lines.push(
       z.uniqueIDs +
-        " distinct IDs · " +
+        " distinct identifiers · " +
         z.repeatedIDs +
-        " repeated IDs · " +
+        " repeated identifiers · " +
         z.missingIDs +
-        " rows without ID" +
+        " rows without an identifier" +
         (z.uniqueIDs
-          ? " · rows per ID " + z.minRows + "–" + z.maxRows + " (median " + z.medianRows + ")"
+          ? " · rows per identifier " + z.minRows + "–" + z.maxRows + " (median " + z.medianRows + ")"
           : ""),
     );
   const pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + "%" : "not estimable");
@@ -2199,12 +2216,12 @@ function observations(z) {
       ("spanDays" in z ? z.spanDays + " days covered · " : "") +
         z.unusableDates +
         " unusable timestamps" +
-        ("timeTies" in z ? " · " + z.timeTies + " within-ID ties" : ""),
+        ("timeTies" in z ? " · " + z.timeTies + " tied times for the same identifier" : ""),
     );
   if (z.gaps)
     lines.push(
       z.gaps +
-        " positive intervals within IDs · " +
+        " positive intervals within identifiers · " +
         z.minHours +
         "–" +
         z.maxHours +
@@ -2239,7 +2256,7 @@ function implications(s, z, c) {
       reason,
       (s.unitSplit === "new" ? "Reconsider the one-row-per-case assumption. " : "") +
         (failed(4) ? "Inspect duplicate rows or columns before splitting. " : "") +
-        "Confirm what an ID represents. " +
+        "Confirm what an identifier represents. " +
         (s.unitSplit === "later"
           ? "For future visits, split by time and use only earlier history."
           : "For new patients, keep all visits from each patient together."),
@@ -2361,7 +2378,7 @@ function report(s, code = "", profile = null) {
   const final = {
     ...p,
     answers,
-    version,
+
     decisions: v,
     tools: toolList(v, p),
     illustration: example || illustrative(v, p),

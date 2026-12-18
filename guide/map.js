@@ -48,6 +48,13 @@ function mapView(open) {
     $("mapHeading").focus();
   } else $("openMap").focus();
 }
+function destination(k, v) {
+  const candidate = visible({ ...draft, [k]: v });
+  const next = questions(candidate).find((q) => !candidate[q.k]);
+  if (next) return next.label;
+  const plan = report(candidate, imported?.code || "", imported?.profile || null);
+  return (plan.hold ? "Review · " : "Method · ") + plan.title;
+}
 function mapDraw() {
   const active = draft.goal;
   $("branches").innerHTML = Object.entries(goals)
@@ -102,35 +109,60 @@ function mapDraw() {
   const html = [];
   if (!active) {
     html.push(
-      '<h3>Explore a study design</h3><p>Select an aim or a branch. Answers determine the next question. Some paths pause for clarification.</p><div class="examplebox">For example, choose <b>Outcome prediction → Time to event</b> to see why competing events matter.</div>',
+      '<div class="eyebrow">Worked example</div><h3>Will a blood culture grow a pathogen?</h3><p>Choose outcome prediction and a binary outcome. The first decision concerns follow-up.</p><button class="primary" data-branch="predict" data-leaf="binary">Explore this path →</button>',
     );
   } else {
-    html.push(
-      '<div class="eyebrow">' + mapNames[active] + '</div><p class="mapExample">' + hints[active] + "</p>",
-    );
-    if (route.length > 1) html.push('<p class="crumbs">' + route.slice(1).join(" → ") + "</p>");
+    html.push('<div class="eyebrow">' + mapNames[active] + "</div>");
+    if (route.length === 1) html.push('<p class="mapExample">' + hints[active] + "</p>");
+    const answered = questions(draft).filter((q) => draft[q.k]);
+    if (route.length > 1)
+      html.push(
+        '<div class="crumbs">' +
+          route
+            .slice(1)
+            .map(
+              (text, i) =>
+                '<button data-revise="' +
+                answered[i + 1].k +
+                '" title="Change this answer">' +
+                text +
+                "</button>",
+            )
+            .join(" → ") +
+          "</div>",
+      );
     if (pending) {
       html.push(
         "<h3>" +
           pending.label +
-          '</h3><div class="fork">' +
+          '</h3><div class="' +
+          (pending.k === "inputs" ? "fork" : "treeChoices") +
+          '">' +
           Object.entries(pending.choices)
-            .map(
-              ([v, t]) =>
-                '<button data-answer="' +
-                v +
-                '" aria-pressed="' +
-                (pending.k === "inputs" && !!draft.inputs?.includes(v)) +
-                '">' +
-                t +
-                "</button>",
+            .map(([v, t]) =>
+              pending.k === "inputs"
+                ? '<button data-answer="' +
+                  v +
+                  '" aria-pressed="' +
+                  !!draft.inputs?.includes(v) +
+                  '">' +
+                  t +
+                  "</button>"
+                : '<button data-answer="' +
+                  v +
+                  '"><strong>' +
+                  t +
+                  '</strong><span aria-hidden="true">→</span><span>' +
+                  destination(pending.k, v) +
+                  "</span></button>",
             )
             .join("") +
           "</div>",
       );
       if (pending.k === "inputs" && draft.inputs?.length)
         html.push('<button data-map="next" class="primary">Continue with selected inputs</button>');
-      if (tips[pending.k]) html.push('<p class="guidehelp">' + tips[pending.k] + "</p>");
+      const tip = questionTip(draft, pending.k);
+      if (tip) html.push('<p class="guidehelp">' + tip + "</p>");
     } else {
       const preview = report(draft, imported?.code || "", imported?.profile || null);
       html.push(
@@ -180,7 +212,15 @@ function mapClick(d) {
     ({ draft, choosingModes } = mapHistory.pop());
   } else {
     mapHistory.push({ draft: { ...draft }, choosingModes });
-    if (d.branch) {
+    if (d.revise) {
+      const previous = {};
+      for (const q of questions(draft)) {
+        if (q.k === d.revise) break;
+        previous[q.k] = draft[q.k];
+      }
+      draft = previous;
+      choosingModes = false;
+    } else if (d.branch) {
       draft = { goal: d.branch };
       choosingModes = false;
       if (d.leaf) draft[questions(draft)[1].k] = d.leaf;

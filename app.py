@@ -32,7 +32,7 @@ with col1:
 with col2:
     st.title("DAIMS - Datasheets for AI and Medical Datasets")
 
-checklist_tab, guide_tab = st.tabs(["Dataset checklist", "ML study design support"])
+checklist_tab, guide_tab = st.tabs(["Dataset checklist", "Clinical machine learning guide"])
 summary = None
 sheet_out = None
 
@@ -171,11 +171,11 @@ with checklist_tab:
         st.subheader("Upload data and data dictionary to begin.")
 
     if sheet_out is not None:
-        st.info("Open ML study design support above to use these results directly. The guide receives checklist decisions and aggregate counts. No Excel upload is needed.")
+        st.info("Open Clinical machine learning guide above to use these results directly. The guide receives checklist decisions and aggregate counts. No Excel upload is needed.")
 
 with guide_tab:
-    st.caption("Research planning prototype. Confirm the study context and review the suggestions with your team. Save your plan before changing the checklist, as changes can reset the guide.")
-    st.iframe(render_guide(sheet_out, summary), height=960, alt="ML study design support")
+    st.caption("Save your plan before changing the checklist, as changes can reset the guide.")
+    st.iframe(render_guide(sheet_out, summary), height=960, alt="Clinical machine learning guide")
 
 citation = "@article{marandi2025daims,\n" \
 + "\t title={Datasheets for AI and medical datasets (DAIMS): a data validation and documentation framework before machine learning analysis in medical research}, \n" \

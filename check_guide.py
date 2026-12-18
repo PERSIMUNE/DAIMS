@@ -19,7 +19,7 @@ def check(folder):
     assert not app.exception
     assert [t.label for t in app.tabs] == [
         "Dataset checklist",
-        "ML study design support",
+        "Clinical machine learning guide",
     ]
     assert app.get("iframe")[0].proto.srcdoc == render_guide()
     (folder / "DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
