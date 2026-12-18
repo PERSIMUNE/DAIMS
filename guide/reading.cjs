@@ -1,5 +1,5 @@
 // Run node guide/reading.cjs > DAIMS-evidence-map.html to build a standalone index.
-const { catalog, refs, literature } = require("./rules");
+const { catalog, refs, literature, questions, goals } = require("./rules");
 const { papers, tools, rules } = literature;
 const all = { ...refs, ...papers };
 const escape = (s) =>
@@ -31,8 +31,70 @@ function row(group, topic, why, keys, note, scope = "") {
     "</td></tr>"
   );
 }
-const groups = ["Study questions", "Specific decisions", "Checklist", "Software and models"];
+const groups = [
+  "Study questions",
+  "Additional reading",
+  "Checklist",
+  "Software and models",
+  "Answer comparisons",
+];
+// Use real option labels, including conditional answers that share a rule.
+const labels = new Map(),
+  questionsByAnswer = new Map();
+for (const goal of Object.keys(goals)) {
+  for (const design of ["trial", "observed", "long", "did", "rd", "iv"]) {
+    for (const target of ["binary", "survival"]) {
+      for (const series of ["one", "panel"]) {
+        for (const inputs of [["table"], ["variants", "image", "signal"]]) {
+          const state = {
+            goal,
+            design,
+            protocol: "yes",
+            series,
+            target,
+            inputs,
+            unit: "row",
+            sampling: "regular",
+          };
+          for (const q of questions(state))
+            for (const [v, label] of Object.entries(q.choices)) {
+              const id = q.k + "." + v;
+              if (!literature.contrasts[id]) throw Error("Missing rationale " + id);
+              if (!labels.has(id)) labels.set(id, new Set());
+              labels.get(id).add(label);
+              questionsByAnswer.set(id, q.label);
+            }
+        }
+      }
+    }
+  }
+}
+const topics = Object.keys(rules).filter((k) => !k.includes("."));
 const data = [];
+for (const [id, entry] of Object.entries(literature.contrasts)) {
+  const key = id.split(".")[0];
+  const title = questionsByAnswer.get(id);
+  const label = Array.from(labels.get(id) || []).join(" / ");
+  if (!label) throw Error("No option for " + id);
+  const links = entry.papers.map(citation).join("");
+  data.push(
+    '<tr data-group="4" data-key="' +
+      key +
+      '"><th scope="row"><small>' +
+      escape(title) +
+      "</small>" +
+      escape(label) +
+      "</th><td><small>" +
+      escape(entry.scope) +
+      "</small><strong>" +
+      escape(entry.action) +
+      "</strong><br>" +
+      escape(entry.why) +
+      "</td><td><ul>" +
+      links +
+      "</ul></td></tr>",
+  );
+}
 for (const [id, [topic, why, keys]] of Object.entries(rules)) {
   const [name, value] = id.split(".");
   const n = name === "check" ? 2 : value ? 1 : 0;
@@ -56,7 +118,7 @@ header{background:#103450;color:white;border-bottom:5px solid #26988e}
 main,header div{max-width:1210px;margin:auto;padding:26px 4%}header p{max-width:850px;margin:6px 0}
 h1{font-size:clamp(28px,4vw,40px);margin:7px 0;letter-spacing:-.03em}
 header b,small{display:block;color:#a6e6db;letter-spacing:.09em;font-size:12px;text-transform:uppercase}
-small{color:#326a68;margin-bottom:6px;font-size:11px}
+small{color:#326a68;margin-bottom:6px;font-size:11px}tr[data-key] th small{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;margin-bottom:8px}
 details{margin:0 0 18px;max-width:920px}summary{cursor:pointer;color:#16665c;font-weight:650}
 nav{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{flex:1;min-width:170px;font-size:14px;font-weight:600}label:first-child{flex:1.55}
 input,select,button{display:block;padding:10px;width:100%;margin-top:4px;border:1px solid #aebfc8;border-radius:6px;background:white;font:16px system-ui;color:#163047}button{width:auto;cursor:pointer;background:#155e58;color:white}
@@ -66,25 +128,25 @@ th{width:24%}thead th{background:#e2eeef;font-size:14px;position:sticky;top:0}th
 @media print{nav,details,#count{display:none}tr{break-inside:avoid}header,body{background:white;color:black}thead th{position:static}body{font-size:10pt}a{color:#14374e}}
 </style>
 <header><div><b>DAIMS · Clinical machine learning</b><h1>Evidence map</h1>
-<p>${used.size} distinct research links across ${data.length} entries. Select a study question, decision, checklist item or software tool to review the supporting literature.</p></div></header>
+<p>${used.size} distinct research links across ${data.length} entries. Choose a question to compare how each answer affects the analysis and which papers support the reasoning.</p></div></header>
 <main><details><summary>How to interpret the sources</summary>
 <p>This targeted literature search covers the DAIMS study guide as reviewed on 18 December 2026. Each link uses a short descriptive label. Open the paper for bibliographic details. The first column links to software resources where applicable.</p>
 <p>A software paper describes the tool. A model family paper may cover a different checkpoint. A method paper supports the underlying analysis. A parent software paper covers a broader project. Preprints and technical reports are labelled separately. The guide does not rank packages or claim that a paper validates a particular recommendation.</p>
-<p>Study questions give the rationale shared across answers. Specific decisions give additional sources for individual branches. Checklist entries explain what a finding can change. Column order, parsing conventions, the checklist score and the order of questions are DAIMS design choices. This is a targeted evidence map, not a systematic review or an independent validation of DAIMS.</p></details>
-<nav><label>Search<input type="search" id="search" placeholder="Try MAIT, censoring or a paper author"></label><label>Section<select id="section"><option value="">All sections</option>${opts(groups)}</select></label>
+<p>Answer comparisons explain each choice in isolation. They do not override a pause or the assumptions required by other answers. Where several answers apply, their implications can coexist. A pause is a DAIMS safeguard. Supporting research explains the concern, while DAIMS determines how to respond. Checklist entries explain what a finding can change. Column order, parsing conventions, the checklist score and the order of questions are DAIMS design choices. This is a targeted evidence map, not a systematic review or an independent validation of DAIMS.</p></details>
+<nav><label>Compare answers<select id="topic"><option value="">All questions</option>${topics.map((k) => '<option value="' + k + '">' + escape(rules[k][0]) + "</option>").join("")}</select></label><label>Search<input type="search" id="search" placeholder="Try MAIT, censoring or a paper author"></label><label>Section<select id="section"><option value="">All sections</option>${opts(groups)}</select></label>
 <label>Software evidence<select id="scope"><option value="">All evidence types</option>${opts(scopes)}</select></label><button id="clear" type="button">Reset</button></nav>
 <p id="count" aria-live="polite">${data.length} entries</p>
-<table><thead><tr><th>Topic or tool</th><th>What the evidence informs</th><th>Research papers</th></tr></thead><tbody>${data.join("\n")}</tbody></table>
+<table><thead><tr><th>Answer or topic</th><th>What changes and why</th><th>Research papers</th></tr></thead><tbody>${data.join("\n")}</tbody></table>
 <script>
-const scopes=${JSON.stringify(scopes)},q=document.querySelector("#search"),g=document.querySelector("#section"),s=document.querySelector("#scope");
+const topic=document.querySelector("#topic"),scopes=${JSON.stringify(scopes)},q=document.querySelector("#search"),g=document.querySelector("#section"),s=document.querySelector("#scope");
 function filter(){
  let n=0;const words=q.value.trim().toLowerCase().split(/\\s+/);
  for(const r of document.querySelectorAll("tbody tr")){
  const t=r.textContent.toLowerCase()+" "+Array.from(r.querySelectorAll("a"),a=>a.href.toLowerCase()).join(" ");
- r.hidden=!!((g.value&&r.dataset.group!==g.value)||(s.value&&r.dataset.scope!==scopes[s.value])||!words.every(w=>t.includes(w)));
+ r.hidden=!!((topic.value&&r.dataset.key!==topic.value)||(g.value&&r.dataset.group!==g.value)||(s.value&&r.dataset.scope!==scopes[s.value])||!words.every(w=>t.includes(w)));
  if(!r.hidden)n++;
  }
  document.querySelector("#count").textContent=n===0?"No matching entries. Try a shorter search or reset the filters.":n+(n===1?" entry":" entries");
 }
-q.oninput=filter;g.onchange=()=>{if(g.value!=="3")s.value="";filter()};s.onchange=()=>{if(s.value)g.value="3";filter()};document.querySelector("#clear").onclick=()=>{q.value=g.value=s.value="";filter();q.focus()};
+topic.onchange=()=>{g.value=topic.value?"4":"";s.value=q.value="";filter()};q.oninput=filter;g.onchange=()=>{topic.value="";if(g.value!=="3")s.value="";filter()};s.onchange=()=>{topic.value="";if(s.value)g.value="3";filter()};document.querySelector("#clear").onclick=()=>{topic.value=q.value=g.value=s.value="";filter();q.focus()};
 </script></main></html>`);

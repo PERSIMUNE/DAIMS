@@ -1217,6 +1217,28 @@ function softwareOption(id) {
   const [scope, key] = literature.tools[id];
   return { name, language, url: "https://" + path, why, reading: { scope, ...paper(key) } };
 }
+// Compare branches in isolation. Other answers or a profile conflict can block a plan.
+function contrast(q, value) {
+  const id = q.k + "." + value;
+  const entry = literature.contrasts[id];
+  if (!entry || !Object.hasOwn(q.choices, value)) return null;
+  return {
+    id,
+    question: q.label,
+    answer: q.choices[value],
+    scope: entry.scope,
+    action: entry.action,
+    why: entry.why,
+    papers: entry.papers.map(paper),
+  };
+}
+function selectedReasons(v) {
+  return questions(v).flatMap((q) =>
+    (q.k === "inputs" ? v.inputs || [] : selections(v, q.k))
+      .map((value) => contrast(q, value))
+      .filter(Boolean),
+  );
+}
 function decisionReading(v, checklist) {
   const ids = new Set();
   for (const { k } of questions(v)) {
@@ -3047,6 +3069,7 @@ function report(s, code = "", profile = null) {
     final.warnings.unshift(
       "Confirm that identifiers refer to people rather than records. Unique record identifiers cannot rule out patient overlap.",
     );
+  final.answerReasons = selectedReasons(v);
   final.decisionReading = decisionReading(v, final.checklist);
   final.evidence = evidenceFor(v, final);
   final.sources = [...new Set(final.evidence.flatMap((item) => item.keys))];
@@ -3066,6 +3089,7 @@ if (typeof module !== "undefined")
     catalog,
     literature,
     softwareOption,
+    contrast,
     tips,
     checks,
     presets,

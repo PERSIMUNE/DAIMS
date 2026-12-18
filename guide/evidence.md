@@ -2,6 +2,14 @@
 
 The expanded guide collection contains a targeted set of articles, software documentation and educational resources. This was a targeted search, not a systematic review. Coverage of a topic does not establish that the exact implementation is optimal. The interface, branch order, software shortlist and decision to pause are DAIMS design choices.
 
+## How to defend a branch
+
+Select **Compare branches and see the evidence** above the flowchart or **Why does this matter?** under a question. The comparison controls leave the saved answers unchanged. Each answer has an expected consequence, the reasoning behind it and the papers supporting that reasoning. **References** in a completed plan includes the selected answers. For a question that allows multiple selections, the choices can apply together.
+
+For example, consider readmission within 30 days. An event-free patient followed for all 30 days has a known negative outcome. A patient last observed without readmission on day 10 has unknown status at day 30 unless another source establishes it. [Vock et al. (2016)](https://pubmed.ncbi.nlm.nih.gov/26992568/) describe how censoring affects fixed-time prediction and an approach using inverse probability of censoring weights. DAIMS pauses ordinary binary prediction to prompt review. The paper does not require that software behaviour, and a censoring-aware analysis may still estimate 30-day risk.
+
+A second example is the distinction between new patients and later visits. For new patients, keep all observations from a person together to address [identity confounding](https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/). For later visits, [respect time order](https://doi.org/10.1111/ecog.02881) and assess only history available at the cutoff. These decisions affect evaluation even if the fitted model family is unchanged.
+
 ## Decision and software citations
 
 The [literature registry](literature.json) maps each question, additional answer-specific decisions, the 24 checklist findings and all software entries to research papers. Run `node guide/reading.cjs > DAIMS-evidence-map.html` from the repository root for the searchable index. The guide embeds the same registry in the standalone file and in Streamlit. Open **References** and then **Evidence for these decisions** to review the selected path. Expand **Models and software** for the source attached to each suggestion.

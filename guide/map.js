@@ -113,6 +113,9 @@ function diagram() {
         (key ? ' data-leaf="' + key + '"' : "") +
         ">",
     );
+    const field = key ? questions({ goal })[1].k + "." + key : "goal." + goal;
+    const evidence = literature.contrasts[field];
+    a.push("<title>" + evidence.action + " " + evidence.why + "</title>");
     box(x, y, w, h, style);
     textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
     a.push("</g>");
@@ -186,6 +189,7 @@ function diagram() {
 }
 function drawDiagram() {
   $("diagram").innerHTML = diagram();
+  chartComparison();
   $("mapHint").textContent = state.goal
     ? "Select a task to start a new plan, or open the guide to keep your answers."
     : "Select an objective or task to start the guide.";

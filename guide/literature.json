@@ -427,6 +427,10 @@
     "medgemma": [
       "Sellergren et al. · MedGemma 1.5 technical report",
       "https://arxiv.org/abs/2604.05081"
+    ],
+    "censor": [
+      "Vock et al. (2016) · Prediction with incomplete follow-up",
+      "https://pubmed.ncbi.nlm.nih.gov/26992568/"
     ]
   },
   "tools": {
@@ -788,8 +792,8 @@
       "Binary outcome at a fixed time",
       "An event-free record censored before the horizon does not establish a negative outcome. Review censoring and event times before using a binary model.",
       [
-        "survivalReading",
-        "calSurv"
+        "censor",
+        "survivalReading"
       ]
     ],
     "compete": [
@@ -1714,5 +1718,1168 @@
         "privacy"
       ]
     ]
+  },
+  "contrasts": {
+    "goal.predict": {
+      "scope": "Method",
+      "action": "Choose a model by outcome type.",
+      "why": "The aim is to predict an observed outcome for a case. Accuracy alone cannot establish what would happen under a different intervention.",
+      "papers": [
+        "aim",
+        "development"
+      ]
+    },
+    "goal.forecast": {
+      "scope": "Method",
+      "action": "Define a forecast origin and horizon.",
+      "why": "The target occurs later in a series. Using future observations to predict the past would distort performance.",
+      "papers": [
+        "rolling"
+      ]
+    },
+    "goal.detect": {
+      "scope": "Method",
+      "action": "Define the anomaly and the available reference examples.",
+      "why": "An unusual observation can merit review even when no diagnostic label exists.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "goal.patterns": {
+      "scope": "Method",
+      "action": "Choose a summary, projection or clustering method.",
+      "why": "The aim is to describe variation or relationships without a prespecified prediction target.",
+      "papers": [
+        "exploration",
+        "clusters"
+      ]
+    },
+    "goal.vision": {
+      "scope": "Method",
+      "action": "Match a spatial method to masks, boxes or points.",
+      "why": "A whole-image prediction can be correct even when the predicted location is wrong.",
+      "papers": [
+        "image"
+      ]
+    },
+    "goal.effect": {
+      "scope": "Method",
+      "action": "Define the intervention, comparator and causal contrast.",
+      "why": "Outcomes observed under one treatment do not reveal what would have happened under another. Identification requires assumptions about assignment.",
+      "papers": [
+        "aim",
+        "targetPaper"
+      ]
+    },
+    "target.binary": {
+      "scope": "Method",
+      "action": "Start with logistic regression for a two-category outcome.",
+      "why": "One probability determines the other. If outcome status is unknown at the chosen time, first address censoring.",
+      "papers": [
+        "development",
+        "censor"
+      ]
+    },
+    "target.class": {
+      "scope": "Method",
+      "action": "Start with multinomial logistic regression.",
+      "why": "Three or more unordered categories require class probabilities without an assumed ranking.",
+      "papers": [
+        "multiclassReading"
+      ]
+    },
+    "target.ordinal": {
+      "scope": "Method",
+      "action": "Consider ordinal logistic regression and check proportional odds.",
+      "why": "An ordered scale supports cumulative probabilities. The spacing between adjacent grades need not be equal.",
+      "papers": [
+        "ord",
+        "ordinalReading"
+      ]
+    },
+    "target.continuous": {
+      "scope": "Method",
+      "action": "Start with linear regression and check the shape of the relationship.",
+      "why": "The target is a measurement on a numerical scale. A flexible mean function can capture a curved relationship.",
+      "papers": [
+        "development",
+        "gam"
+      ]
+    },
+    "target.count": {
+      "scope": "Method",
+      "action": "Start with Poisson regression and check dispersion and exposure.",
+      "why": "Counts are nonnegative integers. More observation time can create more events even at the same rate.",
+      "papers": [
+        "count"
+      ]
+    },
+    "target.survival": {
+      "scope": "Method",
+      "action": "Use time-to-event methods and check for competing events.",
+      "why": "The time of the event matters. A patient observed without an event contributes information until censoring.",
+      "papers": [
+        "rs",
+        "survivalReading"
+      ]
+    },
+    "follow.yes": {
+      "scope": "Eligibility",
+      "action": "Continue to outcome verification.",
+      "why": "For a single assessment or complete follow-up, event status can be defined without correcting for early loss to follow-up. Labels still need verification.",
+      "papers": [
+        "censor"
+      ]
+    },
+    "follow.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Pause ordinary binary prediction and review censoring.",
+      "why": "Someone last seen event-free on day 10 could be readmitted by day 30. Coding that person as negative can bias risk estimates. A censoring-aware fixed-time analysis may still be possible.",
+      "papers": [
+        "censor"
+      ]
+    },
+    "compete.yes": {
+      "scope": "Method",
+      "action": "For absolute risk, estimate cumulative incidence with competing events.",
+      "why": "Death before relapse rules out subsequent relapse. Treating death as ordinary censoring in a Kaplan–Meier risk estimate can overstate relapse risk.",
+      "papers": [
+        "competingValidation"
+      ]
+    },
+    "compete.no": {
+      "scope": "Method",
+      "action": "Consider standard survival methods such as Cox regression.",
+      "why": "Without a precluding event, ordinary survival methods can estimate event risk under appropriate censoring and model assumptions.",
+      "papers": [
+        "rs",
+        "calSurv"
+      ]
+    },
+    "labels.all": {
+      "scope": "Evaluation",
+      "action": "Plan an independent assessment of performance.",
+      "why": "Reference outcomes are available across the sample. Evaluating a fitted model on its development cases can still overstate performance.",
+      "papers": [
+        "clinical"
+      ]
+    },
+    "labels.some": {
+      "scope": "Evaluation",
+      "action": "Check who received verification and why.",
+      "why": "If verification depends on symptoms or test results, accuracy among verified patients may differ from accuracy in the target population.",
+      "papers": [
+        "verification"
+      ]
+    },
+    "labels.none": {
+      "scope": "DAIMS safeguard",
+      "action": "Pause supervised prediction until reference outcomes are available.",
+      "why": "Without verified outcomes the guide cannot assess errors against a clinical reference. This restriction applies to its supervised workflow.",
+      "papers": [
+        "probast",
+        "clinical"
+      ]
+    },
+    "recruitment.consecutive": {
+      "scope": "Evaluation",
+      "action": "Check eligibility, testing and referral patterns.",
+      "why": "Even when sampling ignores the outcome, selected patients can differ from those who will receive predictions.",
+      "papers": [
+        "spectrum"
+      ]
+    },
+    "recruitment.caseControl": {
+      "scope": "Evaluation",
+      "action": "Account for outcome-based sampling before reporting absolute risks.",
+      "why": "The investigator can set the case fraction, so it need not estimate population prevalence.",
+      "papers": [
+        "sampleRisk",
+        "spectrum"
+      ]
+    },
+    "recruitment.other": {
+      "scope": "Evaluation",
+      "action": "Reconstruct each sampling scheme before pooling.",
+      "why": "Different inclusion probabilities can alter the mix of cases and controls. A single uncorrected risk estimate may be misleading.",
+      "papers": [
+        "sampleRisk"
+      ]
+    },
+    "rare.yes": {
+      "scope": "Evaluation",
+      "action": "Add class-specific checks and review any rebalancing.",
+      "why": "Precision depends on prevalence. Performance averaged across classes can conceal missed cases. The cited comparison concerns binary outcomes.",
+      "papers": [
+        "rarePR",
+        "imbalance"
+      ]
+    },
+    "rare.no": {
+      "scope": "Evaluation",
+      "action": "Keep the standard outcome-specific metrics.",
+      "why": "DAIMS omits an extra imbalance check. This choice provides no evidence that the classes are balanced.",
+      "papers": [
+        "rarePR"
+      ]
+    },
+    "inputs.table": {
+      "scope": "Data preparation",
+      "action": "Check units, encoding and availability before comparing tabular models.",
+      "why": "Numerical codes can represent categories. Learning preprocessing from evaluation data can leak information.",
+      "papers": [
+        "kahn",
+        "reproducibility"
+      ]
+    },
+    "inputs.signal": {
+      "scope": "Data preparation",
+      "action": "Specify the signal type and sampling schedule.",
+      "why": "Filters and time windows depend on how measurements are spaced. Repeated recordings from one patient can also leak across splits.",
+      "papers": [
+        "sig",
+        "eegPaper"
+      ]
+    },
+    "inputs.text": {
+      "scope": "Data preparation",
+      "action": "Check note dates and compare text representations.",
+      "why": "A later note can reveal the outcome. Word frequencies and contextual embeddings represent different aspects of the text.",
+      "papers": [
+        "leakage",
+        "tfidf",
+        "textPaper"
+      ]
+    },
+    "inputs.image": {
+      "scope": "Data preparation",
+      "action": "Identify acquisition method and group related images.",
+      "why": "Image features can reflect the hospital or scanner as well as disease. The prediction target determines the model task.",
+      "papers": [
+        "chestshift",
+        "image"
+      ]
+    },
+    "inputs.dna": {
+      "scope": "Data preparation",
+      "action": "Use sequence features only for nucleotide strings.",
+      "why": "A sequence encoder requires ordered bases. A list of called variants omits much of that sequence.",
+      "papers": [
+        "ntpaper",
+        "variantData"
+      ]
+    },
+    "inputs.variants": {
+      "scope": "Data preparation",
+      "action": "Check genotype quality and reference assembly.",
+      "why": "Variant identifiers and alleles must refer to comparable genomic positions across datasets.",
+      "papers": [
+        "genoqc",
+        "variantData"
+      ]
+    },
+    "inputs.micro": {
+      "scope": "Data preparation",
+      "action": "Examine composition and differences across cohorts.",
+      "why": "Relative abundances share a denominator. A change in one component can change the others without a corresponding biological increase.",
+      "papers": [
+        "composition",
+        "microbe"
+      ]
+    },
+    "inputs.cells": {
+      "scope": "Evaluation",
+      "action": "Separate donors when assessing transfer to new people.",
+      "why": "Cells from the same donor share variation. Treating them as independent people can exaggerate the effective sample size.",
+      "papers": [
+        "donor"
+      ]
+    },
+    "inputs.bulk": {
+      "scope": "Data preparation",
+      "action": "Check sample alignment, normalisation and batches.",
+      "why": "Bulk measurements aggregate cells within a sample. Technical batches may explain apparent differences.",
+      "papers": [
+        "batch",
+        "assayData"
+      ]
+    },
+    "inputs.methyl": {
+      "scope": "Data preparation",
+      "action": "Inspect assay and batch effects before pooling methylation data.",
+      "why": "Technical variation can track the clinical group. The evidence here covers high-throughput assays generally.",
+      "papers": [
+        "batch"
+      ]
+    },
+    "inputs.protein": {
+      "scope": "Data preparation",
+      "action": "Check assay scale, batch and sample alignment.",
+      "why": "Differences in processing can mimic differences in protein abundance. The paper covers general batch effects.",
+      "papers": [
+        "batch"
+      ]
+    },
+    "inputs.metabolite": {
+      "scope": "Data preparation",
+      "action": "Check measurement scale and analytical batches.",
+      "why": "Instrument and processing differences can produce apparent group differences. Normalisation depends on the platform.",
+      "papers": [
+        "batch"
+      ]
+    },
+    "inputs.spatial": {
+      "scope": "Data preparation",
+      "action": "Preserve tissue coordinates and specimen identity.",
+      "why": "Adjacent measurements share spatial context. Discarding coordinates removes that information.",
+      "papers": [
+        "spatialData",
+        "split"
+      ]
+    },
+    "imaging.chest": {
+      "scope": "Data preparation",
+      "action": "Check projection, devices and hospital differences.",
+      "why": "Hospital-specific image cues can influence pneumonia predictions. A chest-specific model requires compatible radiographs.",
+      "papers": [
+        "chestshift",
+        "chest"
+      ]
+    },
+    "imaging.radiograph": {
+      "scope": "Data preparation",
+      "action": "Document anatomy, projection and side.",
+      "why": "Projection changes the structures visible in the image. Reporting guidance supports documenting acquisition, without dictating a model.",
+      "papers": [
+        "claim"
+      ]
+    },
+    "imaging.ct": {
+      "scope": "Data preparation",
+      "action": "Check slice thickness, reconstruction and contrast phase.",
+      "why": "Acquisition and reconstruction can change measured texture and resolution. The radiomics paper concerns extracted features.",
+      "papers": [
+        "radiomics",
+        "claim"
+      ]
+    },
+    "imaging.mr": {
+      "scope": "Data preparation",
+      "action": "Record sequences and check missing sequences.",
+      "why": "Different sequences provide different contrasts. A method trained on all sequences may encounter incomplete inputs.",
+      "papers": [
+        "missingMod"
+      ]
+    },
+    "imaging.us": {
+      "scope": "Data preparation",
+      "action": "Record acquisition settings and group frames by examination.",
+      "why": "Frames from one examination are dependent. The papers support grouping and acquisition reporting generally.",
+      "papers": [
+        "split",
+        "claim"
+      ]
+    },
+    "imaging.pet": {
+      "scope": "Data preparation",
+      "action": "Document tracer, uptake interval and reconstruction.",
+      "why": "Protocol differences can alter measured uptake. This is a comparability check, not an algorithm selection rule.",
+      "papers": [
+        "claim",
+        "radiomics"
+      ]
+    },
+    "imaging.slide": {
+      "scope": "Data preparation",
+      "action": "Keep tiles together by patient and assess stain variation.",
+      "why": "Tiles from a slide share tissue and processing. Colour variation can affect model transfer.",
+      "papers": [
+        "stains",
+        "split"
+      ]
+    },
+    "imaging.microscope": {
+      "scope": "Data preparation",
+      "action": "Record magnification and group related fields.",
+      "why": "Fields from one specimen share biological material. Grouping follows the general principle for dependent observations.",
+      "papers": [
+        "split",
+        "claim"
+      ]
+    },
+    "imaging.retina": {
+      "scope": "Data preparation",
+      "action": "Keep both eyes together for evaluation on new patients.",
+      "why": "Two eyes from one patient are correlated. The reference supports grouping dependent samples generally.",
+      "papers": [
+        "split"
+      ]
+    },
+    "imaging.endoscopy": {
+      "scope": "Data preparation",
+      "action": "Keep frames from an examination together.",
+      "why": "Nearby frames can show nearly identical tissue. The grouping principle applies to related observations.",
+      "papers": [
+        "split"
+      ]
+    },
+    "imaging.other": {
+      "scope": "Data preparation",
+      "action": "Record settings, resolution and the analysis unit.",
+      "why": "These details determine whether acquisitions are comparable. No modality-specific method follows from this answer.",
+      "papers": [
+        "claim"
+      ]
+    },
+    "assay.genome": {
+      "scope": "Data preparation",
+      "action": "Record reference assembly and coverage across the genome.",
+      "why": "Variants can only be compared at compatible positions with adequate coverage.",
+      "papers": [
+        "variantqc"
+      ]
+    },
+    "assay.exome": {
+      "scope": "Data preparation",
+      "action": "Check capture regions and sequencing coverage.",
+      "why": "Exome capture restricts which regions can be assessed. Coverage outside captured regions cannot be assumed.",
+      "papers": [
+        "variantqc"
+      ]
+    },
+    "assay.panel": {
+      "scope": "Data preparation",
+      "action": "Compare panel versions and measured regions.",
+      "why": "An unmeasured locus cannot be interpreted as a reference genotype. The paper gives general variant-calling principles.",
+      "papers": [
+        "variantqc"
+      ]
+    },
+    "assay.array": {
+      "scope": "Data preparation",
+      "action": "Check platform compatibility and genotype quality.",
+      "why": "Array markers cover selected loci. Directly measured and imputed genotypes have different uncertainty.",
+      "papers": [
+        "genoqc"
+      ]
+    },
+    "assay.other": {
+      "scope": "Data preparation",
+      "action": "Document platform and cohort differences.",
+      "why": "Technical batches can coincide with clinical groups and confound comparisons.",
+      "papers": [
+        "batch"
+      ]
+    },
+    "trace.ecg": {
+      "scope": "Data preparation",
+      "action": "Check leads and cardiac signal processing.",
+      "why": "The choice of filter can change waveform features. A toolkit implements processing steps without validating their clinical use.",
+      "papers": [
+        "nk",
+        "sig"
+      ]
+    },
+    "trace.eeg": {
+      "scope": "Data preparation",
+      "action": "Inspect artefacts and separate epochs by patient.",
+      "why": "Splitting epochs at random can expose subject-specific patterns to the model during evaluation.",
+      "papers": [
+        "eegPaper",
+        "mne"
+      ]
+    },
+    "trace.vitals": {
+      "scope": "Data preparation",
+      "action": "Record gaps and when measurements were ordered.",
+      "why": "Measurement timing may depend on patient condition, so the observation pattern can itself carry information.",
+      "papers": [
+        "care",
+        "gaps"
+      ]
+    },
+    "trace.other": {
+      "scope": "Data preparation",
+      "action": "Verify sampling frequency and filter effects.",
+      "why": "Frequency-based features depend on the sampling scheme. The cited filtering paper concerns electrophysiology.",
+      "papers": [
+        "sig"
+      ]
+    },
+    "sampling.regular": {
+      "scope": "Data preparation",
+      "action": "Use fixed time steps and inspect gaps.",
+      "why": "On a regular schedule, a lag corresponds to a known duration. Missing scheduled values still need review.",
+      "papers": [
+        "rolling",
+        "gaps"
+      ]
+    },
+    "sampling.irregular": {
+      "scope": "Data preparation",
+      "action": "Use elapsed time and examine the observation process.",
+      "why": "The previous visit may be hours or months earlier. Visit frequency can depend on health status.",
+      "papers": [
+        "visits"
+      ]
+    },
+    "absent.yes": {
+      "scope": "Evaluation",
+      "action": "Test combinations of available inputs and plan a fallback.",
+      "why": "A model requiring all sources can fail when one is absent. The cited example concerns imaging.",
+      "papers": [
+        "missingMod"
+      ]
+    },
+    "absent.no": {
+      "scope": "Evaluation",
+      "action": "Verify that all sources will be available at use time.",
+      "why": "The proposed comparison assumes complete inputs. The guide asks for confirmation rather than prescribing a missing-modality method.",
+      "papers": [
+        "fusion"
+      ]
+    },
+    "priority.risk": {
+      "scope": "Evaluation",
+      "action": "Assess predicted values on their original scale.",
+      "why": "Correct ordering can coexist with systematically biased probabilities. For risk-based decisions, specify thresholds and assess net benefit.",
+      "papers": [
+        "calibration",
+        "curve"
+      ]
+    },
+    "priority.rank": {
+      "scope": "Evaluation",
+      "action": "Assess cases captured at a fixed review capacity.",
+      "why": "Only the highest-ranked cases may be reviewed. Capacity is a local choice and precision depends on prevalence.",
+      "papers": [
+        "rarePR"
+      ]
+    },
+    "priority.transparent": {
+      "scope": "Interpretation",
+      "action": "Compare feature contributions on a common scale and reference.",
+      "why": "Changing the reference changes the attribution. Explaining a fitted prediction does not identify a treatment effect.",
+      "papers": [
+        "shapley",
+        "interpret"
+      ]
+    },
+    "quality.yes": {
+      "scope": "Eligibility",
+      "action": "Continue to evaluation planning.",
+      "why": "Verifying availability addresses timing leakage. It does not by itself establish validity.",
+      "papers": [
+        "leakage"
+      ]
+    },
+    "quality.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Pause the recommendation and review definitions and timing.",
+      "why": "A recorded predictor could become available only after the outcome. Such a model cannot be used as planned.",
+      "papers": [
+        "leakage"
+      ]
+    },
+    "unitSplit.new": {
+      "scope": "Evaluation",
+      "action": "Resample independent patients or cases.",
+      "why": "When each person contributes once, separating cases separates people. Confirm that record identifiers actually identify people.",
+      "papers": [
+        "identity",
+        "split"
+      ]
+    },
+    "unitSplit.repeat": {
+      "scope": "Evaluation",
+      "action": "Keep each patient’s records in one partition for new-patient evaluation.",
+      "why": "Otherwise a model can recognise the same person in development and evaluation, inflating apparent performance.",
+      "papers": [
+        "identity"
+      ]
+    },
+    "unitSplit.later": {
+      "scope": "Evaluation",
+      "action": "Evaluate observations after a chronological cutoff.",
+      "why": "The question concerns future performance. Random splits can let later observations inform earlier predictions.",
+      "papers": [
+        "rolling",
+        "split"
+      ]
+    },
+    "unitSplit.site": {
+      "scope": "Evaluation",
+      "action": "Hold out entire sites.",
+      "why": "Splitting within each hospital cannot measure transfer to an unseen hospital.",
+      "papers": [
+        "external",
+        "split"
+      ]
+    },
+    "unitSplit.other": {
+      "scope": "DAIMS safeguard",
+      "action": "Obtain other independent series before testing transfer.",
+      "why": "A single series can test predictions at later times but contains no unseen series.",
+      "papers": [
+        "series",
+        "split"
+      ]
+    },
+    "support.reviewed": {
+      "scope": "DAIMS design choice",
+      "action": "Show additional model candidates for comparison.",
+      "why": "The shortlist is a DAIMS choice. A sample size assessment cannot establish that a specific algorithm is superior.",
+      "papers": [
+        "size",
+        "tidy"
+      ]
+    },
+    "support.limited": {
+      "scope": "DAIMS design choice",
+      "action": "Omit optional model comparisons.",
+      "why": "Tuning many candidates can increase selection bias. The guide sets no universal sample size threshold.",
+      "papers": [
+        "tidy"
+      ]
+    },
+    "state.start": {
+      "scope": "Evaluation",
+      "action": "Specify criteria before comparing models.",
+      "why": "Selecting criteria after seeing results can bias the performance assessment.",
+      "papers": [
+        "tidy",
+        "clinical"
+      ]
+    },
+    "state.pass": {
+      "scope": "Evaluation",
+      "action": "Plan independent evaluation.",
+      "why": "Meeting internal targets does not establish transfer to another population.",
+      "papers": [
+        "external"
+      ]
+    },
+    "state.fail": {
+      "scope": "Evaluation",
+      "action": "Review errors and reserve independent data for reassessment.",
+      "why": "Repeated tuning on the test data makes the final evaluation optimistic.",
+      "papers": [
+        "tidy"
+      ]
+    },
+    "series.one": {
+      "scope": "Method",
+      "action": "Backtest at successive times within the series.",
+      "why": "Only one history is available. Additional predictors do not create independent series.",
+      "papers": [
+        "rolling",
+        "series"
+      ]
+    },
+    "series.panel": {
+      "scope": "Method",
+      "action": "Compare separate forecasts with a shared model.",
+      "why": "Several related series allow parameters to be shared. Pooled error can conceal poor performance in an individual series.",
+      "papers": [
+        "series"
+      ]
+    },
+    "horizon.one": {
+      "scope": "Evaluation",
+      "action": "Score the same time ahead at each origin.",
+      "why": "This evaluates one specified lead time consistently.",
+      "papers": [
+        "rolling"
+      ]
+    },
+    "horizon.many": {
+      "scope": "Evaluation",
+      "action": "Report errors separately for each horizon.",
+      "why": "Error can accumulate as forecasts extend further ahead. One average can conceal this pattern.",
+      "papers": [
+        "horizon"
+      ]
+    },
+    "season.yes": {
+      "scope": "Method",
+      "action": "Include a seasonal naïve baseline.",
+      "why": "A repeating cycle makes the matching phase of the previous cycle a meaningful comparator.",
+      "papers": [
+        "season",
+        "ts"
+      ]
+    },
+    "season.no": {
+      "scope": "Method",
+      "action": "Start with the last observed value.",
+      "why": "Without a supported cycle there is no justified seasonal lag. This is a comparator, not a claim of optimality.",
+      "papers": [
+        "season"
+      ]
+    },
+    "future.known": {
+      "scope": "Data preparation",
+      "action": "Include only future values already known at forecast time.",
+      "why": "Calendar dates can be known in advance. Recreating that information set avoids look-ahead bias.",
+      "papers": [
+        "rolling",
+        "leakage"
+      ]
+    },
+    "future.past": {
+      "scope": "Data preparation",
+      "action": "Use lagged values or forecast predictors within each training window.",
+      "why": "Future measurements would be unavailable at the forecast origin.",
+      "papers": [
+        "rolling",
+        "leakage"
+      ]
+    },
+    "future.none": {
+      "scope": "Data preparation",
+      "action": "Use the target history available at each origin.",
+      "why": "There are no additional covariates to reconstruct or forecast.",
+      "papers": [
+        "rolling"
+      ]
+    },
+    "kind.real": {
+      "scope": "Method",
+      "action": "Compare continuous forecasts on a regular schedule.",
+      "why": "A continuous measurement can vary on a numerical scale without integer restrictions.",
+      "papers": [
+        "ts",
+        "season"
+      ]
+    },
+    "kind.counts": {
+      "scope": "Method",
+      "action": "Consider count models and check for overdispersion.",
+      "why": "Counts are nonnegative integers. The variance may exceed the mean assumed by a Poisson model.",
+      "papers": [
+        "count"
+      ]
+    },
+    "kind.sparse": {
+      "scope": "Method",
+      "action": "Consider separate models for occurrence and positive magnitude.",
+      "why": "The probability of any event and the number given an event can depend on different predictors. Unobserved intervals are not zeros.",
+      "papers": [
+        "count"
+      ]
+    },
+    "unit.row": {
+      "scope": "Method",
+      "action": "Screen records for unusual combinations of features.",
+      "why": "A combination can be unusual even when individual results are plausible. Clinical confirmation is still required.",
+      "papers": [
+        "labAnomaly",
+        "anomaly"
+      ]
+    },
+    "unit.point": {
+      "scope": "Method",
+      "action": "Compare each observation with its past-only expectation.",
+      "why": "A value can be unusual for that time even when it lies within the overall range.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "unit.episode": {
+      "scope": "Evaluation",
+      "action": "Match contiguous intervals and measure delay.",
+      "why": "Repeated flags can refer to one event. Counting each time point separately can distort detection performance.",
+      "papers": [
+        "episodes"
+      ]
+    },
+    "unit.shift": {
+      "scope": "Method",
+      "action": "Monitor aggregate distributions or rates over time.",
+      "why": "A population change can affect many observations without any one record being extreme.",
+      "papers": [
+        "shiftReview",
+        "outbreak"
+      ]
+    },
+    "truth.both": {
+      "scope": "Method",
+      "action": "Compare a supervised classifier with a threshold rule.",
+      "why": "Verified examples from both classes allow the model to learn which features distinguish them.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "truth.normal": {
+      "scope": "Method",
+      "action": "Fit a novelty detector to verified normal examples.",
+      "why": "The reference sample describes normal variation. With no labelled anomalies, sensitivity cannot be estimated from that sample alone.",
+      "papers": [
+        "normal",
+        "anomaly"
+      ]
+    },
+    "truth.mixed": {
+      "scope": "Method",
+      "action": "Compare unsupervised outlier scores.",
+      "why": "An unlabelled sample may include anomalies. Scores indicate unusual observations, not confirmed diagnoses.",
+      "papers": [
+        "iso",
+        "anomaly"
+      ]
+    },
+    "action.batch": {
+      "scope": "Evaluation",
+      "action": "Audit a separate set at a fixed review budget.",
+      "why": "Retrospective review can rank a complete batch. The review budget is chosen locally.",
+      "papers": [
+        "labAnomaly"
+      ]
+    },
+    "action.live": {
+      "scope": "Evaluation",
+      "action": "Replay observations in order and measure alert delay.",
+      "why": "Future observations are unavailable when an alert is triggered. Timing affects the usefulness of a detection.",
+      "papers": [
+        "episodes",
+        "adwin"
+      ]
+    },
+    "explore.describe": {
+      "scope": "Method",
+      "action": "Summarise distributions and missing values.",
+      "why": "The objective is to characterise individual variables. Model training is unnecessary for these summaries.",
+      "papers": [
+        "exploration"
+      ]
+    },
+    "explore.relations": {
+      "scope": "Method",
+      "action": "Use paired plots or cross-tabulations.",
+      "why": "The objective concerns how variables vary together. Such associations alone cannot identify causal effects.",
+      "papers": [
+        "exploration",
+        "aim"
+      ]
+    },
+    "explore.groups": {
+      "scope": "Method",
+      "action": "Compare partitions such as k-means and hierarchical clustering.",
+      "why": "Similarity defines the groups. Scaling and distance can alter membership, so assess stability.",
+      "papers": [
+        "clusters",
+        "clusterStability"
+      ]
+    },
+    "explore.map": {
+      "scope": "Method",
+      "action": "Start with principal component analysis for suitable numerical data.",
+      "why": "The objective is a lower-dimensional representation. Separated points on a plot do not establish clinical subgroups.",
+      "papers": [
+        "pcaReview",
+        "umap"
+      ]
+    },
+    "explore.density": {
+      "scope": "Method",
+      "action": "Compare density-based clusters across neighbourhood settings.",
+      "why": "Local density can identify irregular groups and leave isolated observations unassigned.",
+      "papers": [
+        "db"
+      ]
+    },
+    "annotations.mask": {
+      "scope": "Method",
+      "action": "Compare segmentation models using overlap and boundary errors.",
+      "why": "Masks specify the extent of a region, allowing comparison of predicted and reference boundaries.",
+      "papers": [
+        "image",
+        "masks"
+      ]
+    },
+    "annotations.box": {
+      "scope": "Method",
+      "action": "Assess object detection by matching predicted and reference boxes.",
+      "why": "Boxes locate objects but do not determine exact lesion borders. A pixel-level boundary score would lack a reference.",
+      "papers": [
+        "image",
+        "boxes"
+      ]
+    },
+    "annotations.point": {
+      "scope": "Method",
+      "action": "Assess localisation error after matching landmarks.",
+      "why": "A point specifies location without extent. Distance to the reference point can be measured directly.",
+      "papers": [
+        "points",
+        "image"
+      ]
+    },
+    "design.trial": {
+      "scope": "Method",
+      "action": "Use randomised assignment as the starting contrast.",
+      "why": "Randomisation supports comparison by assigned group. Adherence and missing outcomes require separate consideration.",
+      "papers": [
+        "causalTrial",
+        "rlm"
+      ]
+    },
+    "design.observed": {
+      "scope": "Method",
+      "action": "Specify the target trial and examine confounding and overlap.",
+      "why": "Clinical treatment assignment can depend on prognosis. Unadjusted group differences may reflect selection.",
+      "papers": [
+        "targetPaper",
+        "positive"
+      ]
+    },
+    "design.long": {
+      "scope": "Method",
+      "action": "Compare longitudinal g-methods.",
+      "why": "Exposure and covariates can change together over time. One baseline contrast need not identify a sustained treatment effect.",
+      "papers": [
+        "msm",
+        "gr"
+      ]
+    },
+    "design.did": {
+      "scope": "Method",
+      "action": "Compare changes over time between exposed and comparison groups.",
+      "why": "A simple before-and-after difference also captures unrelated trends. Identification requires justified parallel trends.",
+      "papers": [
+        "policy",
+        "did"
+      ]
+    },
+    "design.rd": {
+      "scope": "Method",
+      "action": "Compare outcomes locally at the eligibility threshold.",
+      "why": "A discontinuity in treatment can identify a local effect under continuity and other design assumptions.",
+      "papers": [
+        "cutoff",
+        "rd"
+      ]
+    },
+    "design.iv": {
+      "scope": "Method",
+      "action": "Examine whether an instrument identifies a local effect.",
+      "why": "Variation in uptake induced by an instrument can support causal inference only under specific assumptions.",
+      "papers": [
+        "ivIntro",
+        "local"
+      ]
+    },
+    "protocol.yes": {
+      "scope": "Eligibility",
+      "action": "Continue to design-specific assumptions.",
+      "why": "Stating the intervention, comparator and time origin makes the intended contrast explicit.",
+      "papers": [
+        "targetPaper",
+        "trialDesign"
+      ]
+    },
+    "protocol.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Define the protocol before selecting an estimator.",
+      "why": "Misaligned eligibility, assignment and follow-up can introduce bias that changing estimators will not repair.",
+      "papers": [
+        "trialDesign"
+      ]
+    },
+    "estimand.average": {
+      "scope": "Method",
+      "action": "Target an average contrast in the eligible population.",
+      "why": "All eligible people contribute to the target population. In a randomised trial the primary contrast here concerns assignment.",
+      "papers": [
+        "causalTrial",
+        "w"
+      ]
+    },
+    "estimand.treated": {
+      "scope": "Method",
+      "action": "Target the effect among treated people.",
+      "why": "The treated group defines the covariate distribution to represent. Weighting or matching must target that population.",
+      "papers": [
+        "w",
+        "match"
+      ]
+    },
+    "estimand.subgroup": {
+      "scope": "Method",
+      "action": "For fully observed outcomes consider conditional effect models.",
+      "why": "An overall average can mask variation by baseline characteristics. Censored outcomes require separate survival methods.",
+      "papers": [
+        "hetero",
+        "econ",
+        "rmst"
+      ]
+    },
+    "endpoint.binary": {
+      "scope": "Method",
+      "action": "Compare risks at the specified time.",
+      "why": "A fully observed yes-or-no outcome permits a direct risk contrast on a common time horizon.",
+      "papers": [
+        "targetPaper",
+        "causalTrial"
+      ]
+    },
+    "endpoint.value": {
+      "scope": "Method",
+      "action": "Compare means on the measurement scale.",
+      "why": "A continuous response has interpretable units. A mean contrast preserves that scale.",
+      "papers": [
+        "rlm"
+      ]
+    },
+    "endpoint.time": {
+      "scope": "Method",
+      "action": "Compare risks over a common horizon or restricted mean survival.",
+      "why": "Observation can end before the event. An analysis of observed event times alone omits censored participants.",
+      "papers": [
+        "rmst"
+      ]
+    },
+    "endpoint.missing": {
+      "scope": "DAIMS safeguard",
+      "action": "Review missing outcomes and specify sensitivity analyses.",
+      "why": "A missing value at a scheduled visit does not supply an event time. The missingness process matters.",
+      "papers": [
+        "impute"
+      ]
+    },
+    "random.person": {
+      "scope": "Evaluation",
+      "action": "Base the trial analysis on individual assignment.",
+      "why": "The participant is the randomised unit. Preserve the assigned arms when estimating the effect of assignment.",
+      "papers": [
+        "causalTrial",
+        "rlm"
+      ]
+    },
+    "random.group": {
+      "scope": "Evaluation",
+      "action": "Account for clusters in inference and evaluation.",
+      "why": "Patients assigned together in one hospital can have correlated outcomes. Patient counts alone overstate the number of independent assignments.",
+      "papers": [
+        "smallTrials"
+      ]
+    },
+    "overlap.yes": {
+      "scope": "Eligibility",
+      "action": "Consider adjustment methods for the chosen contrast.",
+      "why": "Measured confounders and comparable treatment groups permit assessment of adjustment. They cannot rule out residual confounding.",
+      "papers": [
+        "positive",
+        "dag"
+      ]
+    },
+    "overlap.missing": {
+      "scope": "DAIMS safeguard",
+      "action": "Seek additional measurements or a different design.",
+      "why": "Matching on observed variables cannot balance a confounder absent from the data by design.",
+      "papers": [
+        "dag"
+      ]
+    },
+    "overlap.poor": {
+      "scope": "DAIMS safeguard",
+      "action": "Investigate unsupported groups and reconsider the target population.",
+      "why": "If one group almost never receives a treatment, the comparison depends heavily on extrapolation.",
+      "papers": [
+        "positive"
+      ]
+    },
+    "overlap.unknown": {
+      "scope": "DAIMS safeguard",
+      "action": "Assess confounding and treatment overlap before estimation.",
+      "why": "An unexamined treatment mechanism gives no basis for assuming adjustment is adequate.",
+      "papers": [
+        "positive",
+        "dag"
+      ]
+    },
+    "feedback.yes": {
+      "scope": "Interpretation",
+      "action": "Add a warning about ordinary regression adjustment.",
+      "why": "Adjusting for a treatment-affected confounder can block part of the treatment effect. The guide retains longitudinal g-methods.",
+      "papers": [
+        "msm"
+      ]
+    },
+    "feedback.no": {
+      "scope": "Interpretation",
+      "action": "Keep the longitudinal comparison without the feedback warning.",
+      "why": "Repeated treatment decisions still require time ordering. This answer alone does not establish that baseline adjustment suffices.",
+      "papers": [
+        "gMethods"
+      ]
+    },
+    "rollout.same": {
+      "scope": "Method",
+      "action": "Compare changes around the common adoption date.",
+      "why": "Comparison sites help estimate the untreated trend if parallel trends are credible.",
+      "papers": [
+        "policy"
+      ]
+    },
+    "rollout.staggered": {
+      "scope": "Method",
+      "action": "Estimate effects by adoption group and time.",
+      "why": "Already-treated sites can be inappropriate controls when effects vary by timing.",
+      "papers": [
+        "did"
+      ]
+    },
+    "rollout.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Reconsider the comparison design.",
+      "why": "Without credible comparison periods or sites, the untreated trend is unsupported.",
+      "papers": [
+        "policy"
+      ]
+    },
+    "threshold.sharp": {
+      "scope": "Method",
+      "action": "Estimate the local outcome jump at the cutoff.",
+      "why": "Treatment switches deterministically. Under continuity, the outcome jump identifies a local contrast.",
+      "papers": [
+        "cutoff",
+        "rd"
+      ]
+    },
+    "threshold.fuzzy": {
+      "scope": "Method",
+      "action": "Relate the outcome jump to the change in uptake.",
+      "why": "Only treatment probability changes. A local effect requires additional instrumental variable assumptions.",
+      "papers": [
+        "cutoff",
+        "local"
+      ]
+    },
+    "threshold.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Check treatment uptake before estimating an effect.",
+      "why": "Without an uptake change, the cutoff supplies no first stage for the proposed treatment comparison.",
+      "papers": [
+        "cutoff"
+      ]
+    },
+    "instrument.yes": {
+      "scope": "Eligibility",
+      "action": "Consider an instrumental variable contrast for the relevant population.",
+      "why": "The assumptions link instrument-induced changes in uptake to an interpretable local effect. Their validity requires substantive justification.",
+      "papers": [
+        "ivIntro",
+        "local"
+      ]
+    },
+    "instrument.no": {
+      "scope": "DAIMS safeguard",
+      "action": "Review the proposed instrument before estimation.",
+      "why": "A strong association with treatment cannot establish independence or exclude a direct effect on the outcome.",
+      "papers": [
+        "ivIntro"
+      ]
+    }
   }
 }

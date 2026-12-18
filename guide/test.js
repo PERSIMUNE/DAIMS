@@ -748,3 +748,44 @@ assert(
 );
 const held = check({ ...sample("effects"), overlap: "poor" });
 assert(held.hold && !held.tools.length);
+
+// Compare outcomes, not just the presence of a citation.
+function contrastCase(base, key, left, right) {
+  const a = r.report({ ...base, [key]: left }),
+    b = r.report({ ...base, [key]: right });
+  for (const [p, value, other] of [
+    [a, left, right],
+    [b, right, left],
+  ]) {
+    const item = p.answerReasons.find((x) => x.id === key + "." + value);
+    assert(item?.action && item.why && item.papers.length, key + "." + value);
+    assert(!p.answerReasons.some((x) => x.id === key + "." + other));
+  }
+  return [a, b];
+}
+{
+  const [full, early] = contrastCase(sample("clinic"), "follow", "yes", "no");
+  assert(!full.hold && early.hold && !early.tools.length);
+  assert(early.answerReasons.find((x) => x.id === "follow.no").papers[0].url.includes("26992568"));
+  const [competing, ordinary] = contrastCase(sample("relapse"), "compete", "yes", "no");
+  assert(
+    competing.tools.some((t) => t.name === "cmprsk") && !ordinary.tools.some((t) => t.name === "cmprsk"),
+  );
+  const [single, repeat] = contrastCase(sample("clinic"), "unitSplit", "new", "repeat");
+  assert.equal(single.title, repeat.title);
+  assert.notDeepEqual(single.steps, repeat.steps);
+  const [normal, both] = contrastCase(sample("monitor"), "truth", "normal", "both");
+  assert.equal(normal.title, "Novelty detection");
+  assert.equal(both.title, "Supervised anomaly detection");
+  const [mask, box] = contrastCase(sample("scan"), "annotations", "mask", "box");
+  assert.equal(mask.title, "Semantic segmentation");
+  assert.equal(box.title, "Object detection");
+  const [ok, limited] = contrastCase(sample("effects"), "overlap", "yes", "poor");
+  assert(!ok.hold && limited.hold);
+  const [pos, neg] = contrastCase(sample("beds"), "season", "yes", "no");
+  assert.notEqual(pos.title, neg.title);
+  const [prior, after] = contrastCase(sample("clinic"), "state", "start", "pass");
+  assert.equal(prior.title, after.title);
+  assert.notDeepEqual(prior.steps, after.steps);
+  console.log("Eight paired answer comparisons passed");
+}

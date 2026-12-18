@@ -30,9 +30,10 @@ const index = require("node:child_process").execFileSync(
   [path.join(__dirname, "../guide/reading.cjs")],
   { encoding: "utf8" },
 );
-const { rules, tools, papers } = r.literature;
+const { rules, tools, papers, contrasts } = r.literature;
 const urls = new Set();
 for (const key of [
+  ...Object.values(contrasts).flatMap((item) => item.papers),
   ...Object.values(rules).flatMap((item) => item[2]),
   ...Object.values(tools).map((item) => item[1]),
 ]) {
@@ -43,7 +44,7 @@ for (const key of [
 }
 assert.equal(
   (index.match(/<tr data-group=/g) || []).length,
-  Object.keys(rules).length + Object.keys(tools).length,
+  Object.keys(rules).length + Object.keys(tools).length + Object.keys(contrasts).length,
 );
 console.log(
   urls.size,
@@ -53,3 +54,5 @@ console.log(
   Object.keys(tools).length,
   "software entries",
 );
+
+console.log(Object.keys(contrasts).length, "answer-specific explanations with sources");
