@@ -16,9 +16,10 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>This guide covers clinical prediction, forecasting, anomaly detection, exploratory analysis, image localisation and segmentation, and selected causal questions. It includes statistical benchmarks and methods for estimating treatment effects.</p>
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
-<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design decision tree</h1><button data-map="close">Return to guide</button></div>
-<p class="sub">Select a branch to preview the next decision. Select a previous answer to revise it.</p>
-<div class="mapGrid"><div id="branches"></div><section class="panel" id="mapPreview" tabindex="-1" aria-live="polite" aria-label="Selected path"></section></div>
+<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design decision tree</h1><button data-map="close">Open guide</button></div>
+<div class="row between"><p class="sub">Select an aim or a branch to compare its criteria. Methods are starting points.</p><button class="primary" data-map="all">Show all criteria ↓</button></div>
+<div class="tree"><div class="root">What is your research aim?</div><div id="branches"></div></div>
+<section id="mapPreview" hidden tabindex="-1" aria-label="Decision criteria"></section>
 </section>
 <div id="guideView">
 <div id="intro"><h1>Study guide for clinical artificial intelligence and machine learning</h1><p>Choose a research question or import your DAIMS report if available.</p></div>
@@ -212,7 +213,7 @@ $("fields").onchange=e=>{const k=e.target.id,done=!!last;
 function focusField(k){const a=$(k==="inputs"?"mode-table":k);a?.focus();a?.scrollIntoView({block:"center"})}
 document.addEventListener("click",e=>{
  let b=e.target.closest("button");if(!b)return;let d=b.dataset;
- if(d.map||d.branch||d.answer||d.revise){mapClick(d);return}
+ if(d.map||d.branch){mapClick(d);return}
  if(d.library){const kit=document.querySelector("details.software");kit.open=true;kit.scrollIntoView({block:"start"})}
  if(d.lang){
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));

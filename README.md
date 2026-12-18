@@ -87,7 +87,7 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
-Select **Explore decision tree** to browse the six aims and preview which question, review step or method each single choice leads to under the same rules as the guide. **Return to guide** leaves existing answers intact. **Continue in guide** applies your selections and keeps an attached report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
+Select **Explore decision tree** for an overview of six research aims and their 28 branches. Select an aim or a branch to see its conditional criteria together, or **Show all criteria** to compare paths. **Open guide** keeps existing answers. **Use this branch in the guide** starts with the selected aim and branch and retains any imported report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
 
 The [evidence map](guide/evidence.md) links individual questions and findings to the literature. The [comparative evaluation](evaluation/comparison.md) describes the software checks, their limits and a proposed independent assessment.
 

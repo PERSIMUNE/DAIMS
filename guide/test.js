@@ -297,8 +297,8 @@ async function checkImport() {
   assert(elements.results.innerHTML.includes("12/24 passed"));
   assert(elements.results.innerHTML.includes("Keep all records from one patient"));
   click({ map: "open" });
-  assert(elements.mapPreview.innerHTML.includes("Your linked report stays attached"));
   click({ branch: "predict", leaf: "binary" });
+  assert(elements.mapPreview.innerHTML.includes("Your linked report stays attached"));
   click({ map: "close" });
   assert(elements.results.innerHTML.includes("12/24 passed"));
   click({ map: "open" });
@@ -471,41 +471,58 @@ function mapTest() {
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
     const q = r.questions({ goal: g })[1];
+    assert.deepEqual(Object.keys(inspect("limbs")[g][2]), Object.keys(q.choices));
+    click({ branch: g });
+    assert(!elements.mapPreview.innerHTML.includes("undefined"));
     for (const key of Object.keys(q.choices)) {
       click({ branch: g, leaf: key });
-      assert.equal(inspect("draft.goal"), g);
       assert.equal(inspect("draft." + q.k), key);
       assert(!elements.mapPreview.innerHTML.includes("undefined"));
+      assert(!inspect("state.goal"));
+      for (const field of inspect("criteriaFor(draft)")) {
+        const all = inspect("criteriaFor({})").find((f) => f.k === field.k);
+        for (const answer of Object.keys(field.choices))
+          assert(answer in all.choices, field.k + " " + answer);
+      }
       leaves++;
     }
   }
   assert.equal((elements.branches.innerHTML.match(/data-leaf=/g) || []).length, leaves);
-  click({ branch: "predict", leaf: "binary" });
-  assert(elements.mapPreview.innerHTML.includes("Resolve incomplete follow-up"));
-  assert(elements.mapPreview.innerHTML.includes("verified outcome labels"));
-  click({ revise: "target" });
-  assert.equal(inspect("mapNext().k"), "target");
-  click({ answer: "binary" });
-  click({ answer: "no" });
-  assert(elements.mapPreview.innerHTML.includes("Resolve incomplete follow-up"));
-  click({ map: "back" });
-  assert.equal(inspect("mapNext().k"), "follow");
+  click({ branch: "predict", leaf: "survival" });
+  const view = elements.mapPreview.innerHTML;
+  assert.equal(view.split("verified outcome labels").length - 1, 1);
+  assert(
+    view.includes("cumulative incidence") &&
+      view.includes("standard survival") &&
+      view.includes("preclude the endpoint"),
+  );
+  assert(!view.includes("data-answer") && !view.includes("How were patients"));
+  click({ map: "all" });
+  const fields = inspect("criteriaFor({})");
+  const covered = new Set(fields.map((q) => q.k));
+  assert.equal(covered.size, fields.length);
+  for (const g in r.goals) covered.add(r.questions({ goal: g })[1].k);
+  covered.add("goal");
+  assert.deepEqual([...covered].sort(), Object.keys(r.tips).sort());
+  assert(!elements.mapPreview.innerHTML.includes("undefined"));
   click({ map: "close" });
-  assert(!inspect("state.goal"));
-  for (const [k, [, s]] of Object.entries(r.examples)) {
+  for (const [, s] of Object.values(r.examples)) {
+    const q = r.questions(s)[1];
     click({ map: "open" });
-    click({ branch: s.goal });
-    for (let n = 0; n < 30; n++) {
-      const field = inspect("mapNext()?.k");
-      if (!field) break;
-      assert(s[field], k + " " + field);
-      for (const answer of [s[field]].flat()) click({ answer });
-      if (field === "inputs") click({ map: "next" });
-    }
-    assert.equal(inspect("mapNext()"), undefined);
-    assert(elements.mapPreview.innerHTML.includes(r.report(s).title), k);
+    click({ branch: s.goal, leaf: s[q.k] });
+    const list = inspect("criteriaFor(draft)");
+    for (const field of r.questions(s).slice(2))
+      assert(
+        list.some((n) => n.k === field.k),
+        field.k,
+      );
     click({ map: "apply" });
-    assert.equal(inspect("last.title"), r.report(s).title);
+    assert.equal(inspect("state.goal"), s.goal);
+    assert.equal(inspect("state." + q.k), s[q.k]);
+    click({ map: "open" });
+    click({ branch: "effect", leaf: "unknown" });
+    click({ map: "close" });
+    assert.equal(inspect("state." + q.k), s[q.k]);
   }
   click({}, "reset");
   assert(!html.includes("Background for this path"));
@@ -549,7 +566,7 @@ function mapTest() {
   click({ case: "rareReview" });
   assert(elements.results.innerHTML.includes("40856103"));
   click({}, "reset");
-  console.log(leaves, "map branches and", Object.keys(r.examples).length, "complete example paths passed");
+  console.log(leaves, "map branches and", Object.keys(r.examples).length, "example paths covered");
 }
 
 for (const [recruitment, reference] of [
