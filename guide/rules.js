@@ -312,15 +312,19 @@ Object.assign(refs, {
 });
 const causalDesigns = {
   trial: "Randomised assignment",
-  observed: "Observational treatment comparison",
+  observed: "Observational comparison of treatment at baseline",
   long: "Treatment changes over time",
   did: "Policy introduced across sites",
   rd: "Eligibility set by a cutoff",
   iv: "Proposed instrumental variable",
-  unknown: "Assignment mechanism unclear",
 };
 function causalQuestions(s, ask) {
-  ask("design", "Which design or identification strategy is primary?", causalDesigns);
+  // Previously saved answers can still trigger a pause without appearing in a new plan.
+  ask(
+    "design",
+    "Which causal design or strategy will you use?",
+    s.design === "unknown" ? { ...causalDesigns, unknown: "Assignment not established" } : causalDesigns,
+  );
   if (!s.design || s.design === "unknown") return;
   ask("protocol", "Are eligibility, time zero, intervention, comparator and follow-up defined?", {
     yes: "Yes, in a study protocol",
@@ -1177,9 +1181,8 @@ const tips = {
   action: "A live sensor alert cannot use later measurements to decide whether to fire.",
   explore: "Example — compare patient phenotypes or visualise relationships among correlated biomarkers.",
   annotations:
-    "Masks outline a region. Boxes enclose it. Points mark locations. An image-level label only states that a finding is present.",
-  design:
-    "Examples include random allocation, treatment chosen at baseline, repeated dose adjustments, a policy rollout, a score cutoff or randomised encouragement.",
+    "Masks outline a region, boxes enclose it and points mark locations. If images are unlabelled, define the annotation protocol before continuing.",
+  design: "If the design is uncertain, first establish who received the treatment or exposure, when and why.",
   protocol:
     "Example — among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
   estimand:
@@ -1380,7 +1383,7 @@ function questions(s) {
       box: "Bounding boxes",
       point: "Point annotations",
       label: "Image-level labels only",
-      none: "No annotations",
+      ...(s.annotations === "none" ? { none: "Annotations pending" } : {}),
     });
   if (s.goal === "vision" && ["label", "none"].includes(s.annotations)) return q;
   if (["predict", "patterns"].includes(s.goal) || (s.goal === "detect" && s.unit === "row"))

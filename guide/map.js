@@ -15,10 +15,10 @@ const limbs = {
   ],
   forecast: [
     "Forecasting",
-    "How is time recorded?",
+    "How are the series sampled?",
     {
       one: ["One regular series", "Test on later periods"],
-      panel: ["Multiple series", "Check transfer across series"],
+      panel: ["Multiple regular series", "Check transfer across series"],
       irregular: ["Irregular times", "Define prediction times"],
     },
   ],
@@ -34,35 +34,33 @@ const limbs = {
   ],
   patterns: [
     "Exploratory analysis",
-    "What structure matters?",
+    "What do you want to explore?",
     {
-      groups: ["Patient subgroups", "Assess cluster stability"],
+      groups: ["Patient subgroups by similarity", "Assess cluster stability"],
       map: ["Fewer dimensions", "Check retained structure"],
-      density: ["Irregular groups", "Density-based clustering"],
+      density: ["Clusters of arbitrary shape", "Density-based clustering"],
     },
   ],
   vision: [
     "Image analysis",
-    "What is annotated?",
+    "Which image labels are available?",
     {
       mask: ["Masks", "Segmentation"],
       box: ["Bounding boxes", "Object detection"],
       point: ["Points", "Localisation"],
-      label: ["Image labels only", "Review spatial labels", true],
-      none: ["No annotations", "Plan annotation", true],
+      label: ["Image labels only", "Consider classification", true],
     },
   ],
   effect: [
     "Causal inference",
-    "How was exposure assigned?",
+    "Which causal design or strategy will you use?",
     {
       trial: ["Randomised", "Check assignment unit"],
-      observed: ["Observational", "Assess confounding"],
+      observed: ["Baseline treatment comparison", "Assess confounding"],
       long: ["Time-varying", "Check treatment feedback"],
       did: ["Policy rollout", "Compare changes over time"],
       rd: ["Cutoff", "Regression discontinuity"],
       iv: ["Instrument", "Check identifying assumptions"],
-      unknown: ["Unclear", "Clarify assignment", true],
     },
   ],
 };
@@ -258,93 +256,10 @@ function criteriaFor(selection) {
   }
   return [...nodes.values()];
 }
-// Navigation only. A route selects a goal and optionally an outcome.
-// It never supplies facts about labels, recruitment or follow-up.
-const aimSteps = [
-  ["Estimate the effect of an intervention or exposure?", "effect"],
-  ["Locate or outline structures in images?", "vision"],
-  ["Forecast future values in a series?", "forecast"],
-  ["Flag unusual records, episodes or shifts?", "detect"],
-  ["Find subgroups or explore structure?", "patterns"],
-  ["Predict an outcome for a patient or case?", "predict"],
-];
-const outcomeSteps = [
-  ["Is the time until an event the outcome?", "survival"],
-  ["Are there exactly two outcome categories?", "binary"],
-  ["Are there three or more ordered categories?", "ordinal"],
-  ["Are there three or more unordered categories?", "class"],
-  ["Is the outcome a count of events?", "count"],
-  ["Is it a continuous measurement?", "continuous"],
-];
-function flowLane(steps, outcome) {
-  const prefix = outcome ? "outcome" : "aim";
-  return (
-    '<section class="flowLane"><h2><b>' +
-    (outcome ? "2" : "1") +
-    "</b>" +
-    (outcome ? "For patient outcome prediction" : "What is the primary objective?") +
-    "</h2>" +
-    steps
-      .map(([question, key], i) => {
-        const title = outcome ? limbs.predict[2][key][0] : limbs[key][0];
-        const route = outcome
-          ? 'data-branch="predict" data-leaf="' + key + '"'
-          : key === "predict"
-            ? 'data-flow="outcome0"'
-            : 'data-branch="' + key + '"';
-        const note = outcome ? limbs.predict[2][key][1] : key === "predict" ? "Go to step 2" : limbs[key][1];
-        return (
-          '<div class="forkRow"><div class="flowQ" id="' +
-          prefix +
-          i +
-          '" tabindex="-1">' +
-          question +
-          '</div><div class="yesLine">Yes</div><button class="flowEnd" ' +
-          route +
-          "><strong>" +
-          title +
-          "</strong><span>" +
-          note +
-          '</span></button><button class="noLine" data-flow="' +
-          prefix +
-          (i + 1) +
-          '" aria-label="No to ' +
-          question +
-          ' Continue down">No ↓</button></div>'
-        );
-      })
-      .join("") +
-    '<p class="flowStop" tabindex="-1" id="' +
-    prefix +
-    steps.length +
-    '">' +
-    (outcome
-      ? "Review the endpoint definition before choosing a model."
-      : "Clarify the main objective or check whether it falls outside this guide.") +
-    "</p></section>"
-  );
-}
-function flowView(simple) {
-  $("simpleFlow").hidden = !simple;
-  $("overview").hidden = simple;
-  $("simpleTab").setAttribute?.("aria-pressed", String(simple));
-  $("overviewTab").setAttribute?.("aria-pressed", String(!simple));
-  $("mapPreview").hidden = true;
-  draft = {};
-}
-function drawFlow() {
-  $("simpleFlow").innerHTML =
-    '<p class="sub">Follow No down the page. Select a Yes branch to see the relevant decisions. If unsure, compare all branches.</p><div class="flowLanes">' +
-    flowLane(aimSteps, false) +
-    flowLane(outcomeSteps, true) +
-    '</div><p class="flowNote">For example, predicting culture positivity is a binary task. Predicting time to infection relapse requires follow-up and censoring information.</p>';
-}
 function mapView(open) {
   $("guideView").hidden = open;
   $("mapView").hidden = !open;
   if (open) {
-    drawFlow();
-    flowView(true);
     $("branches").innerHTML = Object.entries(limbs)
       .map(
         ([g, [title, criterion, leaves]]) =>
@@ -403,7 +318,7 @@ function showCriteria(d) {
       : "") +
     (terminal
       ? '<p class="reviewNote">' + terminal.steps[0][1] + "</p>"
-      : '<p class="sub">Each fork shows how a choice affects the analysis.</p>') +
+      : '<p class="sub">Compare how each choice affects the analysis.</p>') +
     '<div class="criteria">' +
     nodes
       .map((q) => {
@@ -451,16 +366,6 @@ function showCriteria(d) {
 }
 function mapClick(d) {
   if (d.map === "open" || d.map === "close") return mapView(d.map === "open");
-  if (d.flow) {
-    const target = $(d.flow);
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "nearest" });
-    return;
-  }
-  if (d.map === "simple" || d.map === "overview") {
-    flowView(d.map === "simple");
-    return;
-  }
   if (d.map === "top") {
     $("mapHeading").focus();
     $("mapHeading").scrollIntoView({ block: "start" });

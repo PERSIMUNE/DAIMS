@@ -466,17 +466,22 @@ function mapTest() {
   click({}, "reset");
   click({ map: "open" });
   const inspect = (expression) => vm.runInNewContext(expression, context);
-  assert(!elements.simpleFlow.hidden);
-  assert.equal((elements.simpleFlow.innerHTML.match(/class="yesLine"/g) || []).length, 12);
-  assert.deepEqual([...inspect("aimSteps.map(x=>x[1])")].sort(), Object.keys(r.goals).sort());
-  assert.deepEqual(
-    [...inspect("outcomeSteps.map(x=>x[1])")].sort(),
-    Object.keys(r.questions({ goal: "predict" })[1].choices).sort(),
-  );
-  click({ flow: "aim1" });
-  click({ map: "overview" });
-  assert(elements.simpleFlow.hidden && !elements.overview.hidden);
-  click({ map: "simple" });
+  assert(!/simpleFlow|Yes \/ No flowchart|data-flow=/.test(html));
+  assert(!elements.branches.innerHTML.includes('data-leaf="unknown"'));
+  assert(!elements.branches.innerHTML.includes('data-leaf="none"'));
+  for (const [goal, removed, tip] of [
+    ["effect", "unknown", "who received"],
+    ["vision", "none", "annotation protocol"],
+  ]) {
+    assert(!Object.hasOwn(r.questions({ goal })[1].choices, removed));
+    assert.equal(r.report({ goal }), null);
+    click({ branch: goal });
+    click({ map: "apply" });
+    assert(!elements.fields.innerHTML.includes('value="' + removed + '"'));
+    assert(elements.fields.innerHTML.includes(tip));
+    click({}, "reset");
+    click({ map: "open" });
+  }
   click({ branch: "predict", leaf: "binary" });
   click({ map: "apply" });
   const answer = (question, value) => click({ question, value });
@@ -562,7 +567,7 @@ function mapTest() {
     assert.equal(inspect("state.goal"), s.goal);
     assert.equal(inspect("state." + q.k), s[q.k]);
     click({ map: "open" });
-    click({ branch: "effect", leaf: "unknown" });
+    click({ branch: "effect", leaf: "trial" });
     click({ map: "close" });
     assert.equal(inspect("state." + q.k), s[q.k]);
   }
