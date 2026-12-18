@@ -53,7 +53,7 @@ The starting point was commit [0e9d8b7](https://github.com/PERSIMUNE/DAIMS/commi
 | 4 | Relapse events present or all censored | Competing-risk assessment / review | Recommended assessment with no observed events |
 | 5 | One series evaluated in future periods or unseen series | Seasonal naïve forecast / review | None |
 | 6 | Unlabelled charts or verified cases and controls | Outlier screening / supervised detection | None |
-| 7 | Subgroups across sites or repeated identifiers treated as independent | Subgroup discovery / review | Did not pause on inconsistent independence assumption |
+| 7 | Subgroups across sites or repeated identifiers treated as independent | Cluster analysis / review | Did not pause on inconsistent independence assumption |
 | 8 | Lesion masks or only scan-level labels | Segmentation / review | None |
 | 9 | Treatment comparison with plausible or poor overlap | Heterogeneous treatment effects / review | None |
 | 10 | Valid event coding or all statuses unknown | Competing-risk assessment / review | Did not distinguish unknown status from a usable event profile |

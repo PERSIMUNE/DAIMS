@@ -51,7 +51,7 @@ test(
   null,
   "Supervised anomaly detection",
 );
-test(7, "Sepsis subgroups", "phenotype", {}, null, "Subgroup discovery");
+test(7, "Sepsis subgroups", "phenotype", {}, null, baseline ? "Subgroup discovery" : "Cluster analysis");
 test(
   7,
   "Sepsis subgroup analysis assumes independent repeat visits",

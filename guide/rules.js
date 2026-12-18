@@ -217,6 +217,10 @@ const refs = {
     "https://pubmed.ncbi.nlm.nih.gov/38191193/",
   ],
   size: ["Riley et al. · Planning sample size", "https://pubmed.ncbi.nlm.nih.gov/32188600/"],
+  visits: [
+    "Pullenayegum & Lim · Irregular observation times in longitudinal studies",
+    "https://pubmed.ncbi.nlm.nih.gov/24855119/",
+  ],
   forecast: ["Hyndman & Athanasopoulos · Time series cross-validation", "https://otexts.com/fpptr/tscv.html"],
   outlier: [
     "scikit-learn · Novelty and outlier detection",
@@ -242,7 +246,7 @@ const refs = {
 };
 const goals = {
   predict: "Predict an outcome for a patient or case",
-  forecast: "Forecast the next values in a series",
+  forecast: "Forecast future values of a time series",
   detect: "Detect anomalies",
   patterns: "Find subgroups or explore structure",
   vision: "Locate objects or segment images",
@@ -265,13 +269,13 @@ const targets = {
     "Check calibration plots, calibration slope and intercept, area under the receiver operating characteristic curve and precision–recall performance. At a prespecified threshold report sensitivity, specificity and predictive values.",
   ],
   class: [
-    "Unordered classes",
+    "Three or more unordered categories",
     "Multinomial logistic regression",
     "Compare regularised multinomial regression with multiclass boosting.",
     "Check class-specific calibration, the confusion matrix, the unweighted mean of class-specific F1 scores (harmonic means of precision and recall) and log loss. Report rare classes separately.",
   ],
   ordinal: [
-    "Ordered categories",
+    "Three or more ordered categories",
     "Ordinal logistic regression",
     "Check proportional odds. If untenable, compare a partial proportional odds model or multinomial regression.",
     "Assess calibration at each cumulative threshold and report how far predictions miss by category. Define the cost of large errors.",
@@ -313,10 +317,10 @@ Object.assign(refs, {
 const causalDesigns = {
   trial: "Randomised assignment",
   observed: "Observational comparison of treatment at baseline",
-  long: "Treatment changes over time",
-  did: "Policy introduced across sites",
-  rd: "Eligibility set by a cutoff",
-  iv: "Proposed instrumental variable",
+  long: "Time-varying treatment strategies",
+  did: "Difference-in-differences analysis of policy adoption",
+  rd: "Regression discontinuity at an eligibility threshold",
+  iv: "Instrumental variable analysis",
 };
 function causalQuestions(s, ask) {
   // Previously saved answers can still trigger a pause without appearing in a new plan.
@@ -332,7 +336,7 @@ function causalQuestions(s, ask) {
   });
   if (s.protocol !== "yes") return;
   if (["trial", "observed"].includes(s.design)) {
-    ask("estimand", "Whose effect do you want to estimate?", {
+    ask("estimand", "Which causal effect will you estimate?", {
       average: s.design === "trial" ? "Average effect of assignment" : "Average treatment effect",
       ...(s.design === "observed" ? { treated: "Average effect among those treated" } : {}),
       subgroup: "Conditional average treatment effects",
@@ -1103,7 +1107,7 @@ function toolList(s, p) {
       if (t === "count") use("sm", "glm");
       if (t === "survival") s.compete === "no" ? use("surv", "rs") : use("cr", "rr", "rs");
     }
-    if (s.goal === "forecast") s.series === "irregular" ? use("sm", "time") : use("ts", "fable", "time");
+    if (s.goal === "forecast") s.sampling === "irregular" ? use("sm", "time") : use("ts", "fable", "time");
     if (s.goal === "detect") {
       if (s.unit === "shift") use("river", "cp");
       else {
@@ -1145,7 +1149,7 @@ function toolList(s, p) {
 const tips = {
   goal: "Choose the primary question your study will answer.",
   target:
-    "Binary — pathogen growth in a blood culture (yes or no). Unordered classes — organism group. Ordered categories — infection severity. Continuous — temperature. Count — infection-related admissions. Time to event — time to relapse.",
+    "Binary — pathogen growth in a blood culture (yes or no). Three or more unordered categories — organism group. Three or more ordered categories — infection severity. Continuous — temperature. Count — infection-related admissions. Time to event — time to relapse.",
   follow:
     "A pending culture is not a negative result. For outcomes assessed over time, check that follow-up covers the full horizon.",
   compete: "Death can prevent observation of a subsequent infection relapse.",
@@ -1157,7 +1161,7 @@ const tips = {
     "Select the data available at the intended decision time. For example, include vital signs recorded before blood collection and exclude subsequent culture results.",
   trace: "Choose the signal or repeated measurement used as a predictor.",
   sampling:
-    "Hourly observations are regularly spaced. Measurements taken only at clinic visits may be irregular.",
+    "A missed scheduled measurement creates a gap in a fixed schedule. Measurements triggered by symptoms may depend on the patient’s health.",
   absent: "A specialist centre may collect measurements unavailable at a smaller clinic.",
   priority:
     "For patient-level interpretation, compare the same model output and reference group across patients.",
@@ -1169,9 +1173,8 @@ const tips = {
     "Count independent patients, events and forecast windows. Many rows can come from very few participants.",
   state: "Example — define acceptable error or alert burden before looking at validation results.",
   series:
-    "One series — daily hospital admissions. Many — daily admissions for each ward. Irregular — lab measurements at unscheduled visits.",
-  horizon:
-    "One step — tomorrow. Several steps — each of the next seven days. Long range — planning capacity several months ahead.",
+    "Count the separate sequences of values you want to predict. Several predictors for one hospital’s daily admissions still give one target time series.",
+  horizon: "The forecast horizon is the time between making a prediction and the time it refers to.",
   season: "Daily admissions may have a weekly cycle. Check for recurrent patterns using training data only.",
   future: "Public holidays are known in advance. Tomorrow’s observed laboratory values are not.",
   kind: "Temperature is continuous. Admissions are counts. A rare procedure may have zero cases on most days.",
@@ -1282,13 +1285,17 @@ function illustrative(s, p) {
     }[s.annotations];
   return {
     forecast:
-      s.series === "irregular"
-        ? "Forecast the next creatinine value at a specified elapsed time after the last sample."
+      s.kind === "real"
+        ? "Forecast serum creatinine 48 hours after admission and define how to handle patients without a measurement in that window."
         : "Forecast the number of hospital admissions for influenza at a prespecified horizon using data available at the forecast date.",
     patterns: tips.explore,
   }[s.goal];
 }
 
+const intervals = {
+  regular: "At fixed intervals, such as every hour",
+  irregular: "At unequal intervals, such as unscheduled clinic visits",
+};
 function questions(s) {
   let q = [];
   function ask(k, label, choices) {
@@ -1308,8 +1315,8 @@ function questions(s) {
       Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v[0]])),
     );
     if (s.target === "binary")
-      ask("follow", "Can you determine the outcome by the target time for everyone?", {
-        yes: "Yes, or measured at baseline",
+      ask("follow", "Can you ascertain the binary outcome for every participant at the specified time?", {
+        yes: "Yes, including outcomes measured at baseline",
         no: "No, follow-up can end earlier",
         unknown: "Unsure",
       });
@@ -1328,37 +1335,37 @@ function questions(s) {
         caseControl: "Cases and controls selected by outcome",
         other: "Other sampling design or unsure",
       });
-    if (["binary", "class"].includes(s.target)) ask("rare", "Are some outcomes rare?", yes);
+    if (["binary", "class"].includes(s.target))
+      ask("rare", "Are any outcome categories infrequent in the study population?", yes);
   }
   if (s.goal === "forecast") {
-    ask("series", "What will you forecast?", {
-      one: "One regularly sampled series",
-      panel: "Many regularly sampled series",
-      irregular: "Irregular observations",
+    ask("series", "How many time series will you forecast?", {
+      one: "One time series, such as daily admissions to one hospital",
+      panel: "Multiple time series, such as daily admissions at each hospital",
     });
-    ask("horizon", "What is the main forecast horizon?", {
-      one: "One step",
-      many: "Several steps",
-      long: "Long range",
+    ask("sampling", "When are observations recorded?", intervals);
+    ask("horizon", "How many forecast horizons will you evaluate?", {
+      one: "One horizon, such as 7 days ahead",
+      many: "Multiple horizons, such as 1, 3 and 7 days ahead",
     });
-    ask("season", "Is there a repeating cycle?", yes);
-    ask("future", "Additional predictors at the forecast origin", {
-      known: "Future values known in advance",
+    if (s.sampling !== "irregular") ask("season", "Is there evidence of seasonality?", yes);
+    ask("future", "Which additional predictors will be available when you issue the forecast?", {
+      known: "At least one predictor has known future values",
       past: "Only past measurements available",
       none: "No additional predictors",
     });
     ask("kind", "What values can the target take?", {
       real: "Continuous values",
-      counts: "Non-negative counts",
-      sparse: "Intermittent counts with many zeros",
+      counts: "Counts without prolonged runs of zeros",
+      sparse: "Intermittent counts with long runs of zeros",
     });
   }
   if (s.goal === "detect") {
     ask("unit", "What could be anomalous?", {
-      row: "Patient record · unusual combination of findings",
+      row: "Individual record with an unusual combination of findings",
       point: "Time point · unexpected glucose reading",
       episode: "Episode · sustained fall in oxygen saturation",
-      shift: "Population or device · sudden rise in reported infections",
+      shift: "Change in the distribution of observations, such as an increase in infection reports",
     });
     if (s.unit !== "shift")
       ask("truth", "Which examples are available?", {
@@ -1372,10 +1379,10 @@ function questions(s) {
     });
   }
   if (s.goal === "patterns")
-    ask("explore", "What are you looking for?", {
-      groups: "Subgroups",
-      map: "Low-dimensional representation",
-      density: "Irregular groups and noise",
+    ask("explore", "What is the primary objective of the exploratory analysis?", {
+      groups: "Identify subgroups by similarity between observations",
+      map: "Reduce the number of dimensions while preserving structure",
+      density: "Identify dense regions separated by low-density regions",
     });
   if (s.goal === "vision")
     ask("annotations", "Which annotation will you evaluate in this analysis?", {
@@ -1395,7 +1402,7 @@ function questions(s) {
       vitals: "Repeated vital signs or lab values",
       other: "Other sampled signals",
     });
-    ask("sampling", "How are the observations sampled?", { regular: "Regular", irregular: "Irregular" });
+    ask("sampling", "When are observations recorded?", intervals);
   }
   if (q.some((o) => o.k === "inputs") && s.inputs?.length > 1)
     ask("absent", "Can an input type be absent at use time?", yes);
@@ -1406,7 +1413,7 @@ function questions(s) {
       transparent: "Explain individual predictions",
     });
   if (["predict", "forecast"].includes(s.goal))
-    ask("quality", "Are target definitions and input timing verified?", {
+    ask("quality", "Have you verified the outcome definition and when predictors become available?", {
       yes: "Yes, checked against source definitions",
       no: "No, or unresolved timing concerns",
     });
@@ -1417,13 +1424,22 @@ function questions(s) {
       ? "What should the evaluation represent?"
       : "Which settings should you evaluate? Select all that apply.",
     s.goal === "forecast" && s.series === "one"
-      ? { later: "Later periods of this series", other: "New independent series" }
-      : {
-          new: "New independent cases, one row each",
-          repeat: "New patients, multiple rows per patient",
-          later: "Future observations in known units",
-          site: "A different hospital or site",
-        },
+      ? {
+          later: "Later observations in this time series",
+          other: "Independent time series from other patients or sites",
+        }
+      : s.goal === "forecast"
+        ? {
+            later: "Later observations in the same time series",
+            repeat: "Time series from patients excluded from training",
+            site: "Time series from hospitals excluded from training",
+          }
+        : {
+            new: "New independent patients or cases, one observation each",
+            repeat: "New patients, multiple rows per patient",
+            later: "Later observations from the same patients or sites",
+            site: "A different hospital or site",
+          },
   );
   if (s.unitSplit === "other" && s.series === "one") return q;
   if (["predict", "forecast", "vision"].includes(s.goal))
@@ -1527,6 +1543,7 @@ const examples = {
       goal: "forecast",
       quality: "yes",
       series: "one",
+      sampling: "regular",
       horizon: "many",
       season: "yes",
       future: "known",
@@ -1730,21 +1747,18 @@ function plan(s) {
     if (s.series === "one" && s.unitSplit !== "later")
       return stop(
         "Check the evaluation target",
-        "A single series supports testing on later periods. To test transfer to new patients or sites, obtain separate series from those units.",
+        "A single time series supports evaluation at later times. To test transfer to new patients or sites, obtain separate series from those units.",
       );
-    if (s.horizon === "long" && s.season !== "yes")
-      warn(
-        "Define the long horizon in elapsed time. With no established seasonal cycle, specify a duration before backtesting.",
-      );
-    if (s.series === "irregular") {
+    if (s.sampling === "irregular") ref("visits");
+    if (s.sampling === "irregular") {
       title = "Define forecast times first";
       add(
         "Respect irregular sampling",
-        "Define the target at fixed elapsed horizons. Compare the last available observation with a continuous-time state-space model. Record gaps and measurement frequency. If aggregating to a grid, use past-only bins and distinguish no observation from zero.",
+        "Specify the forecast horizon in elapsed time and define the window for observing the outcome. Assess whether visit timing depends on disease severity. Compare the last available observation with a continuous-time state-space model suited to the outcome. Record gaps and measurement frequency. If aggregating to a grid, use past-only bins and distinguish no observation from zero.",
       );
     } else {
       add(
-        "Build an honest baseline",
+        "Specify a reference forecast",
         s.season === "yes"
           ? "Predict the value from the same phase of the last available cycle. For daily beds and a weekly cycle, use the most recent observed matching weekday. Also test the last value."
           : "Carry the last value forward. Inspect trends and possible cycles on training data before adding drift or seasonal terms.",
@@ -1758,7 +1772,7 @@ function plan(s) {
             : "Compare a zero forecast, a Croston-type method for intermittent demand and a two-part model for occurrence and positive magnitude. Check performance on non-zero periods.",
       );
     }
-    if (s.series !== "irregular" && s.support === "reviewed") {
+    if (s.sampling === "regular" && s.support === "reviewed") {
       ref("lags");
       add(
         "Test a nonlinear forecast",
@@ -1767,10 +1781,12 @@ function plan(s) {
     }
     if (s.series === "panel")
       add(
-        "Pool cautiously",
-        "Compare separate series models with a shared lag-based model. Construct lags within each series. Report unit-level and pooled error so large units cannot hide poor transfer.",
+        "Compare separate and pooled models",
+        s.sampling === "irregular"
+          ? "Compare individual and pooled models that account for elapsed time. Report errors for each time series and overall."
+          : "Compare separate models for each time series with a shared lag-based model. Construct lags within each series. Report unit-level and pooled error so large units cannot hide poor transfer.",
       );
-    if (s.series === "irregular" && s.kind !== "real")
+    if (s.sampling === "irregular" && s.kind !== "real")
       add(
         "Handle counts",
         "Use an exposure-aware count observation model and separate measurement gaps from zero events.",
@@ -1781,15 +1797,17 @@ function plan(s) {
         known:
           "Include only covariates actually known at the origin, such as calendar indicators. Archive the version available then.",
         past: "Lag predictors or forecast them within each training window. Never substitute their realised future values.",
-        none: "Build lags and rolling summaries from observations available at the origin.",
+        none: "Use only observations available at the forecast origin. Define lookback windows in elapsed time.",
       }[s.future],
     );
     add(
       "Backtest chronologically",
       {
-        one: "Advance the origin one step at a time.",
-        many: "Compare direct horizon-specific forecasts with recursion using predicted values for unavailable lags.",
-        long: "Reserve complete forecast windows and check whether enough cycles remain. Describe historical scenarios if long-range accuracy is not estimable.",
+        one: "At each forecast origin, evaluate the same prespecified time ahead.",
+        many:
+          s.sampling === "irregular"
+            ? "Evaluate each elapsed time separately using prespecified observation windows. Report how many outcomes were observed."
+            : "Compare a separate model for each horizon with repeated one-step forecasts using predicted values for unavailable lags.",
       }[s.horizon] +
         " Refit on expanding or sliding windows and score each horizon separately. Keep the final period untouched.",
     );
@@ -1876,7 +1894,7 @@ function plan(s) {
   if (g === "patterns") {
     if (s.explore === "map") ref("pcaReview");
     else ref("clusterStability", "cluster");
-    title = { groups: "Subgroup discovery", map: "Dimension reduction", density: "Density-based clustering" }[
+    title = { groups: "Cluster analysis", map: "Dimension reduction", density: "Density-based clustering" }[
       s.explore
     ];
     add(
@@ -1938,6 +1956,7 @@ function plan(s) {
     );
   }
   if (s.inputs) {
+    if (s.inputs.includes("signal") && s.sampling === "irregular" && s.trace === "vitals") ref("visits");
     if (s.inputs.includes("signal"))
       add(
         "Prepare the time series",
@@ -1950,7 +1969,7 @@ function plan(s) {
               other:
                 "Record sampling rate and units. Define window length and overlap. Verify filters and avoid using future samples for real-time predictions.",
             }[s.trace]
-          : "For irregular lab or vital-sign series, record the elapsed time between visits and the observation process. Keep missingness distinct from a measured zero.",
+          : "Record elapsed time between observations and examine why intervals vary. Distinguish dropped samples from deliberately irregular measurements. Keep missingness distinct from a measured zero.",
       );
     for (const key of s.inputs) {
       const phrase = {
@@ -2004,7 +2023,7 @@ function plan(s) {
     );
   if (s.support === "unknown")
     warn(
-      "Plan effective sample size before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
+      "Assess sample size requirements before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
     );
   if (s.unitSplit) {
     if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))
@@ -2039,7 +2058,7 @@ function plan(s) {
   else if (s.state === "pass")
     add(
       "Confirm independently",
-      "Freeze the full protocol, including thresholds. Evaluate on independent data, report uncertainty and assess relevant subgroups. Passing internal criteria does not establish clinical utility.",
+      "Prespecify the full protocol, including thresholds. Evaluate on independent data, report uncertainty and assess relevant subgroups. Passing internal criteria does not establish clinical utility.",
     );
   else
     add(
@@ -2248,7 +2267,7 @@ function extend(s, p) {
       p.tools.push({ name, language, url: "https://" + path, why });
     }
   }
-  if (s.goal === "forecast" && s.series !== "irregular" && s.support === "reviewed") {
+  if (s.goal === "forecast" && s.sampling === "regular" && s.support === "reviewed") {
     offer(
       "Optional forecasting foundation models",
       "Compare Chronos or TimesFM with the same naïve baseline over identical forecast origins and horizons. Verify supported context lengths and covariates, possible pretraining overlap and performance around shifts. For counts, examine negative predictions and interval coverage.",
@@ -2618,7 +2637,7 @@ function evidenceFor(v, p) {
     is("text") && "textPaper",
     selections(v, "unitSplit").includes("site") && "diversity",
   );
-  if (!p.hold && v.goal === "forecast" && v.series !== "irregular" && v.support === "reviewed")
+  if (!p.hold && v.goal === "forecast" && v.sampling === "regular" && v.support === "reviewed")
     link("Forecasting models", "chronosPaper", "timesPaper");
   if (!p.hold && v.annotations === "mask") link("Segmentation models", "unet", "medsamPaper");
   link("Examples and model papers", ...p.sources.filter((k) => k !== "caution"));

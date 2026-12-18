@@ -52,6 +52,8 @@ This is a targeted selection of methodological papers, clinical examples and tec
 
 ## Forecasting
 
+- [Pullenayegum and Lim · Irregular observation times in longitudinal studies](https://pubmed.ncbi.nlm.nih.gov/24855119/)
+
 **Forecast origin** — Build features using past observations and evaluate on later periods.
 
 - [Hyndman & Athanasopoulos · Time series cross-validation](https://otexts.com/fpptr/tscv.html)

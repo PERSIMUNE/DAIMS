@@ -54,14 +54,27 @@ for (const target in r.targets) {
     );
   }
 }
-for (const series of ["one", "panel", "irregular"])
-  for (const horizon of ["one", "many", "long"])
-    for (const season of ["yes", "no", "unknown"])
-      for (const future of ["known", "past", "none"])
-        for (const kind of ["counts", "sparse", "real"]) {
-          const p = check({ ...sample("beds"), series, horizon, season, future, kind });
-          assert(p.steps.some((x) => x[0] === "Backtest chronologically"));
-        }
+for (const series of ["one", "panel"])
+  for (const sampling of ["regular", "irregular"])
+    for (const horizon of ["one", "many"])
+      for (const season of ["yes", "no", "unknown"])
+        for (const future of ["known", "past", "none"])
+          for (const kind of ["counts", "sparse", "real"]) {
+            const p = check({ ...sample("beds"), series, sampling, horizon, season, future, kind });
+            assert(p.steps.some((x) => x[0] === "Backtest chronologically"));
+          }
+
+for (const series of ["one", "panel"]) {
+  const irregular = { ...sample("beds"), series, sampling: "irregular" };
+  const plan = r.report(irregular);
+  assert(!plan.hold && plan.sources.includes("visits"));
+  assert(!plan.decisions.season);
+  assert(!plan.tools.some((t) => ["Chronos", "TimesFM"].includes(t.name)));
+  assert(!r.report({ ...irregular, sampling: undefined }));
+  assert(!r.report({ ...irregular, series: "irregular" }));
+  assert(!r.report({ ...irregular, horizon: "long" }));
+  if (series === "panel") assert(!r.report({ ...irregular, unitSplit: "site" }).hold);
+}
 for (const unit of ["row", "point", "episode", "shift"])
   for (const truth of ["normal", "both", "mixed"])
     for (const action of ["batch", "live"]) {
@@ -236,7 +249,7 @@ assert(starter.tools.some((t) => t.name === "mice"));
 assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
 assert.equal(r.report(sample("clinic"), "bad").checklist, null);
 assert(names(sample("beds")).includes("TimesFM"));
-assert(!names({ ...sample("beds"), series: "irregular" }).includes("Chronos"));
+assert(!names({ ...sample("beds"), sampling: "irregular" }).includes("Chronos"));
 assert(names(sample("bp")).includes("TabPFN"));
 assert(names(sample("notes")).includes("BioBERT"));
 assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
@@ -517,8 +530,17 @@ function mapTest() {
   assert.equal((elements.branches.innerHTML.match(/class="limb"/g) || []).length, 6);
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
+    click({ aim: g });
     const q = r.questions({ goal: g })[1];
-    assert.deepEqual(Object.keys(inspect("limbs")[g][2]), Object.keys(q.choices));
+    assert.equal(
+      (elements.diagram.innerHTML.match(/data-leaf=/g) || []).length,
+      Object.keys(q.choices).length,
+    );
+    assert(!elements.diagram.innerHTML.includes("undefined"));
+    for (const k of Object.keys(q.choices))
+      assert(elements.diagram.innerHTML.includes('data-leaf="' + k + '"'));
+
+    assert.deepEqual(Object.keys(inspect("limbs")[g][2]).sort(), Object.keys(q.choices).sort());
     click({ branch: g });
     assert(!elements.mapPreview.innerHTML.includes("undefined"));
     for (const key of Object.keys(q.choices)) {
@@ -534,7 +556,7 @@ function mapTest() {
       leaves++;
     }
   }
-  assert.equal((elements.branches.innerHTML.match(/data-leaf=/g) || []).length, leaves);
+  assert.equal(leaves, 25);
   click({ branch: "predict", leaf: "survival" });
   const view = elements.mapPreview.innerHTML;
   assert.equal(view.split("verified outcome labels").length - 1, 1);

@@ -16,8 +16,8 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>This guide covers clinical prediction, forecasting, anomaly detection, exploratory analysis, image localisation and segmentation, and selected causal questions. It includes statistical benchmarks and methods for estimating treatment effects.</p>
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
-<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design overview</h1><div class="row"><button data-map="all">All criteria</button><button class="primary" data-map="close">Open guide</button></div></div>
-<div id="overview"><p class="sub">Select a research aim or branch to see the relevant decisions and start a plan.</p><div class="tree"><div class="root">What is your research aim?</div><div id="branches"></div></div></div>
+<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><div class="row"><button data-map="all">All criteria</button><button class="primary" data-map="close">Open guide</button></div></div>
+<div id="overview"><p class="sub">Choose a primary research aim. Follow the arrows and select a blue box in the first row to review the study criteria. Methods are examples.</p><div id="branches"></div><div id="diagram" tabindex="0"></div></div>
 <section id="mapPreview" hidden tabindex="-1" aria-label="Decision criteria"></section>
 </section>
 <div id="guideView">
@@ -27,7 +27,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <button id="current" hidden>Reconnect current checklist</button>
 <select id="cases" aria-label="Try an example"></select>
 <button id="reset">Reset</button>
-<button id="openMap" data-map="open" aria-controls="mapView">All branches →</button>
+<button id="openMap" data-map="open" aria-controls="mapView">Study design flowchart →</button>
 </div>
 <div id="notice" role="status"></div>
 <div id="linkbox" aria-live="polite"></div>
@@ -160,7 +160,7 @@ function toolCards(p){
 /*MAP_JS*/
 function questionTip(s,k){
  if(k==="goal")return "";
- if(k==="recruitment")return tips.recruitment+' <a target="_blank" rel="noopener noreferrer" href="'+refs.oxford[1]+'">Study design overview</a> · <a target="_blank" rel="noopener noreferrer" href="'+refs.nccmt[1]+'">Identify a published study design</a>';
+ if(k==="recruitment")return tips.recruitment+' <a target="_blank" rel="noopener noreferrer" href="'+refs.oxford[1]+'">Study design flowchart</a> · <a target="_blank" rel="noopener noreferrer" href="'+refs.nccmt[1]+'">Identify a published study design</a>';
  if(k==="inputs")return "";
  if(k==="labels"&&!["binary","class"].includes(s.target))return "Check the outcome definition, measurement method and observation window.";
  if(k==="unit"&&s.unit&&s.unit!=="row")return "";
@@ -266,9 +266,10 @@ $("fields").onchange=e=>{const k=e.target.id,done=!!last;
    $("results").scrollIntoView({block:"start"});
  }else $(k)?.focus({preventScroll:true})};
 function focusField(k){const a=$(k==="inputs"?"mode-table":k);a?.focus();a?.scrollIntoView({block:"center"})}
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches?.(".route")){e.preventDefault();mapClick(e.target.dataset)}});
 document.addEventListener("click",e=>{
- let b=e.target.closest("button");if(!b)return;let d=b.dataset;
- if(d.map||d.branch){mapClick(d);return}
+ let b=e.target.closest("button, .route");if(!b)return;let d=b.dataset;
+ if(d.map||d.branch||d.aim){mapClick(d);return}
  if(d.library){const kit=document.querySelector("details.software");kit.open=true;kit.scrollIntoView({block:"start"})}
  if(d.lang){
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
