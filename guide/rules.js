@@ -320,7 +320,7 @@ const causalDesigns = {
   unknown: "Assignment mechanism unclear",
 };
 function causalQuestions(s, ask) {
-  ask("design", "How was exposure assigned?", causalDesigns);
+  ask("design", "Which design or identification strategy is primary?", causalDesigns);
   if (!s.design || s.design === "unknown") return;
   ask("protocol", "Are eligibility, time zero, intervention, comparator and follow-up defined?", {
     yes: "Yes, in a study protocol",
@@ -604,6 +604,18 @@ function causalPlan(s) {
 }
 
 const catalog = {
+  chest: [
+    "TorchXRayVision",
+    "Python",
+    "github.com/mlmed/torchxrayvision",
+    "For chest radiographs only. Check view, labelling conventions and the source of pretrained weights before comparing classifiers or segmentation models.",
+  ],
+  records: [
+    "PyHealth",
+    "Python",
+    "pyhealth.readthedocs.io/en/latest/",
+    "For longitudinal electronic health records organised by patient and visit. Compare sequence models with a baseline using only information recorded by the prediction time.",
+  ],
   chronos: [
     "Chronos",
     "Python",
@@ -1098,6 +1110,12 @@ function toolList(s, p) {
     if (s.goal === "patterns")
       s.explore === "map" ? use("pca", "rp") : use("cluster", s.explore === "density" ? "db" : "rcl");
     if (s.goal === "vision") use("mon", "tv");
+    if (
+      (s.goal === "vision" && s.annotations === "mask") ||
+      (s.goal === "predict" && s.inputs?.includes("image") && ["binary", "class"].includes(s.target))
+    )
+      use("chest");
+    if (s.goal === "predict" && s.trace === "vitals") use("records");
     if (s.inputs?.includes("signal")) {
       if (s.trace === "vitals" || s.sampling === "irregular") use("time");
       else {
@@ -1180,13 +1198,7 @@ const tips = {
 function illustrative(s, p) {
   if (p.title === "Address missing outcomes")
     return "A missing symptom score at six months provides no event time. Investigate how attendance differed across arms.";
-  if (
-    p.hold &&
-    s.target === "survival" &&
-    s.compete === "unknown" &&
-    s.labels !== "none" &&
-    s.quality === "yes"
-  )
+  if (p.hold && s.target === "survival" && s.compete === "unknown")
     return "Death before infection relapse precludes a later relapse. Decide whether death is a competing event or part of a composite endpoint.";
   if (p.hold && s.goal === "predict" && s.target !== "binary" && s.labels === "none")
     return "Identify a reliable reference outcome before assessing predictive accuracy.";
@@ -1300,6 +1312,7 @@ function questions(s) {
       });
     if (s.target === "survival") ask("compete", "Can another event prevent the event of interest?", yes);
     if (s.target === "binary" && ["no", "unknown"].includes(s.follow)) return q;
+    if (s.target === "survival" && s.compete === "unknown") return q;
     ask("labels", "Do you have verified outcome labels for training?", {
       all: "Yes, for the training sample",
       some: "Only for a subset",
@@ -1320,7 +1333,11 @@ function questions(s) {
       panel: "Many regularly sampled series",
       irregular: "Irregular observations",
     });
-    ask("horizon", "How far ahead?", { one: "One step", many: "Several steps", long: "Long range" });
+    ask("horizon", "What is the main forecast horizon?", {
+      one: "One step",
+      many: "Several steps",
+      long: "Long range",
+    });
     ask("season", "Is there a repeating cycle?", yes);
     ask("future", "Additional predictors at the forecast origin", {
       known: "Future values known in advance",
@@ -1358,7 +1375,7 @@ function questions(s) {
       density: "Irregular groups and noise",
     });
   if (s.goal === "vision")
-    ask("annotations", "Available image annotations", {
+    ask("annotations", "Which annotation will you evaluate in this analysis?", {
       mask: "Pixel or voxel masks",
       box: "Bounding boxes",
       point: "Point annotations",
@@ -1380,7 +1397,7 @@ function questions(s) {
   if (q.some((o) => o.k === "inputs") && s.inputs?.length > 1)
     ask("absent", "Can an input type be absent at use time?", yes);
   if (s.goal === "predict")
-    ask("priority", "What is the main priority for this prediction?", {
+    ask("priority", "What should the prediction support? Select all that apply.", {
       risk: "Estimate an absolute risk or value",
       rank: "Prioritise cases for review",
       transparent: "Explain individual predictions",
@@ -1393,7 +1410,9 @@ function questions(s) {
   if (s.quality === "no") return q;
   ask(
     "unitSplit",
-    "What should the evaluation represent?",
+    s.series === "one"
+      ? "What should the evaluation represent?"
+      : "Which settings should you evaluate? Select all that apply.",
     s.goal === "forecast" && s.series === "one"
       ? { later: "Later periods of this series", other: "New independent series" }
       : {
@@ -1586,7 +1605,8 @@ function plan(s) {
     );
   if (g === "predict") {
     ref("clinical");
-    if (s.unitSplit === "site" || s.unitSplit === "later" || s.state === "pass") ref("external");
+    if (selections(s, "unitSplit").some((key) => ["site", "later"].includes(key)) || s.state === "pass")
+      ref("external");
     if (s.rare === "yes" && s.target === "binary") ref("rarePR");
     if (["binary", "survival"].includes(s.target)) ref("size");
     const specific = {
@@ -1657,42 +1677,47 @@ function plan(s) {
         "Keep the evaluation sample representative. Restrict class balancing to training folds. Account separately for the sampling design in evaluation. Check probability calibration after any prevalence change.",
       );
     add("Measure performance", metric);
-    if (s.target === "binary" && s.priority === "risk")
+    if (s.target === "binary" && selections(s, "priority").includes("risk"))
       add(
         "If risk will trigger action",
         "Specify the action and clinically plausible thresholds. On representative evaluation data, compare net benefit with acting on everyone, acting on no one and current practice. Report uncertainty and check calibration in prespecified groups.",
       );
-    ref("caution");
-    add(
-      "Explain a prediction for two patients",
-      "Use held-out cases, a common reference population and the same output scale. " +
-        (s.target === "class"
-          ? "Choose the same class for both patients. "
-          : s.target === "survival"
-            ? "Choose the same event, time horizon and risk definition for both patients. A hazard score is different from absolute risk. "
-            : s.target === "ordinal"
-              ? "Use the same cumulative probability threshold. "
-              : s.target === "count"
-                ? "Compare rates at the same exposure. "
-                : "") +
-        "Compare local contributions feature by feature. With Shapley additive explanations (SHAP), verify that the reference plus all contributions reconstructs the model output. Correlated variables may share attribution. Check stability across folds and plausible reference groups.",
-    );
-    if (s.target === "binary" || s.target === "class")
+    if (selections(s, "priority").includes("transparent")) {
+      ref("caution");
       add(
-        "Illustrative comparison",
-        "Suppose the reference probability is 20%. For patient A, the first feature adds 10 percentage points and all others add 5, giving 35%. For patient B, the same feature adds 2 and the rest subtract 4, giving 18%. Of the 17-point gap, 8 points come from the first feature and 9 from the others. Do not apply this arithmetic to log odds or infer a treatment effect.",
+        "Explain a prediction for two patients",
+        "Use held-out cases, a common reference population and the same output scale. " +
+          (s.target === "class"
+            ? "Choose the same class for both patients. "
+            : s.target === "survival"
+              ? "Choose the same event, time horizon and risk definition for both patients. A hazard score is different from absolute risk. "
+              : s.target === "ordinal"
+                ? "Use the same cumulative probability threshold. "
+                : s.target === "count"
+                  ? "Compare rates at the same exposure. "
+                  : "") +
+          "Compare local contributions feature by feature. With Shapley additive explanations (SHAP), verify that the reference plus all contributions reconstructs the model output. Correlated variables may share attribution. Check stability across folds and plausible reference groups.",
       );
-    warnings.push(
-      "Feature contributions explain the fitted model. They do not establish why a patient experienced an outcome or what an intervention would change.",
-    );
+      if (s.target === "binary" || s.target === "class")
+        add(
+          "Illustrative comparison",
+          "Suppose the reference probability is 20%. For patient A, the first feature adds 10 percentage points and all others add 5, giving 35%. For patient B, the same feature adds 2 and the rest subtract 4, giving 18%. Of the 17-point gap, 8 points come from the first feature and 9 from the others. Do not apply this arithmetic to log odds or infer a treatment effect.",
+        );
+      warnings.push(
+        "Feature contributions explain the fitted model. They do not establish why a patient experienced an outcome or what an intervention would change.",
+      );
+    }
+    const priorities = {
+      risk: "Evaluate the predictions on their original scale. Compare observed and predicted values across clinically relevant ranges and subgroups.",
+      rank: "Define a review capacity and a priority criterion. Measure how many relevant cases are captured at that capacity and examine missed cases.",
+      transparent:
+        "Start with a sparse model or additive effects. Check coefficient or explanation stability across resamples. An association is not a causal explanation.",
+    };
     add(
       "Match the intended use",
-      {
-        risk: "Evaluate the predictions on their original scale. Compare observed and predicted values across clinically relevant ranges and subgroups.",
-        rank: "Define a review capacity and a priority criterion. Measure how many relevant cases are captured at that capacity and examine missed cases.",
-        transparent:
-          "Start with a sparse model or additive effects. Check coefficient or explanation stability across resamples. An association is not a causal explanation.",
-      }[s.priority],
+      selections(s, "priority")
+        .map((key) => priorities[key])
+        .join(" "),
     );
   }
   if (g === "forecast") {
@@ -1979,20 +2004,25 @@ function plan(s) {
       "Plan effective sample size before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
     );
   if (s.unitSplit) {
-    if (g === "predict" && ["repeat", "site"].includes(s.unitSplit)) ref("grouped");
-    if (g === "predict" && s.unitSplit === "repeat") ref("identity");
-    const split = {
+    if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))
+      ref("grouped");
+    if (g === "predict" && selections(s, "unitSplit").includes("repeat")) ref("identity");
+    const partitions = {
       new: "Verify the independent unit. Unique visit or recording identifiers do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
       repeat:
         "Keep all records from one patient in the same partition. Resample patients when estimating uncertainty. Define whether performance is per patient or per observation and how multiple predictions are combined.",
       later:
         "Use chronological splits. Allow only history available at the cutoff and remove training examples whose target window extends into evaluation.",
       site: "Reserve entire sites for evaluation. Check case mix, acquisition differences and patients appearing at multiple sites.",
-    }[s.unitSplit];
+    };
+    const settings = selections(s, "unitSplit");
+    const split =
+      (settings.length > 1 ? "Report each evaluation separately. " : "") +
+      settings.map((key) => partitions[key]).join(" ");
     add(
       "Partition before preprocessing",
       split +
-        ((g === "forecast" || (g === "detect" && s.unit !== "row")) && s.unitSplit !== "later"
+        ((g === "forecast" || (g === "detect" && s.unit !== "row")) && !settings.includes("later")
           ? " Preserve time order within each partition."
           : "") +
         " Estimate all learned transformations within training folds.",
@@ -2036,13 +2066,31 @@ function plan(s) {
   steps.sort((a, b) => order(a[0]) - order(b[0]));
   return finish();
 }
+const supplemental = { priority: "otherPriorities", unitSplit: "otherSettings" };
+function selections(s, key) {
+  const extras = s[supplemental[key]];
+  return [s[key], ...(Array.isArray(extras) ? extras : [])].filter(Boolean);
+}
 function visible(s) {
   const out = {};
   for (const { k, choices } of questions(s)) {
     if (k === "inputs") {
       const a = Object.keys(choices).filter((v) => s.inputs?.includes(v));
       if (a.length) out.inputs = a;
-    } else if (Object.hasOwn(choices, s[k])) out[k] = s[k];
+    } else if (Object.hasOwn(choices, s[k])) {
+      out[k] = s[k];
+      if (Object.hasOwn(supplemental, k) && !choices.other) {
+        const values = selections(s, k);
+        const extra = Object.keys(choices).filter(
+          (v) =>
+            v !== s[k] &&
+            values.includes(v) &&
+            !(v === "new" && values.includes("repeat")) &&
+            !(v === "repeat" && s[k] === "new"),
+        );
+        if (extra.length) out[supplemental[k]] = extra;
+      }
+    }
   }
   return out;
 }
@@ -2154,7 +2202,10 @@ function checklist(code, s, p) {
       ![24, 23, 22].includes(n) &&
       !(
         n === 16 &&
-        (s.goal === "forecast" || s.target === "survival" || s.unitSplit === "later" || s.goal === "effect")
+        (s.goal === "forecast" ||
+          s.target === "survival" ||
+          selections(s, "unitSplit").includes("later") ||
+          s.goal === "effect")
       )
     )
       continue;
@@ -2357,6 +2408,12 @@ function observations(z) {
         ") · highest missingness in one predictor " +
         pct(z.mostMissing, z.rows),
     );
+  if (z.classes === 2 && z.smallestClass !== undefined && z.missingOutcomes !== undefined)
+    lines.push(
+      "The smaller class accounts for " +
+        pct(z.smallestClass, z.rows - z.missingOutcomes) +
+        " of labelled rows. Confirm which class defines the event.",
+    );
   if ("missingOutcomes" in z)
     lines.push(z.missingOutcomes + " missing outcomes (" + pct(z.missingOutcomes, z.rows) + ")");
   if (z.classes)
@@ -2410,10 +2467,10 @@ function implications(s, z, c) {
       .join(" · ");
     add(
       reason,
-      (s.unitSplit === "new" ? "Reconsider the one-row-per-case assumption. " : "") +
+      (selections(s, "unitSplit").includes("new") ? "Reconsider the one-row-per-case assumption. " : "") +
         (failed(4) ? "Inspect duplicate rows or columns before splitting. " : "") +
         "Confirm what an identifier represents. " +
-        (s.unitSplit === "later"
+        (selections(s, "unitSplit").includes("later") && !selections(s, "unitSplit").includes("repeat")
           ? "For future visits, split by time and use only earlier history."
           : "For new patients, keep all visits from each patient together."),
     );
@@ -2451,7 +2508,10 @@ function implications(s, z, c) {
   if (z?.predictors && s.goal === "predict")
     add(
       "Model complexity · " + z.predictors + " predictor columns",
-      "Count parameters after encoding categories, interactions and nonlinear effects. Plan sample size using independent units and outcome frequency before tuning.",
+      (z.predictors >= z.rows
+        ? "There are at least as many predictor columns as rows. Consider dimension reduction within training folds. "
+        : "") +
+        "Count candidate parameters after encoding categories, interactions and nonlinear effects. Plan sample size using independent units and outcome frequency. With many predictors, compare regularisation and fit feature selection inside training folds.",
     );
   if (failed(10) || failed(11) || failed(12))
     add(
@@ -2510,10 +2570,15 @@ function evidenceFor(v, p) {
     link("Dataset review", "dataQuality", p.checklist && "kahn", hasMissing && pred && "missing");
   if (v.quality === "no" || pred) link("Timing and eligibility", "leakage");
   if (v.state === "fail" || v.quality === "no") link("Evaluation safeguards", "reproducibility");
-  if (pred && (v.state === "pass" || v.unitSplit === "site")) link("Validation sample size", "externalSize");
+  if (pred && (v.state === "pass" || selections(v, "unitSplit").includes("site")))
+    link("Validation sample size", "externalSize");
   if (v.recruitment)
     link("Participant selection", v.recruitment !== "consecutive" && "sampleRisk", "spectrum");
-  if (v.unitSplit === "repeat" || p.profile?.repeatedIDs || p.checklist?.failed.includes(2))
+  if (
+    selections(v, "unitSplit").includes("repeat") ||
+    p.profile?.repeatedIDs ||
+    p.checklist?.failed.includes(2)
+  )
     link("Repeated measurements", "identity", "grouped");
   link(
     "Methods",
@@ -2530,10 +2595,11 @@ function evidenceFor(v, p) {
       ["binary", "survival"].includes(v.target) && "events",
       v.target === "binary" && "calibration",
       v.target === "binary" && v.rare === "yes" && "imbalance",
-      v.target === "binary" && v.priority === "risk" && "utility",
+      v.target === "binary" && selections(v, "priority").includes("risk") && "utility",
       v.target === "binary" && !p.hold && "baseline",
     );
-    if (!p.hold) link("Interpretation", "shapley", "caution");
+    if (!p.hold && selections(v, "priority").includes("transparent"))
+      link("Interpretation", "shapley", "caution");
   }
   if (v.goal === "detect" && v.unit === "row") link("Record review", "labAnomaly");
   if (causal)
@@ -2547,7 +2613,7 @@ function evidenceFor(v, p) {
     "Input data",
     v.trace === "eeg" && "eegPaper",
     is("text") && "textPaper",
-    v.unitSplit === "site" && "diversity",
+    selections(v, "unitSplit").includes("site") && "diversity",
   );
   if (!p.hold && v.goal === "forecast" && v.series !== "irregular" && v.support === "reviewed")
     link("Forecasting models", "chronosPaper", "timesPaper");
@@ -2558,7 +2624,7 @@ function evidenceFor(v, p) {
     "Reporting and appraisal",
     pred && "tripod",
     pred && "probast",
-    pred && v.unitSplit === "site" && "clustered",
+    pred && selections(v, "unitSplit").includes("site") && "clustered",
     v.goal === "vision" && "claim",
     v.goal === "forecast" && v.kind !== "real" && "epiforge",
     ["observed", "long"].includes(v.design) && "targetReport",
@@ -2577,7 +2643,7 @@ function report(s, code = "", profile = null) {
   if (z?.repeatedIDs && v.goal === "predict" && !p.sources.includes("identity")) p.sources.push("identity");
   if (!p.hold && z) {
     const issues = [];
-    if (v.unitSplit === "new" && z.repeatedIDs > 0) {
+    if (selections(v, "unitSplit").includes("new") && z.repeatedIDs > 0) {
       issues.push(
         "The selected evaluation assumes one row per independent case, but identifiers repeat. Check duplicates and the meaning of the identifier. For multiple recordings per person and a new-patient target, select multiple rows per patient.",
       );
@@ -2629,7 +2695,7 @@ function report(s, code = "", profile = null) {
   }
   const answers = q.map((o) => [
     o.label,
-    [v[o.k]]
+    (Object.hasOwn(supplemental, o.k) ? selections(v, o.k) : [v[o.k]])
       .flat()
       .map((x) => o.choices[x])
       .join(", "),
@@ -2646,7 +2712,7 @@ function report(s, code = "", profile = null) {
   final.checklist = checklist(code, v, final);
   if (z) final.profile = z;
   final.implications = implications(v, z, final.checklist);
-  if (!final.hold && v.goal === "predict" && v.unitSplit === "new" && z?.uniqueIDs)
+  if (!final.hold && v.goal === "predict" && selections(v, "unitSplit").includes("new") && z?.uniqueIDs)
     final.warnings.unshift(
       "Confirm that identifiers refer to people rather than records. Unique record identifiers cannot rule out patient overlap.",
     );

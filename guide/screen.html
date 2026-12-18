@@ -16,19 +16,20 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>This guide covers clinical prediction, forecasting, anomaly detection, exploratory analysis, image localisation and segmentation, and selected causal questions. It includes statistical benchmarks and methods for estimating treatment effects.</p>
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
-<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design decision tree</h1><button data-map="close">Open guide</button></div>
-<div class="row between"><p class="sub">Select an aim or a branch to compare its criteria. Methods are starting points.</p><button class="primary" data-map="all">Show all criteria ↓</button></div>
-<div class="tree"><div class="root">What is your research aim?</div><div id="branches"></div></div>
+<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><button data-map="close">Open guide</button></div>
+<div class="row flowTabs"><button id="simpleTab" data-map="simple" aria-pressed="true">Yes / No flowchart</button><button id="overviewTab" data-map="overview" aria-pressed="false">All branches</button><button data-map="all">All criteria</button></div>
+<div id="simpleFlow"></div>
+<div id="overview" hidden><p class="sub">Select an aim or a branch to compare its criteria. Methods are starting points.</p><div class="tree"><div class="root">What is your research aim?</div><div id="branches"></div></div></div>
 <section id="mapPreview" hidden tabindex="-1" aria-label="Decision criteria"></section>
 </section>
 <div id="guideView">
-<div id="intro"><h1>Study guide for clinical artificial intelligence and machine learning</h1><p>Choose a research question or import your DAIMS report if available.</p></div>
+<div id="intro"><h1>Study guide for clinical artificial intelligence and machine learning</h1><p>Choose one main objective per plan or import your DAIMS report if available.</p></div>
 <div class="row options">
 <button id="pick">Import DAIMS report (.xlsx) · optional</button><input id="upload" type="file" accept=".xlsx" hidden>
 <button id="current" hidden>Reconnect current checklist</button>
 <select id="cases" aria-label="Try an example"></select>
 <button id="reset">Reset</button>
-<button id="openMap" data-map="open" aria-controls="mapView">Explore decision tree →</button>
+<button id="openMap" data-map="open" aria-controls="mapView">Explore flowchart →</button>
 </div>
 <div id="notice" role="status"></div>
 <div id="linkbox" aria-live="polite"></div>
@@ -135,7 +136,7 @@ function hintFor(k){
   if(imported.target==="many_levels")return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
  }
  if(k==="inputs"&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
- if(k==="unitSplit"&&imported.ids==="repeated"&&state.series!=="one")return button("accept","repeat","Confirm repeated observations and test on new patients");
+ if(k==="unitSplit"&&imported.ids==="repeated"&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
  if(k==="quality"&&[1,6,10,16,20].some(n=>imported.code[n-1]==="F"))return '<p class="hint">Verify the flagged definitions, layout or timing before answering.</p>';
  return ""
 }
@@ -148,7 +149,8 @@ function change(k,v){
  if(k==="goal"){state={};example="";if(!imported)source=""}else if(presets[source]&&k!=="state"){source="";example=""}
  if(k==="inputs"){let a=new Set(state.inputs||[]);if(a.has(v))a.delete(v);else a.add(v);state.inputs=[...a]}
  else state[k]=v;
- if(k!=="state")delete state.state;
+ if(Object.hasOwn(supplemental,k))delete state[supplemental[k]];
+ if(!["state","rare","support"].includes(k))delete state.state;
  state=visible(state);
  draw();
 }
@@ -168,16 +170,71 @@ function questionTip(s,k){
  if(k==="labels"&&(s.trace||s.inputs))return "Confirm how the outcome was verified for each training record.";
  return tips[k]||"";
 }
+// These are explicit planning defaults only. No clinical fact is inferred.
+const defaults={rare:"unknown",support:"unknown",state:"start"};
+function planning(s){
+ const answers={...s},used=[];
+ for(const q of questions(s)){
+ if(Object.hasOwn(defaults,q.k)&&!s[q.k]){answers[q.k]=defaults[q.k];used.push(q.k)}
+ }
+ return {answers,used};
+}
+function toggleChoice(k,v){
+ const selected=new Set(selections(state,k));
+ if(selected.has(v))selected.delete(v);
+ else {
+ if(k==="unitSplit"&&["new","repeat"].includes(v))selected.delete(v==="new"?"repeat":"new");
+ selected.add(v);
+ }
+ const [first,...rest]=selected;
+ state[k]=first;
+ state[supplemental[k]]=rest;
+ delete state.state;
+ state=visible(state);draw();
+}
+function renderQuestion({k,label,choices},optional=false){
+ const value=state[k]||defaults[k];
+ const multi=k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
+ const short=["follow","compete","labels","quality","protocol","feedback","instrument","absent"].includes(k);
+ const buttons=multi||short;
+ let body;
+ if(buttons){
+ body='<fieldset><legend>'+label+'</legend><div class="row">'+Object.entries(choices).map(([v,title])=>{
+ const pressed=k==="inputs"?state.inputs?.includes(v):multi?selections(state,k).includes(v):value===v;
+ const attr=k==="inputs"?'data-mode="'+v+'"':'data-question="'+k+'" data-value="'+v+'"';
+ return '<button id="'+(k==="inputs"?"mode":k+"-option")+'-'+v+'" '+attr+' aria-pressed="'+!!pressed+'">'+title+'</button>';
+ }).join("")+'</div></fieldset>';
+ }else{
+ body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+(optional?'':'<option value="">Select an answer</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
+ }
+ const help=!value&&questionTip(state,k);
+ return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
+}
+function renderPlanFields(qs){
+ const core=qs.filter(q=>!Object.hasOwn(defaults,q.k)),first=core.findIndex(q=>!state[q.k]);
+ const visibleCore=first<0?core:core.slice(0,first+1);
+ const optional=qs.filter(q=>Object.hasOwn(defaults,q.k));
+ const progress=core.filter(q=>state[q.k]).length;
+ const summary=optional.map(q=>q.choices[state[q.k]||defaults[q.k]]);
+ const open=$("refine")?.open;
+ return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' core questions answered</div>'+visibleCore.map(q=>renderQuestion(q)).join("")+
+ (first<0&&optional.length?'<details id="refine" '+(open?'open':'')+'><summary>Refine the plan (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details><p class="guidehelp">'+optional.map((q,i)=>({rare:"Rare outcomes",support:"Sample size",state:"Evaluation"}[q.k])+' — '+summary[i]).join(' · ')+'</p>':'');
+}
 function draw(){
  $("cases").innerHTML='<option value="">Try an example…</option>'+Object.entries(examples).map(([k,v])=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+v[0]+'</option>').join("");
  $("study").hidden=!state.goal;
  $("workspace").className=state.goal?"layout":"welcome";
  $("reset").hidden=!state.goal&&!source;
- const qs=questions(state),missing=qs.filter(x=>!state[x.k]),n=qs.length-missing.length;
+ const qs=questions(state);
  const note=example?'<div class="exampleNote">Example starting point · '+examples[example][0]+'</div>':"";
- $("fields").innerHTML='<div class="bar"><div style="width:'+100*n/qs.length+'%"></div></div><div class="muted">'+(state.goal?n+" of "+qs.length+" questions answered":"Start with the study aim")+'</div>'+qs.slice(0,missing.length?qs.indexOf(missing[0])+1:qs.length).map(({k,label,choices})=>'<div class="question">'+(k==="inputs"?'<fieldset><legend>'+label+'</legend><div class="row">'+Object.entries(choices).map(([a,b])=>'<button id="mode-'+a+'" data-mode="'+a+'" aria-pressed="'+!!state.inputs?.includes(a)+'">'+b+'</button>').join("")+'</div></fieldset>':'<label for="'+k+'">'+label+'</label><select id="'+k+'"><option value="">Select an answer</option>'+Object.entries(choices).map(([a,b])=>'<option value="'+a+'" '+(a===state[k]?"selected":"")+'>'+b+'</option>').join("")+'</select>')+(!state[k]&&questionTip(state,k)?'<p class="guidehelp">'+questionTip(state,k)+'</p>':'')+(!state[k]||k==="inputs"?hintFor(k):"")+'</div>').join("");
+ $("fields").innerHTML=renderPlanFields(qs);
  linked();
- last=report(state,codeNow(),activeProfile());
+ const {answers,used}=planning(state);
+ last=report(answers,codeNow(),activeProfile());
+ if(last&&used.length){
+ last.planningDefaults=used;
+ last.answers=last.answers.map(([label,value],i)=>[label,value+(used.includes(qs[i].k)?" (planning default)":"")]);
+ }
  if(last&&!last.hold&&(["clinic","repeat"].includes(example)||["starter","repeated"].includes(source))&&state.target==="binary")last.illustration="Use information available during a clinic visit to estimate whether a follow-up visit will occur within 30 days.";
  if(last&&!last.hold&&example==="culture"&&state.target==="binary"&&state.inputs?.includes("table")){last.sources.push("cultureStudy");last.evidence.push({topic:"Blood culture example",keys:["cultureStudy"]})}
  if(last&&!last.hold&&example==="beds"&&state.series==="one"&&state.horizon==="many")last.illustration="Forecast occupied beds on each of the next seven days using only information available today.";
@@ -213,16 +270,23 @@ $("fields").onchange=e=>{const k=e.target.id,done=!!last;
 function focusField(k){const a=$(k==="inputs"?"mode-table":k);a?.focus();a?.scrollIntoView({block:"center"})}
 document.addEventListener("click",e=>{
  let b=e.target.closest("button");if(!b)return;let d=b.dataset;
- if(d.map||d.branch){mapClick(d);return}
+ if(d.map||d.branch||d.flow){mapClick(d);return}
  if(d.library){const kit=document.querySelector("details.software");kit.open=true;kit.scrollIntoView({block:"start"})}
  if(d.lang){
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
   document.querySelectorAll("[data-language]").forEach(x=>x.hidden=d.lang!=="All"&&!x.dataset.language.includes(d.lang));
  }
  if(d.unlink){clearReport();draw()}
- if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";change(k,d.accept)}
+ if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";if(k==="unitSplit")toggleChoice(k,d.accept);else change(k,d.accept)}
  if(d.case)exampleLoad(d.case);
  if(d.goal){change("goal",d.goal);focusField(questions(state)[1].k)}
+ if(d.question){
+ const k=d.question,v=d.value;
+ if(k==="priority"||(k==="unitSplit"&&state.series!=="one"))toggleChoice(k,v);
+ else change(k,v);
+ $(k+"-option-"+v)?.focus({preventScroll:true});
+ if(last?.hold)$("results").scrollIntoView({block:"start"});
+ }
  if(d.mode){change("inputs",d.mode);$("mode-"+d.mode).focus({preventScroll:true})}
 
  if(d.save)download(d.save);

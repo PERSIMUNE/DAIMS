@@ -518,3 +518,169 @@ details.scope {
     border-radius: 0 0 9px 9px;
   }
 }
+.flowTabs {
+  margin: 15px 0 4px;
+}
+.flowLanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 8px;
+}
+.flowLane {
+  border: 1px solid #d5e0e6;
+  border-radius: 16px;
+  background: #fff;
+  padding: 17px;
+}
+.flowLane h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+.flowLane h2 b {
+  background: #12364d;
+  color: white;
+  border-radius: 50%;
+  font-size: 14px;
+  padding: 5px 10px;
+}
+.forkRow {
+  display: grid;
+  grid-template-columns: 1.15fr 40px 1fr;
+  grid-template-rows: auto 27px;
+  align-items: stretch;
+}
+.flowQ,
+.flowStop,
+.flowEnd {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  line-height: 1.3;
+  font-size: 14px;
+  min-height: 60px;
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+.flowQ {
+  background: #e2f2ef;
+  color: #084f4e;
+  font-weight: 650;
+  border: 1px solid #96c9c4;
+  border-radius: 18px 4px;
+}
+.flowQ:focus,
+.flowStop:focus {
+  outline: 3px solid #c31b61;
+  outline-offset: 2px;
+}
+.flowEnd {
+  background: #123e5b;
+  color: white;
+  border: none;
+  gap: 3px;
+}
+.flowEnd span {
+  color: #d2edea;
+  font-weight: 400;
+  font-size: 12px;
+}
+.flowEnd:hover {
+  background: #026967;
+  color: white;
+}
+.yesLine {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: #00645e;
+}
+.yesLine:after {
+  content: "";
+  width: 100%;
+  height: 8px;
+  background: #17857e;
+  clip-path: polygon(0 40%, 80% 40%, 80% 0, 100% 50%, 80% 100%, 80% 60%, 0 60%);
+}
+.noLine {
+  grid-column: 1;
+  justify-self: center;
+  position: relative;
+  font-size: 12px;
+  color: #516678;
+  border: none;
+  padding: 0 6px;
+}
+.noLine:hover {
+  background: #e7f2f4;
+}
+.flowStop {
+  width: 53%;
+  min-height: 42px;
+  border-radius: 8px;
+  color: #774219;
+  background: #fff5e3;
+  font-size: 12px;
+}
+.flowNote {
+  margin: 15px 0;
+  font-size: 14px;
+}
+#mapPreview > .row {
+  margin-bottom: 10px;
+}
+#refine {
+  margin-top: 16px;
+}
+#refine > summary {
+  font-weight: 650;
+  color: #0b6867;
+}
+.question fieldset {
+  min-width: 0;
+}
+.question fieldset button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 950px) {
+  .flowLanes {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .flowLane {
+    padding: 10px;
+  }
+  .forkRow {
+    grid-template-columns: minmax(0, 1.1fr) 30px minmax(0, 1fr);
+  }
+  .flowQ,
+  .flowEnd {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .flowTabs button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+@media print {
+  .flowTabs {
+    display: none;
+  }
+  .flowLane {
+    break-inside: avoid;
+  }
+  #simpleFlow button {
+    display: grid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

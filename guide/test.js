@@ -219,7 +219,7 @@ click({ lang: "All" });
 assert(cards.every((x) => !x.hidden));
 console.log(count, "cases passed including causal designs, language filters and software eligibility");
 assert.equal(Object.keys(r.examples)[0], "clinic");
-assert.equal(Object.keys(r.catalog).length, 75);
+assert.equal(Object.keys(r.catalog).length, 77);
 const baseline = r.report(sample("clinic"));
 for (let i = 0; i < 24; i++) {
   const code = "P".repeat(i) + "F" + "P".repeat(23 - i);
@@ -466,6 +466,48 @@ function mapTest() {
   click({}, "reset");
   click({ map: "open" });
   const inspect = (expression) => vm.runInNewContext(expression, context);
+  assert(!elements.simpleFlow.hidden);
+  assert.equal((elements.simpleFlow.innerHTML.match(/class="yesLine"/g) || []).length, 12);
+  assert.deepEqual([...inspect("aimSteps.map(x=>x[1])")].sort(), Object.keys(r.goals).sort());
+  assert.deepEqual(
+    [...inspect("outcomeSteps.map(x=>x[1])")].sort(),
+    Object.keys(r.questions({ goal: "predict" })[1].choices).sort(),
+  );
+  click({ flow: "aim1" });
+  click({ map: "overview" });
+  assert(elements.simpleFlow.hidden && !elements.overview.hidden);
+  click({ map: "simple" });
+  click({ branch: "predict", leaf: "binary" });
+  click({ map: "apply" });
+  const answer = (question, value) => click({ question, value });
+  answer("follow", "yes");
+  answer("labels", "all");
+  elements.fields.onchange({ target: { id: "recruitment", value: "other" } });
+  click({ mode: "table" });
+  for (const key of ["risk", "rank", "transparent"]) answer("priority", key);
+  answer("quality", "yes");
+  answer("unitSplit", "repeat");
+  answer("unitSplit", "site");
+  assert.equal(inspect('selections(state,"priority").length'), 3);
+  assert.equal(inspect('selections(state,"unitSplit").length'), 2);
+  assert(!inspect("last.hold"));
+  assert.deepEqual([...inspect("last.planningDefaults")].sort(), ["rare", "state", "support"]);
+  assert(!inspect("state.rare||state.support||state.state"));
+  assert.equal(inspect('last.answers.filter(a=>a[1].includes("planning default")).length'), 3);
+  answer("unitSplit", "new");
+  assert(!inspect('selections(state,"unitSplit").includes("repeat")'));
+  assert(inspect('selections(state,"unitSplit").includes("site")'));
+  assert(
+    r.report(
+      { ...sample("clinic"), unitSplit: "site", otherSettings: ["new"] },
+      "",
+      require("./profiles.json").repeated,
+    ).hold,
+  );
+  assert(names({ ...sample("rhythm"), trace: "vitals", sampling: "irregular" }).includes("PyHealth"));
+  assert(names(sample("scan")).includes("TorchXRayVision"));
+  click({}, "reset");
+  click({ map: "open" });
   assert.equal(elements.mapView.hidden, false);
   assert.equal((elements.branches.innerHTML.match(/class="limb"/g) || []).length, 6);
   let leaves = 0;
