@@ -8,15 +8,23 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 @media print{body{background:white;font-size:11pt}button,.examples,header,#intro,.form,#jump{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;overflow:visible}.step,.warning{break-inside:avoid}details a:after{content:" (" attr(href) ")"}#printanswers{display:block!important}}
 .kit{border:1px solid #c9dee2;background:#f6fafb;border-radius:12px;padding:15px;margin-top:18px}.kit a{font-weight:650;margin:0;display:inline}.tool{padding:10px 0;border-top:1px solid #dce8eb;font-size:14px}.tool small{float:right;color:#13586a;background:#e1f1f3;border-radius:6px;padding:2px 6px}.tool p{margin-top:4px;clear:both}.guidehelp{font-size:13px;margin:6px 0;color:#516976}.kit .row{margin:10px 0}.kit button{font-size:13px;padding:5px 10px}.examplebox{padding:12px 0 0;font-size:14px}.tool[hidden]{display:none}@media print{.tool[hidden]{display:block}.tool{break-inside:avoid}.kit a{overflow-wrap:anywhere}.kit a:after{content:" (" attr(href) ")";font-size:11px}}
 .welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#linkbox,#notice{display:none}}
+/*MAP_CSS*/
 </style>
-<header><div><svg viewBox="0 0 36 36" aria-hidden="true"><path stroke="#68d5cd" stroke-width="2.5" fill="none" d="M7 8v20h22M7 8h15v11h7"/><g fill="#72dfd5"><circle cx="7" cy="8" r="4"/><circle cx="7" cy="28" r="4"/><circle cx="29" cy="28" r="4"/></g><circle cx="29" cy="19" r="4" fill="#ff759f"/></svg><b>DAIMS</b><span> / &nbsp; ML study design support</span><small>Research prototype · 0.9.1</small></div></header>
+<header><div><img alt="" src="data:image/svg+xml;base64,__LOGO__"><b>DAIMS</b><span> / &nbsp; ML study design support</span><small>Research prototype · 0.10.0</small></div></header>
 <main>
-<div id="intro"><h1>Choose an analysis approach</h1><p>Start with your research question. Check the linked findings or import a report if available.</p></div>
+<section id="mapView" hidden aria-labelledby="mapHeading">
+<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design map</h1><button data-map="close">Return to guide</button></div>
+<p class="sub">Explore the six research aims. Select a branch to follow the questions that determine the guidance.</p>
+<div class="mapGrid"><div id="branches"></div><section class="panel" id="mapPreview" tabindex="-1" aria-live="polite" aria-label="Selected path"></section></div>
+</section>
+<div id="guideView">
+<div id="intro"><h1>Choose an analysis approach</h1><p>Start with your research question. You can use the guide on its own or import your DAIMS report if available.</p></div>
 <div class="row options">
-<button id="pick">Import DAIMS report (.xlsx)</button><input id="upload" type="file" accept=".xlsx" hidden>
+<button id="pick">Import DAIMS report (.xlsx) · optional</button><input id="upload" type="file" accept=".xlsx" hidden>
 <button id="current" hidden>Reconnect current checklist</button>
 <select id="cases" aria-label="Try an example"></select>
 <button id="reset">Reset</button>
+<button id="openMap" data-map="open" aria-controls="mapView">Explore study design map →</button>
 </div>
 <div id="notice" role="status"></div>
 <div id="linkbox" aria-live="polite"></div>
@@ -24,13 +32,21 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <section class="panel pad form" id="study"><h2>Study design</h2><div id="fields"></div><button id="jump" class="primary">View guidance ↓</button></section>
 <section class="panel" id="results" tabindex="-1"></section>
 </div>
-<footer class="muted tag">Research planning only. Reports are read in this browser. The guide does not train models, send data to AI services or change the checklist score.</footer>
+<footer class="muted tag">Imported reports are read in your browser.</footer>
+</div>
 </main>
 <script>
 /*RULES*/
 /*IMPORT*/
 const $=id=>document.getElementById(id);
-const hints={predict:"Estimate an outcome from information available at a defined time.",forecast:"Predict future values of a series, such as next week’s bed occupancy.",detect:"Flag records, episodes or shifts for review.",patterns:"Find subgroups or reduce the number of dimensions.",vision:"Identify locations, bounding boxes or image regions.",effect:"Compare strategies, estimate average effects or explore treatment-effect heterogeneity."};
+const hints={
+ predict:"When blood is drawn, how likely is the culture to grow a pathogen?",
+ forecast:"How many people will be admitted with influenza next week?",
+ detect:"Which unusual lab patterns merit a rare disease review? Is there an unexpected rise in reported infections?",
+ patterns:"Do patients with sepsis have distinct patterns of organ dysfunction?",
+ vision:"Where are the lung lesions on a chest CT, and how large are they?",
+ effect:"Would an early follow-up programme reduce readmissions after pneumonia?"
+};
 let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
@@ -137,6 +153,7 @@ function toolCards(p){
  const langs=["All","Python","R","Model card"].filter(l=>l==="All"||p.tools.some(t=>t.language.includes(l)));
  return '<section class="kit"><h3>'+(p.hold?"Study design tools":"Models and software")+'</h3><p class="muted">Selected options for this path. Check input requirements and estimator assumptions. Links open documentation.</p><div class="row">'+langs.map(l=>'<button data-lang="'+l+'" aria-pressed="'+(l==="All")+'">'+l+'</button>').join("")+'</div>'+p.tools.map(t=>'<div class="tool" data-language="'+t.language+'"><small>'+t.language+'</small><a target="_blank" rel="noopener noreferrer" href="'+t.url+'">'+t.name+' ↗</a><p>'+t.why+'</p></div>').join("")+'<p class="muted">Exports include all languages.</p></section>'
 }
+/*MAP_JS*/
 function draw(){
  $("cases").innerHTML='<option value="">Try an example…</option>'+Object.entries(examples).map(([k,v])=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+v[0]+'</option>').join("");
  $("study").hidden=!state.goal;
@@ -147,6 +164,10 @@ function draw(){
  $("fields").innerHTML='<div class="bar"><div style="width:'+100*n/qs.length+'%"></div></div><div class="muted">'+(state.goal?n+" of "+qs.length+" questions answered":"Start with the study aim")+'</div>'+qs.slice(0,missing.length?qs.indexOf(missing[0])+1:qs.length).map(({k,label,choices})=>'<div class="question">'+(k==="inputs"?'<fieldset><legend>'+label+'</legend><div class="row">'+Object.entries(choices).map(([a,b])=>'<button id="mode-'+a+'" data-mode="'+a+'" aria-pressed="'+!!state.inputs?.includes(a)+'">'+b+'</button>').join("")+'</div></fieldset>':'<label for="'+k+'">'+label+'</label><select id="'+k+'"><option value="">Select an answer</option>'+Object.entries(choices).map(([a,b])=>'<option value="'+a+'" '+(a===state[k]?"selected":"")+'>'+b+'</option>').join("")+'</select>')+'<p class="guidehelp">'+(tips[k]||'')+'</p>'+(!state[k]||k==="inputs"?hintFor(k):"")+'</div>').join("")+'<p class="hint">You can change any answer. Save your plan before switching examples.</p>';
  linked();
  last=report(state,codeNow(),activeProfile());
+ if(last&&!last.hold&&(["clinic","repeat"].includes(example)||["starter","repeated"].includes(source))&&state.target==="binary")last.illustration="Use information available during a clinic visit to estimate whether a follow-up visit will occur within 30 days.";
+ if(last&&!last.hold&&example==="culture"&&state.target==="binary"&&state.inputs?.includes("table"))last.sources.push("cultureStudy");
+ if(last&&!last.hold&&example==="beds"&&state.series==="one"&&state.horizon==="many")last.illustration="Forecast occupied beds on each of the next seven days using only information available today.";
+ if(last&&!last.hold&&example==="rareReview"&&state.unit==="row"&&state.inputs?.includes("table"))last.illustration="Use unusual combinations of findings to prioritise charts for specialist review. Compare with a prespecified search using clinical criteria. Verify diagnoses independently.";
  if(last?.checklist){
   last.checklist.source=choices[source].replace(/ — [0-9]+\/24$/,"");
   const why={starter:"One missing measurement, a missing unit and an unlisted category need review. Check the source and dictionary before fitting. Only consider imputation for unresolved missing predictors.",repeated:"Six patients have two visits each, with one extra duplicate row. Verify and remove the duplicate copy, keep genuine repeat visits, and split by patient for new-patient evaluation. Moving the outcome column changes layout only.",reviewed:"The three starter flags are resolved. All 15 automated items pass. Nine items still need human review. The 12 visits are a demonstration, not evidence of model performance."};
@@ -159,7 +180,7 @@ function draw(){
  if(!last){
  $("results").innerHTML='<div class="banner">'+note+'<div class="eyebrow">Your decision path</div>'+path+'</div><div class="empty"><h2>Next decision</h2><p>'+missing[0].label+'</p><button data-focus="'+missing[0].k+'">Answer this question →</button><p class="foot">'+hints[state.goal]+'</p><div class="tag muted">The guide will suggest methods and explain how to compare them.</div></div>';return}
  let p=last;
- $("results").innerHTML='<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2>'+path+'</div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' — '+b+'</p>').join("")+'</div><p class="examplebox"><strong>Example</strong> · '+p.illustration+'</p>'+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+(p.tools.length?'<button style="margin-top:14px" data-library="yes">See '+p.tools.length+' software options ↓</button>':'')+p.steps.filter(([a])=>a!=="What the checklist changes").map(([a,b],i)=>'<div class="step"><div class="num">'+(i+1)+'</div><div><h3>'+a+'</h3><p>'+b+'</p></div></div>').join("")+(p.tools.length?'<details class="software"><summary>Models and software · '+p.tools.length+' options</summary>'+toolCards(p)+'</details>':"")+(p.sources.length?'<details><summary>Methodological reading ('+p.sources.length+')</summary><p class="foot">Background for this path. These sources do not validate the guide itself.</p>'+p.sources.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")+'</details>':"")+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div><div class="foot muted">Review these suggestions with your study team. No methods are ranked by expected accuracy.</div></div>'
+ $("results").innerHTML='<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2>'+path+'</div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' — '+b+'</p>').join("")+'</div><p class="examplebox"><strong>Example</strong> · '+p.illustration+'</p>'+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+(p.tools.length?'<button style="margin-top:14px" data-library="yes">See '+p.tools.length+' software options ↓</button>':'')+p.steps.filter(([a])=>a!=="What the checklist changes").map(([a,b],i)=>'<div class="step"><div class="num">'+(i+1)+'</div><div><h3>'+a+'</h3><p>'+b+'</p></div></div>').join("")+(p.tools.length?'<details class="software"><summary>Models and software · '+p.tools.length+' options</summary>'+toolCards(p)+'</details>':"")+(p.sources.length?'<details><summary>References ('+p.sources.length+')</summary>'+p.sources.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")+'</details>':"")+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div><div class="foot muted">Review these suggestions with your study team. No methods are ranked by expected accuracy.</div></div>'
 }
 function download(format){
  if(!last)return;
@@ -172,6 +193,7 @@ $("fields").onchange=e=>{const k=e.target.id;change(k,e.target.value);$(k)?.focu
 function focusField(k){const a=$(k==="inputs"?"mode-table":k);a?.focus();a?.scrollIntoView({block:"center"})}
 document.addEventListener("click",e=>{
  let b=e.target.closest("button");if(!b)return;let d=b.dataset;
+ if(d.map||d.branch||d.answer){mapClick(d);return}
  if(d.library){const kit=document.querySelector("details.software");kit.open=true;kit.scrollIntoView({block:"start"})}
  if(d.lang){
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
@@ -188,5 +210,6 @@ document.addEventListener("click",e=>{
  if(b.id==="reset"){clearReport();state={};example="";draw();focusField("goal")}
  if(b.id==="jump"){$("results").focus();$("results").scrollIntoView()}
 });
-draw()
+draw();
+if(window.location?.hash==="#map"||/*OPEN_MAP*/false)mapView(true);
 </script></html>

@@ -85,7 +85,9 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
-Run `python study_guide.py` for the standalone HTML version. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
+Select **Explore study design map** to browse the six aims and follow the same conditional questions as in the main guide. **Return to guide** leaves existing answers intact. **Continue in guide** applies your selections and keeps an attached report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
+
+Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Both files work offline and differ only in which view opens first. See the [reading guide](guide/references.md) for source selection by study design. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
 
 ### Assisted review in this branch
 

@@ -1,6 +1,84 @@
 "use strict";
-const version = "0.9.1";
+const version = "0.10.0";
 const refs = {
+  cultureStudy: [
+    "Clinical example · Blood culture positivity using routine laboratory data",
+    "https://pubmed.ncbi.nlm.nih.gov/43155007/",
+  ],
+  ordinalReading: [
+    "Ordinal outcomes · Calibration and proportional odds",
+    "https://pubmed.ncbi.nlm.nih.gov/34897756/",
+  ],
+  multiclassReading: [
+    "Multinomial clinical prediction models · Development and validation",
+    "https://pubmed.ncbi.nlm.nih.gov/39067542/",
+  ],
+  survivalReading: [
+    "Brier scores with right-censored event times",
+    "https://pubmed.ncbi.nlm.nih.gov/17240660/",
+  ],
+  continuousReading: [
+    "Riley et al. · Sample size for a continuous outcome",
+    "https://pubmed.ncbi.nlm.nih.gov/30347470/",
+  ],
+  countReading: [
+    "UCLA · Negative binomial regression for overdispersed counts",
+    "https://stats.oarc.ucla.edu/r/dae/negative-binomial-regression/",
+  ],
+  external: [
+    "Riley et al. · External validation of clinical prediction models",
+    "https://pubmed.ncbi.nlm.nih.gov/38224968/",
+  ],
+  rarePR: [
+    "Saito & Rehmsmeier · Precision and recall with imbalanced classes",
+    "https://pubmed.ncbi.nlm.nih.gov/25738806/",
+  ],
+  forecastScore: [
+    "Bracher et al. · Evaluating epidemic forecast intervals",
+    "https://pubmed.ncbi.nlm.nih.gov/33577550/",
+  ],
+  caseFinding: [
+    "ThinkRare · A rule-based example of rare disease case finding",
+    "https://pubmed.ncbi.nlm.nih.gov/40856103/",
+  ],
+  outbreak: [
+    "Noufaily et al. · Outbreak detection in weekly surveillance counts",
+    "https://pubmed.ncbi.nlm.nih.gov/22941770/",
+  ],
+  shiftReview: [
+    "Systematic review · Temporal dataset shift in clinical medicine",
+    "https://pubmed.ncbi.nlm.nih.gov/34470057/",
+  ],
+  clusterStability: [
+    "Stability-based validation of clustering solutions",
+    "https://pubmed.ncbi.nlm.nih.gov/15130251/",
+  ],
+  pcaReview: [
+    "Jolliffe & Cadima · Principal component analysis",
+    "https://pubmed.ncbi.nlm.nih.gov/26953178/",
+  ],
+  causalTrial: [
+    "Hernán & Robins · Per-protocol analyses of pragmatic trials",
+    "https://pubmed.ncbi.nlm.nih.gov/28976864/",
+  ],
+  smallTrials: [
+    "Design and analysis of trials with few randomised clusters",
+    "https://pubmed.ncbi.nlm.nih.gov/27780907/",
+  ],
+  gMethods: [
+    "Methods for dealing with time-dependent confounding",
+    "https://pubmed.ncbi.nlm.nih.gov/23208861/",
+  ],
+  policy: [
+    "Difference-in-differences with staggered adoption in public health",
+    "https://pubmed.ncbi.nlm.nih.gov/38277791/",
+  ],
+  cutoff: [
+    "Regression discontinuity designs in medicine and public health",
+    "https://pubmed.ncbi.nlm.nih.gov/25579639/",
+  ],
+  ivIntro: ["A gentle introduction to instrumental variables", "https://pubmed.ncbi.nlm.nih.gov/35810980/"],
+
   identity: [
     "Chaibub Neto et al. · Identity confounding in repeated measurements",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/",
@@ -197,6 +275,16 @@ function causalPlan(s) {
     add("Resolve this first", b);
     return done();
   }
+  const reading = {
+    trial: "causalTrial",
+    observed: "trialDesign",
+    long: "gMethods",
+    did: "policy",
+    rd: "cutoff",
+    iv: "ivIntro",
+  }[s.design];
+  if (reading) sources.unshift(reading);
+  if (s.design === "trial" && s.random === "group") sources.unshift("smallTrials");
   if (s.design === "unknown")
     return pause(
       "Clarify assignment",
@@ -215,7 +303,6 @@ function causalPlan(s) {
       het = s.estimand === "subgroup",
       att = s.estimand === "treated";
     if (!trial) {
-      sources.push("trialDesign");
       add(
         "Emulate a target trial",
         "Draw the assumed causal relationships. Choose a sufficient baseline adjustment set, avoiding colliders and post-treatment mediators for a total effect. Justify consistency, exchangeability and positivity. Assess interference.",
@@ -909,7 +996,7 @@ function toolList(s, p) {
 const tips = {
   goal: "Example — ECG windows used to classify rhythm belong under prediction. Estimating the next heart rate belongs under forecasting.",
   target:
-    "Binary — readmitted within 30 days. Unordered — diagnosis A, B or C. Ordered — mild, moderate or severe. Continuous — blood pressure. Count — admissions. Time to event — time to relapse.",
+    "Binary — bloodstream infection confirmed by culture. Unordered — diagnosis A, B or C. Ordered — mild, moderate or severe. Continuous — blood pressure. Count — admissions. Time to event — time to relapse.",
   follow: "A patient last observed on day 12 cannot automatically be counted as event-free at day 30.",
   compete: "Death before a first readmission prevents that readmission.",
   labels: "Examples include adjudicated diagnoses and verified event dates.",
@@ -938,9 +1025,9 @@ const tips = {
     "Daily bed occupancy may have a weekly cycle. Check for recurrent patterns using training data only.",
   future: "Public holidays are known in advance. Tomorrow’s observed laboratory values are not.",
   kind: "Temperature is continuous. Admissions are counts. A rare procedure may have zero cases on most days.",
-  unit: "A miscoded record, one sensor spike, sustained desaturation and a hospital-wide coding change require different review procedures.",
+  unit: "An unusual combination of findings may warrant review for a rare condition. An outlier score cannot establish a diagnosis. For a named disease with verified labels, consider outcome prediction.",
   truth:
-    "An unreviewed archive may contain unknown anomalies. A verified normal reference set is a stronger assumption.",
+    "Verified examples have been independently reviewed. An unlabelled archive may include missed events or undiagnosed cases.",
   action: "A live sensor alert cannot use later measurements to decide whether to fire.",
   explore: "Example — compare patient phenotypes or visualise relationships among correlated biomarkers.",
   annotations:
@@ -948,7 +1035,7 @@ const tips = {
   design:
     "Examples include random allocation, treatment chosen at baseline, repeated dose adjustments, a policy rollout, a score cutoff or randomised encouragement.",
   protocol:
-    "Example — among eligible adults at discharge, compare offering follow-up calls with usual care on 30-day readmission.",
+    "Example — among adults discharged after pneumonia, compare offering follow-up calls with usual care on 30-day readmission.",
   estimand:
     "ATE covers everyone eligible. ATT covers recipients. CATE compares average effects at particular baseline characteristics.",
   endpoint:
@@ -1005,8 +1092,17 @@ function illustrative(s, p) {
       rd: tips.threshold,
       iv: tips.instrument,
     }[s.design];
+  if (s.goal === "detect")
+    return {
+      row: "Review unusual combinations of symptoms and lab results. Check for coding errors and differences in testing before attributing a pattern to disease.",
+      point: "Flag a sudden glucose spike for review against adjacent readings and device logs.",
+      episode:
+        "Flag a sustained drop in oxygen saturation. Check for sensor displacement and count each verified episode once.",
+      shift:
+        "A rise in weekly infection reports could reflect an outbreak, increased testing or a change in reporting. Compare counts with a seasonal baseline and check test volume before interpreting the alert.",
+    }[s.unit];
   if (s.goal === "predict" && s.target === "binary" && s.inputs.includes("text"))
-    return "From notes available at discharge, predict a follow-up visit within 30 days. Exclude later addenda and explicit reports of that visit.";
+    return "Use notes available when a blood culture is drawn to predict whether it will grow a pathogen. Exclude later addenda and culture results.";
   if (s.inputs?.includes("micro"))
     return "Compare gut community profiles across independent cohorts. Check whether a model distinguishes the study site instead of the phenotype.";
   if (s.inputs?.includes("dna"))
@@ -1018,7 +1114,7 @@ function illustrative(s, p) {
   if (s.goal === "predict")
     return {
       binary:
-        "Predict whether a follow-up visit occurs within 30 days using information available at the index visit.",
+        "At the time of blood collection, estimate the probability that the culture will grow a pathogen. Define how contaminants are classified and use only information available at collection.",
       class:
         "For a classifier with three rhythm classes, select the same class for both patients before comparing explanations.",
       ordinal:
@@ -1030,9 +1126,14 @@ function illustrative(s, p) {
           ? "Estimate all-cause mortality by one year. Check when follow-up ends for each person."
           : "Estimate two-year relapse risk. Distinguish loss to follow-up from a competing event such as death.",
     }[s.target];
-  return { forecast: tips.horizon, detect: tips.unit, vision: tips.annotations, patterns: tips.explore }[
-    s.goal
-  ];
+  return {
+    forecast:
+      s.series === "irregular"
+        ? "Forecast the next creatinine value at a specified elapsed time after the last sample."
+        : "Forecast the number of hospital admissions for influenza at a prespecified horizon using data available at the forecast date.",
+    vision: tips.annotations,
+    patterns: tips.explore,
+  }[s.goal];
 }
 
 function questions(s) {
@@ -1090,10 +1191,10 @@ function questions(s) {
   }
   if (s.goal === "detect") {
     ask("unit", "What could be anomalous?", {
-      row: "An independent record",
-      point: "A time point",
-      episode: "A sustained episode",
-      shift: "A population or sensor shift",
+      row: "Patient record · unusual combination of findings",
+      point: "Time point · unexpected glucose reading",
+      episode: "Episode · sustained fall in oxygen saturation",
+      shift: "Population or device · sudden rise in reported infections",
     });
     if (s.unit !== "shift")
       ask("truth", "Which examples are available?", {
@@ -1199,6 +1300,19 @@ const examples = {
       inputs: ["table"],
       unitSplit: "new",
       support: "limited",
+      state: "start",
+    },
+  ],
+  culture: ["Blood culture positivity", { ...baseCase, rare: "unknown", support: "unknown" }],
+  rareReview: [
+    "Rare disease chart review",
+    {
+      goal: "detect",
+      unit: "row",
+      truth: "mixed",
+      action: "batch",
+      inputs: ["table"],
+      unitSplit: "new",
       state: "start",
     },
   ],
@@ -1319,7 +1433,18 @@ function plan(s) {
       "Check the data dictionary, units, duplicated observations, missing codes and time stamps against the study protocol. Document unresolved checklist items. A checklist score cannot establish that the target or timing is valid.",
     );
   if (g === "predict") {
-    ref("clinical", "size");
+    ref("clinical");
+    if (s.unitSplit === "site" || s.unitSplit === "later" || s.state === "pass") ref("external");
+    if (s.rare === "yes" && s.target === "binary") ref("rarePR");
+    if (["binary", "survival"].includes(s.target)) ref("size");
+    const specific = {
+      ordinal: "ordinalReading",
+      class: "multiclassReading",
+      count: "countReading",
+      continuous: "continuousReading",
+      survival: "survivalReading",
+    }[s.target];
+    if (specific) ref(specific);
     if (s.labels === "none")
       return stop(
         "Obtain reference outcomes",
@@ -1396,6 +1521,7 @@ function plan(s) {
   }
   if (g === "forecast") {
     ref("forecast");
+    if (s.kind === "counts" || s.kind === "sparse") ref("forecastScore");
     title = s.season === "yes" ? "Seasonal naïve forecast" : "Last-observation forecast";
     if (s.series === "one" && s.unitSplit !== "later")
       return stop(
@@ -1469,7 +1595,10 @@ function plan(s) {
     );
   }
   if (g === "detect") {
-    ref("outlier");
+    if (s.unit === "shift") ref("shiftReview", "outbreak");
+    else if (s.truth !== "both") ref("outlier");
+    if (s.unit === "row" && s.inputs?.includes("table")) ref("caseFinding");
+    if (s.truth === "both") ref("rarePR");
     if (s.unit === "shift") {
       title = "Distribution shift monitoring";
       add(
@@ -1478,7 +1607,7 @@ function plan(s) {
       );
       add(
         "Monitor change",
-        "Compare rolling quantiles or proportions with historical variation. For gradual shifts consider a cumulative sum chart. Calibrate thresholds on stable windows, accounting for repeated tests.",
+        "Compare rolling quantiles or proportions with historical variation. For infection surveillance, compare weekly counts with a seasonal baseline and check changes in testing volume. For gradual shifts consider a cumulative sum chart. Calibrate thresholds on stable windows, accounting for repeated tests.",
       );
       add(
         "Audit alerts",
@@ -1486,7 +1615,14 @@ function plan(s) {
       );
     } else {
       const temporal = s.unit !== "row";
-      if (temporal) ref("episodes", "forecast");
+      if (temporal) ref("forecast");
+      if (s.unit === "episode") ref("episodes");
+      if (s.unit === "row" && s.inputs?.includes("table")) {
+        add(
+          "Decide whether you need case finding",
+          "An unusual combination of diagnoses or laboratory results can prompt a chart review. A rare disease may also resemble common conditions. For a named disease with confirmed cases and suitable controls, compare a supervised prediction model with explicit clinical criteria. Verify flags independently and sample unflagged records to assess missed cases.",
+        );
+      }
       title =
         s.truth === "both"
           ? "Supervised anomaly detection"
@@ -1534,7 +1670,8 @@ function plan(s) {
     );
   }
   if (g === "patterns") {
-    ref("cluster");
+    if (s.explore === "map") ref("pcaReview");
+    else ref("clusterStability", "cluster");
     title = { groups: "Subgroup discovery", map: "Dimension reduction", density: "Density-based clustering" }[
       s.explore
     ];
@@ -1666,7 +1803,8 @@ function plan(s) {
       "Plan effective sample size before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
     );
   if (s.unitSplit) {
-    if (g === "predict") ref("grouped", "identity");
+    if (g === "predict" && ["repeat", "site"].includes(s.unitSplit)) ref("grouped");
+    if (g === "predict" && s.unitSplit === "repeat") ref("identity");
     const split = {
       new: "Verify the independent unit. Unique visit or recording IDs do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
       repeat:
@@ -2182,6 +2320,7 @@ function report(s, code = "", profile = null) {
   const p = plan(v);
   const z = validateProfile(profile);
   let example;
+  if (z?.repeatedIDs && v.goal === "predict" && !p.sources.includes("identity")) p.sources.push("identity");
   if (!p.hold && z && v.goal === "predict") {
     const issues = [];
     if (v.unitSplit === "new" && z.repeatedIDs > 0) {

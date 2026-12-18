@@ -83,6 +83,9 @@ assert.equal(
   html,
   fs
     .readFileSync("screen.html", "utf8")
+    .replace("__LOGO__", fs.readFileSync("../DAIMSlogo.svg").toString("base64"))
+    .replace("/*MAP_CSS*/", fs.readFileSync("map.css", "utf8"))
+    .replace("/*MAP_JS*/", fs.readFileSync("map.js", "utf8"))
     .replace("/*RULES*/", fs.readFileSync("rules.js", "utf8"))
     .replace("/*IMPORT*/", importer)
     .replace("/*DEMOS*/", fs.readFileSync("profiles.json", "utf8")),
@@ -244,6 +247,7 @@ for (const [k, m] of [
 ])
   assert(names(sample(k)).some((x) => x.startsWith(m)));
 console.log(count, "cases plus checklist and AI controls passed");
+mapTest();
 async function checkImport() {
   const read = context.readReport,
     buf = (k) => fixture(k + "-report.xlsx");
@@ -283,6 +287,25 @@ async function checkImport() {
   choose("state", "start");
   assert(elements.results.innerHTML.includes("12/24 passed"));
   assert(elements.results.innerHTML.includes("Keep all records from one patient"));
+  click({ map: "open" });
+  assert(elements.mapPreview.innerHTML.includes("Your linked report stays attached"));
+  click({ branch: "predict", leaf: "binary" });
+  click({ map: "close" });
+  assert(elements.results.innerHTML.includes("12/24 passed"));
+  click({ map: "open" });
+  click({ branch: "predict", leaf: "binary" });
+  click({ map: "apply" });
+  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+  assert(elements.fields.innerHTML.includes("follow"));
+  choose("follow", "yes");
+  choose("labels", "all");
+  choose("rare", "unknown");
+  click({ accept: "table" });
+  choose("priority", "risk");
+  choose("quality", "yes");
+  click({ accept: "repeat" });
+  choose("support", "limited");
+  choose("state", "start");
   await load(Buffer.alloc(42));
   assert(elements.notice.textContent.includes("unsuccessful"));
   assert(elements.results.innerHTML.includes("12/24 passed"));
@@ -426,4 +449,77 @@ for (const design of ["trial", "observed"]) {
   const p = check({ ...sample("effects"), design, random: "person", endpoint: "missing" });
   assert.equal(p.title, "Address missing outcomes");
   assert(p.hold);
+}
+
+// The map is a view of the existing rules, including paths that stop early.
+function mapTest() {
+  click({}, "reset");
+  click({ map: "open" });
+  const inspect = (expression) => vm.runInNewContext(expression, context);
+  assert.equal(elements.mapView.hidden, false);
+  assert.equal((elements.branches.innerHTML.match(/class="limb"/g) || []).length, 6);
+  let leaves = 0;
+  for (const g of Object.keys(r.goals)) {
+    const q = r.questions({ goal: g })[1];
+    for (const key of Object.keys(q.choices)) {
+      click({ branch: g, leaf: key });
+      assert.equal(inspect("draft.goal"), g);
+      assert.equal(inspect("draft." + q.k), key);
+      assert(!elements.mapPreview.innerHTML.includes("undefined"));
+      leaves++;
+    }
+  }
+  assert.equal((elements.branches.innerHTML.match(/data-leaf=/g) || []).length, leaves);
+  click({ branch: "predict", leaf: "binary" });
+  click({ answer: "no" });
+  assert(elements.mapPreview.innerHTML.includes("Resolve incomplete follow-up"));
+  click({ map: "back" });
+  assert.equal(inspect("mapNext().k"), "follow");
+  click({ map: "close" });
+  assert(!inspect("state.goal"));
+  for (const [k, [, s]] of Object.entries(r.examples)) {
+    click({ map: "open" });
+    click({ branch: s.goal });
+    for (let n = 0; n < 30; n++) {
+      const field = inspect("mapNext()?.k");
+      if (!field) break;
+      assert(s[field], k + " " + field);
+      for (const answer of [s[field]].flat()) click({ answer });
+      if (field === "inputs") click({ map: "next" });
+    }
+    assert.equal(inspect("mapNext()"), undefined);
+    assert(elements.mapPreview.innerHTML.includes(r.report(s).title), k);
+    click({ map: "apply" });
+    assert.equal(inspect("last.title"), r.report(s).title);
+  }
+  click({}, "reset");
+  assert(!html.includes("Background for this path"));
+  assert(html.includes("import your DAIMS report if available"));
+  assert(html.includes("data:image/svg+xml;base64,"));
+  assert(!html.includes("/*MAP_"));
+  for (const [design, ref] of Object.entries({
+    trial: "causalTrial",
+    observed: "trialDesign",
+    did: "policy",
+    iv: "ivIntro",
+    long: "gMethods",
+    rd: "cutoff",
+  })) {
+    assert(r.report({ goal: "effect", design, protocol: "no" }).sources.includes(ref));
+  }
+  for (const [target, key] of Object.entries({
+    class: "multiclassReading",
+    ordinal: "ordinalReading",
+    count: "countReading",
+    survival: "survivalReading",
+    continuous: "continuousReading",
+  })) {
+    assert(r.report({ ...sample("clinic"), target, compete: "no" }).sources.includes(key));
+  }
+  click({ case: "culture" });
+  assert(elements.results.innerHTML.includes("43155007"));
+  click({ case: "rareReview" });
+  assert(elements.results.innerHTML.includes("40856103"));
+  click({}, "reset");
+  console.log(leaves, "map branches and", Object.keys(r.examples).length, "complete example paths passed");
 }

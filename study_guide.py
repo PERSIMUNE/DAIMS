@@ -1,5 +1,6 @@
 """Build the standalone guide or attach a checklist in the Streamlit app."""
 
+import base64
 import json
 from pathlib import Path
 
@@ -20,8 +21,14 @@ def render_guide(checklist=None, summary=None):
         return (SOURCE / name).read_text(encoding="utf-8")
 
     reader = read("import.js").replace("DAIMS_EXPECTED_ITEMS", read("items.json"))
+    logo = base64.b64encode((SOURCE.parent / "DAIMSlogo.svg").read_bytes()).decode(
+        "ascii"
+    )
     html = (
         read("screen.html")
+        .replace("__LOGO__", logo)
+        .replace("/*MAP_CSS*/", read("map.css"))
+        .replace("/*MAP_JS*/", read("map.js"))
         .replace("/*RULES*/", read("rules.js"))
         .replace("/*IMPORT*/", reader)
         .replace("/*DEMOS*/", read("profiles.json"))
@@ -50,4 +57,8 @@ def render_guide(checklist=None, summary=None):
 
 
 if __name__ == "__main__":
-    Path("DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
+    html = render_guide()
+    Path("DAIMS-guide.html").write_text(html, encoding="utf-8")
+    Path("DAIMS-map.html").write_text(
+        html.replace("/*OPEN_MAP*/false", "true"), encoding="utf-8"
+    )
