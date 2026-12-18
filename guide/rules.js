@@ -2241,11 +2241,7 @@ function plan(s) {
   }
   if (s.support === "limited")
     warn(
-      "Treat this as a feasibility analysis. Reduce model complexity, quantify uncertainty and obtain more independent observations, events or history before drawing performance conclusions.",
-    );
-  if (s.support === "unknown")
-    warn(
-      "Assess sample size requirements before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
+      "With limited data, treat performance estimates as preliminary.",
     );
   if (s.unitSplit) {
     if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))

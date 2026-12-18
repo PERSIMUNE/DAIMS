@@ -137,6 +137,18 @@ function click(dataset, id = "") {
 for (const k in r.examples) {
   click({ case: k });
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
+  const result=elements.results.innerHTML;
+  assert(!result.includes('class="path"'));
+  assert(!result.includes("Assess sample size requirements before tuning"));
+  assert(result.includes('<details class="notes">'));
+  assert(result.includes('class="methodSummary"'),k);
+  if(k==="culture"){
+    const main=result.split('<details')[0];
+    assert(main.includes("Logistic regression"));
+    assert(!main.includes("Partition before preprocessing"));
+    assert(result.includes("Partition before preprocessing"));
+    assert(!r.report(sample(k)).warnings.length);
+  }
   click({ save: "json" });
   click({ save: "md" });
 }
