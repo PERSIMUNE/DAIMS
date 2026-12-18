@@ -245,7 +245,7 @@ const refs = {
   ],
 };
 const goals = {
-  predict: "Predict an outcome for a patient or case",
+  predict: "Predict an outcome or locate a finding in an image",
   forecast: "Forecast future values of a time series",
   detect: "Detect anomalies",
   patterns: "Find subgroups or explore structure",
@@ -256,10 +256,79 @@ const modes = {
   table: "Tabular",
   signal: "Time series & physiological signals",
   text: "Clinical text",
-  image: "Images",
+  image: "Medical images",
   dna: "Deoxyribonucleic acid (DNA) sequences",
   micro: "Microbiome abundance profiles",
   cells: "Single-cell ribonucleic acid (RNA) expression",
+  variants: "Genetic variants or genotypes",
+  bulk: "Bulk ribonucleic acid (RNA) expression",
+  methyl: "Epigenomics · DNA methylation",
+  protein: "Proteomics · protein abundance",
+  metabolite: "Metabolomics · metabolite abundance",
+  spatial: "Spatial transcriptomics",
+};
+const omicsKeys = ["dna", "variants", "bulk", "cells", "methyl", "protein", "metabolite", "micro", "spatial"];
+const imagingTypes = {
+  chest: [
+    "Chest radiography",
+    "Check projection, portable acquisition and support devices as potential sources of bias.",
+  ],
+  radiograph: ["Other radiography", "Record the anatomical region, projection and laterality."],
+  ct: [
+    "Computed tomography",
+    "Record slice thickness, reconstruction kernel and contrast phase. Keep slices from each patient together.",
+  ],
+  mr: [
+    "Magnetic resonance imaging",
+    "Document pulse sequences, field strength and acquisition planes. Check sensitivity to missing sequences.",
+  ],
+  us: [
+    "Ultrasonography",
+    "Record transducer and acquisition settings. Keep frames from one examination together.",
+  ],
+  pet: [
+    "Positron emission tomography",
+    "Document tracer, uptake time and reconstruction protocol before comparing sites.",
+  ],
+  slide: [
+    "Digital histopathology · whole slides",
+    "Keep tiles from a slide and slides from a patient together. Assess stain and scanner variation.",
+  ],
+  microscope: [
+    "Microscopy",
+    "Record magnification and staining. Group fields from the same specimen and patient.",
+  ],
+  retina: [
+    "Ophthalmic imaging",
+    "Record device and laterality. Keep both eyes of each participant in the same partition.",
+  ],
+  endoscopy: [
+    "Endoscopy",
+    "Keep video frames from an examination together and assess generalisation across devices.",
+  ],
+  other: [
+    "Other imaging modality",
+    "Record acquisition settings, spatial resolution and the unit of analysis.",
+  ],
+};
+const assayTypes = {
+  genome: [
+    "Whole-genome sequencing",
+    "Document the reference assembly and differences in genome coverage across cohorts.",
+  ],
+  exome: ["Whole-exome sequencing", "Record capture regions and differences in coverage between assays."],
+  panel: [
+    "Targeted sequencing",
+    "Document panel versions and distinguish unmeasured loci from observed reference calls.",
+  ],
+  array: [
+    "Genotyping array",
+    "Check platform compatibility and distinguish directly measured from imputed genotypes.",
+  ],
+  other: [
+    "Other or mixed genomic sources",
+    "Record the source of each dataset and assess platform and cohort effects separately.",
+  ],
 };
 const targets = {
   binary: [
@@ -612,6 +681,36 @@ function causalPlan(s) {
 }
 
 const catalog = {
+  slides: [
+    "OpenSlide",
+    "Python",
+    "openslide.org/",
+    "Read supported whole-slide image formats at multiple resolutions.",
+  ],
+  variantData: [
+    "VariantAnnotation",
+    "R",
+    "bioconductor.org/packages/release/bioc/html/VariantAnnotation.html",
+    "For variant call format files. Check the reference assembly and sample identifiers.",
+  ],
+  assayData: [
+    "SummarizedExperiment",
+    "R",
+    "bioconductor.org/packages/release/bioc/html/SummarizedExperiment.html",
+    "Organise assay matrices with feature and sample metadata.",
+  ],
+  spatialData: [
+    "SpatialExperiment",
+    "R",
+    "bioconductor.org/packages/release/bioc/html/SpatialExperiment.html",
+    "Store spatial expression data, coordinates and associated images.",
+  ],
+  multipleData: [
+    "MultiAssayExperiment",
+    "R",
+    "bioconductor.org/packages/release/bioc/html/MultiAssayExperiment.html",
+    "Link measurements across assays using a sample-to-participant map.",
+  ],
   chest: [
     "TorchXRayVision",
     "Python",
@@ -1119,10 +1218,17 @@ function toolList(s, p) {
       s.explore === "map" ? use("pca", "rp") : use("cluster", s.explore === "density" ? "db" : "rcl");
     if (s.goal === "vision") use("mon", "tv");
     if (
-      (s.goal === "vision" && s.annotations === "mask") ||
-      (s.goal === "predict" && s.inputs?.includes("image") && ["binary", "class"].includes(s.target))
+      selections(s, "imaging").includes("chest") &&
+      ((s.goal === "vision" && s.annotations === "mask") ||
+        (s.goal === "predict" && s.inputs?.includes("image") && ["binary", "class"].includes(s.target)))
     )
       use("chest");
+    if (selections(s, "imaging").includes("slide")) use("slides");
+    if (s.inputs?.includes("variants")) use("variantData");
+    if (s.inputs?.includes("spatial")) use("spatialData");
+    if (s.inputs?.some((k) => ["cells", "bulk", "methyl", "protein", "metabolite", "micro"].includes(k)))
+      use("assayData");
+    if (omicsKeys.filter((k) => s.inputs?.includes(k)).length > 1) use("multipleData");
     if (s.goal === "predict" && s.trace === "vitals") use("records");
     if (s.inputs?.includes("signal")) {
       if (s.trace === "vitals" || s.sampling === "irregular") use("time");
@@ -1147,6 +1253,11 @@ function toolList(s, p) {
 }
 
 const tips = {
+  imaging:
+    "Select all that apply. For combined positron emission tomography and computed tomography, select both modalities.",
+  assay:
+    "High-throughput sequencing can yield nucleotide sequences or a table of called variants. Choose the data actually analysed under inputs.",
+
   goal: "Choose the primary question your study will answer.",
   target:
     "Binary — pathogen growth in a blood culture (yes or no). Three or more unordered categories — organism group. Three or more ordered categories — infection severity. Continuous — temperature. Count — infection-related admissions. Time to event — time to relapse.",
@@ -1253,6 +1364,24 @@ function illustrative(s, p) {
     return "Using a recording from each patient, predict whether atrial fibrillation is present. Verify labels against independent rhythm review.";
   if (s.goal === "predict" && s.target === "binary" && s.inputs.includes("text"))
     return "Use notes available when a blood culture is drawn to predict whether it will grow a pathogen. Exclude later addenda and culture results.";
+  if (s.imaging && s.goal === "vision")
+    return {
+      mask: "Compare predicted regions with expert contours on images from independent patients.",
+      box: "Compare predicted and reference bounding boxes for each finding.",
+      point: "Measure the distance from each predicted location to its matched reference point.",
+    }[s.annotations];
+  if (s.imaging && s.goal === "predict")
+    return (
+      "Compare a model using " +
+      selections(s, "imaging")
+        .map((k) => imagingTypes[k][0].toLowerCase())
+        .join(" and ") +
+      " with an appropriate reference model. Evaluate on patients excluded from model development."
+    );
+  if (s.inputs?.includes("variants") && !s.inputs?.includes("dna"))
+    return "Assess whether genotype features improve performance beyond clinical predictors in independent participants.";
+  if (s.inputs?.some((k) => ["bulk", "protein", "methyl", "spatial", "metabolite"].includes(k)))
+    return "Compare results across independent cohorts and assess whether assay batch explains the observed pattern.";
   if (s.inputs?.includes("micro"))
     return "Compare gut community profiles across independent cohorts. Check whether a model distinguishes the study site instead of the phenotype.";
   if (s.inputs?.includes("dna"))
@@ -1277,12 +1406,6 @@ function illustrative(s, p) {
           ? "Estimate all-cause mortality by one year. Check when follow-up ends for each person."
           : "Estimate the risk of infection relapse within one year. Distinguish loss to follow-up from a competing event such as death.",
     }[s.target];
-  if (s.goal === "vision")
-    return {
-      mask: "Outline lung lesions on chest scans and compare the predicted boundaries with expert contours.",
-      box: "Locate lung nodules on chest scans using expert bounding boxes.",
-      point: "Compare predicted lung nodule centres with expert point annotations.",
-    }[s.annotations];
   return {
     forecast:
       s.kind === "real"
@@ -1395,6 +1518,23 @@ function questions(s) {
   if (s.goal === "vision" && ["label", "none"].includes(s.annotations)) return q;
   if (["predict", "patterns"].includes(s.goal) || (s.goal === "detect" && s.unit === "row"))
     ask("inputs", "Which inputs are available? Select all that apply.", modes);
+  const usesInputs = q.some((o) => o.k === "inputs");
+  if (s.goal === "vision" || (usesInputs && s.inputs?.includes("image")))
+    ask(
+      "imaging",
+      "How were the images acquired?",
+      Object.fromEntries(Object.entries(imagingTypes).map(([k, v]) => [k, v[0]])),
+    );
+  if (usesInputs && s.inputs?.some((k) => ["dna", "variants"].includes(k)))
+    ask(
+      "assay",
+      "What is the primary source of the genomic data?",
+      Object.fromEntries(
+        Object.entries(assayTypes)
+          .filter(([k]) => k !== "array" || !s.inputs.includes("dna"))
+          .map(([k, v]) => [k, v[0]]),
+      ),
+    );
   if (q.some((o) => o.k === "inputs") && s.inputs?.includes("signal")) {
     ask("trace", "Which time series are you analysing?", {
       ecg: "Electrocardiogram (ECG)",
@@ -1559,7 +1699,14 @@ const examples = {
   ],
   scan: [
     "Image masks",
-    { goal: "vision", annotations: "mask", unitSplit: "site", support: "limited", state: "start" },
+    {
+      goal: "vision",
+      annotations: "mask",
+      imaging: "ct",
+      unitSplit: "site",
+      support: "limited",
+      state: "start",
+    },
   ],
   combined: [
     "Multimodal risk",
@@ -1571,6 +1718,7 @@ const examples = {
       compete: "yes",
       labels: "all",
       inputs: ["table", "image", "text"],
+      imaging: "ct",
       absent: "yes",
       unitSplit: "site",
       support: "unknown",
@@ -1579,7 +1727,7 @@ const examples = {
   ],
   genetics: [
     "Deoxyribonucleic acid (DNA) sequences",
-    { ...baseCase, inputs: ["dna"], unitSplit: "site", support: "reviewed" },
+    { ...baseCase, inputs: ["dna"], assay: "genome", unitSplit: "site", support: "reviewed" },
   ],
   gut: ["Gut microbiome", { ...baseCase, inputs: ["micro"], unitSplit: "site", support: "reviewed" }],
   cells: [
@@ -1955,6 +2103,13 @@ function plan(s) {
       metric + " Examine disagreement between annotators and performance by scanner.",
     );
   }
+  for (const key of selections(s, "imaging")) add(...imagingTypes[key]);
+  if (s.assay) add(...assayTypes[s.assay]);
+  if (omicsKeys.filter((k) => s.inputs?.includes(k)).length > 1)
+    add(
+      "Integrate molecular measurements",
+      "Match assays by participant and collection time. Compare individual assays and combined models on the same held-out participants.",
+    );
   if (s.inputs) {
     if (s.inputs.includes("signal") && s.sampling === "irregular" && s.trace === "vitals") ref("visits");
     if (s.inputs.includes("signal"))
@@ -1983,6 +2138,16 @@ function plan(s) {
             ? "Define windows and sampling frequency. Compare amplitude, variability and frequency-band features with a temporal convolutional or recurrent encoder."
             : "Include time gaps and observation masks. Compare elapsed-time summaries with a time-aware recurrent encoder. Avoid interpolation across the prediction boundary.") +
           " Keep overlapping windows together.",
+        variants:
+          "Check allele orientation, missing genotypes and population structure. Keep related participants together. A genotype matrix is not a nucleotide sequence.",
+        bulk: "Document whether entries are counts or normalised expression. Check sample and batch effects. Estimate data-dependent transformations within training folds.",
+        methyl: "Record the measurement scale and platform. Assess tissue composition and batch effects.",
+        protein:
+          "Record the assay platform and units. Distinguish values below detection limits from missing assays.",
+        metabolite:
+          "Document measurement units, detection limits and analytical batches. Assess variation across collection sites.",
+        spatial:
+          "Preserve spatial coordinates. Keep sections and spots from each donor together when evaluating generalisation to new donors.",
         micro:
           "Confirm whether entries are counts or proportions and how taxa were defined. Account for compositional structure and zeros. Review study, sequencing platform and batch effects before pooling.",
         cells:
@@ -2088,7 +2253,7 @@ function plan(s) {
   steps.sort((a, b) => order(a[0]) - order(b[0]));
   return finish();
 }
-const supplemental = { priority: "otherPriorities", unitSplit: "otherSettings" };
+const supplemental = { imaging: "otherImaging", priority: "otherPriorities", unitSplit: "otherSettings" };
 function selections(s, key) {
   const extras = s[supplemental[key]];
   return [s[key], ...(Array.isArray(extras) ? extras : [])].filter(Boolean);
@@ -2101,7 +2266,7 @@ function visible(s) {
       if (a.length) out.inputs = a;
     } else if (Object.hasOwn(choices, s[k])) {
       out[k] = s[k];
-      if (Object.hasOwn(supplemental, k) && !choices.other) {
+      if (Object.hasOwn(supplemental, k) && !(k === "unitSplit" && choices.other)) {
         const values = selections(s, k);
         const extra = Object.keys(choices).filter(
           (v) =>
@@ -2647,7 +2812,7 @@ function evidenceFor(v, p) {
     pred && "tripod",
     pred && "probast",
     pred && selections(v, "unitSplit").includes("site") && "clustered",
-    v.goal === "vision" && "claim",
+    v.imaging && "claim",
     v.goal === "forecast" && v.kind !== "real" && "epiforge",
     ["observed", "long"].includes(v.design) && "targetReport",
     ["detect", "patterns"].includes(v.goal) && "miClaim",

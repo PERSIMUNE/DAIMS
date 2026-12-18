@@ -42,6 +42,8 @@ for (const target in r.targets) {
     let p = check({
       ...sample("clinic"),
       inputs,
+      imaging: "ct",
+      assay: "genome",
       target,
       compete: "no",
       sampling: "regular",
@@ -232,7 +234,7 @@ click({ lang: "All" });
 assert(cards.every((x) => !x.hidden));
 console.log(count, "cases passed including causal designs, language filters and software eligibility");
 assert.equal(Object.keys(r.examples)[0], "clinic");
-assert.equal(Object.keys(r.catalog).length, 77);
+assert.equal(Object.keys(r.catalog).length, 82);
 const baseline = r.report(sample("clinic"));
 for (let i = 0; i < 24; i++) {
   const code = "P".repeat(i) + "F" + "P".repeat(23 - i);
@@ -258,7 +260,7 @@ assert(elements.results.innerHTML.includes("12/24 passed"));
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
-assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 6);
+assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 5);
 assert.equal(Object.keys(r.examples)[0], "clinic");
 for (const [k, m] of [
   ["genetics", "Nucleotide Transformer"],
@@ -480,8 +482,8 @@ function mapTest() {
   click({ map: "open" });
   const inspect = (expression) => vm.runInNewContext(expression, context);
   assert(!/simpleFlow|Yes \/ No flowchart|data-flow=/.test(html));
-  assert(!elements.branches.innerHTML.includes('data-leaf="unknown"'));
-  assert(!elements.branches.innerHTML.includes('data-leaf="none"'));
+  assert(!elements.diagram.innerHTML.includes('data-leaf="unknown"'));
+  assert(!elements.diagram.innerHTML.includes('data-leaf="none"'));
   for (const [goal, removed, tip] of [
     ["effect", "unknown", "who received"],
     ["vision", "none", "annotation protocol"],
@@ -523,22 +525,60 @@ function mapTest() {
     ).hold,
   );
   assert(names({ ...sample("rhythm"), trace: "vitals", sampling: "irregular" }).includes("PyHealth"));
-  assert(names(sample("scan")).includes("TorchXRayVision"));
+  assert(!names(sample("scan")).includes("TorchXRayVision"));
+  for (const imaging of Object.keys(r.questions(sample("scan")).find((q) => q.k === "imaging").choices)) {
+    const study = { ...sample("scan"), imaging };
+    const p = check(study);
+    assert.equal(names(study).includes("TorchXRayVision"), imaging === "chest");
+    assert.equal(names(study).includes("OpenSlide"), imaging === "slide");
+    assert(p.steps.some(([k]) => k === r.questions(study).find((q) => q.k === "imaging").choices[imaging]));
+  }
+  assert(!names({ ...sample("scan"), imaging: "chest", annotations: "box" }).includes("TorchXRayVision"));
+  assert(
+    names({ ...sample("clinic"), inputs: ["image"], imaging: "ct", otherImaging: ["chest"] }).includes(
+      "TorchXRayVision",
+    ),
+  );
+  const v = { ...sample("genetics"), inputs: ["variants"] };
+  assert(names(v).includes("VariantAnnotation"));
+  assert(!names(v).some((t) => t.includes("Nucleotide Transformer")));
+  assert(!r.report({ ...sample("genetics"), assay: "array" }));
+  assert(names({ ...v, inputs: ["variants", "bulk"], absent: "no" }).includes("MultiAssayExperiment"));
+  for (const key of ["variants", "bulk", "methyl", "protein", "metabolite", "spatial"])
+    check({ ...v, inputs: [key] });
+  assert(!r.report({ ...sample("scan"), imaging: undefined }));
+  assert(!r.report({ ...v, assay: undefined }));
+  assert(!r.visible({ ...sample("scan"), goal: "predict", inputs: ["table"] }).imaging);
+  click({}, "reset");
+  click({ goal: "predict" });
+  assert(elements.fields.innerHTML.includes('data-goal="vision"'));
+  click({ goal: "vision" });
+  elements.fields.onchange({ target: { id: "annotations", value: "mask" } });
+  answer("imaging", "ct");
+  answer("imaging", "pet");
+  assert.equal(inspect('selections(state,"imaging").length'), 2);
+  elements.fields.onchange({ target: { id: "annotations", value: "label" } });
+  assert.equal(inspect("state.goal"), "predict");
+  assert.equal(inspect("state.inputs[0]"), "image");
+  assert(!inspect("state.imaging"));
+  click({ map: "open" });
+  click({ branch: "vision", leaf: "label" });
+  click({ map: "apply" });
+  assert.equal(inspect("state.goal"), "predict");
+  assert.equal(inspect("state.inputs[0]"), "image");
+  assert(!inspect("state.target"));
+
   click({}, "reset");
   click({ map: "open" });
   assert.equal(elements.mapView.hidden, false);
-  assert.equal((elements.branches.innerHTML.match(/class="limb"/g) || []).length, 6);
+  assert.equal((elements.diagram.innerHTML.match(/<svg /g) || []).length, 1);
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
-    click({ aim: g });
     const q = r.questions({ goal: g })[1];
-    assert.equal(
-      (elements.diagram.innerHTML.match(/data-leaf=/g) || []).length,
-      Object.keys(q.choices).length,
-    );
+    assert.equal((elements.diagram.innerHTML.match(/data-leaf=/g) || []).length, 25);
     assert(!elements.diagram.innerHTML.includes("undefined"));
     for (const k of Object.keys(q.choices))
-      assert(elements.diagram.innerHTML.includes('data-leaf="' + k + '"'));
+      assert(elements.diagram.innerHTML.includes('data-branch="' + g + '" data-leaf="' + k + '"'));
 
     assert.deepEqual(Object.keys(inspect("limbs")[g][2]).sort(), Object.keys(q.choices).sort());
     click({ branch: g });
@@ -557,6 +597,9 @@ function mapTest() {
     }
   }
   assert.equal(leaves, 25);
+  assert.equal((elements.diagram.innerHTML.match(/data-branch=/g) || []).length, 30);
+  assert(!html.includes("data-aim="));
+
   click({ branch: "predict", leaf: "survival" });
   const view = elements.mapPreview.innerHTML;
   assert.equal(view.split("verified outcome labels").length - 1, 1);

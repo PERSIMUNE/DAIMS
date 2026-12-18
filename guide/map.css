@@ -56,20 +56,6 @@ details.scope {
   margin-top: 5px;
 }
 
-#branches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 12px;
-}
-#branches button {
-  flex: auto;
-  font-weight: 600;
-}
-#branches button[aria-pressed="true"] {
-  background: #123852;
-  color: white;
-}
 #diagram {
   overflow: auto;
   background: white;
@@ -179,16 +165,6 @@ details.scope {
   margin-top: 14px;
 }
 
-#branches button[aria-current="true"] {
-  border-color: #006b64;
-  background: #d6f1ec;
-  color: #004e48;
-  box-shadow: 0 0 0 2px #00756c;
-}
-#branches .parent[aria-current="true"] {
-  background: #006b64;
-  color: white;
-}
 @media (min-width: 621px) {
   .criteria .mainFork {
     grid-column: 1/-1;

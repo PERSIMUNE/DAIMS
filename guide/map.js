@@ -47,121 +47,43 @@ const paths = {
     iv: ["Instrumental|variable?", "Instrumental variables", "Justify identification|assumptions"],
   },
 };
-const flowText = {
-  predict: [
-    "What outcome will you predict?",
-    "Outcome and timing|verified?",
-    "Resolve missing labels, censoring|or predictors measured too late.",
-    [
-      ["Tabular predictors", "Encode categories and fit|imputation within training folds."],
-      ["Time series", "Check sampling intervals.|Use only pre-prediction data."],
-      ["Images or clinical text", "Compare extracted features with|pretrained representations."],
-      ["Molecular data", "Account for related samples,|measurement platform and batch."],
-    ],
-    "Compare a reference model with alternatives on the same validation data. Combine input types available at prediction time.",
-    "Prespecified criteria|met?",
-    "Review errors and data quality.|Reassess any revised model.",
-    "Evaluate on independent data.|Report calibration and uncertainty.",
-  ],
-  forecast: [
-    "How many separate time series will you forecast?",
-    "Forecast times and|targets defined?",
-    "Define the forecast origin, horizon|and target measurement window.",
-    [
-      [
-        "Fixed observation intervals",
-        "Compare against the last observation.|For seasonal data, also compare the same point in the previous cycle.",
-      ],
-      [
-        "Unequal observation intervals",
-        "Model elapsed time and visit timing.|Distinguish missing measurements from zeros.",
-      ],
-    ],
-    "Evaluate each horizon at successive forecast origins. For multiple time series, report errors separately and overall.",
-    "Error within the|prespecified limit?",
-    "Inspect bias by horizon and changes|in observation frequency.",
-    "Evaluate on later periods and|report prediction interval coverage.",
-  ],
-  detect: [
-    "What is the primary unit of anomaly detection?",
-    "Reference examples|available?",
-    "Use exploratory screening and|obtain independent adjudication.",
-    [
-      ["Verified anomalies and controls", "Compare supervised detection with|a prespecified screening rule."],
-      [
-        "Verified normal observations only",
-        "Fit a novelty detector and obtain|an independent evaluation sample.",
-      ],
-    ],
-    "For surveillance, examine changes in testing and reporting. Define how alerts will be adjudicated.",
-    "Alert burden|acceptable?",
-    "Review false alarms, missed events|and the detection threshold.",
-    "Assess sensitivity and delays|in independent observations.",
-  ],
-  patterns: [
-    "What structure will you investigate?",
-    "Similarity or scale|justified?",
-    "Review measurement scales, missing|values and distance assumptions.",
-    [
-      ["Clustering", "Compare assignments across resamples.|Check for site and batch effects."],
-      ["Dimensionality reduction", "Evaluate variance or neighbourhood|preservation as appropriate."],
-    ],
-    "Repeat the analysis across plausible preprocessing choices and parameter settings.",
-    "Structure stable?",
-    "Report instability and avoid|naming clinical phenotypes.",
-    "Seek replication in independent|observations.",
-  ],
-  vision: [
-    "Which annotation is available for the primary task?",
-    "Labels match the|intended task?",
-    "Obtain suitable reference annotations|or redefine the target.",
-    [
-      [
-        "Lesion localisation or segmentation",
-        "Evaluate independent patients and|quantify uncertainty across readers.",
-      ],
-      [
-        "Whole-image classification",
-        "Use the outcome prediction branch.|Image labels cannot verify boundaries.",
-      ],
-    ],
-    "Keep images from each patient together. Prespecify the matching rule and the clinical relevance of errors.",
-    "Prespecified criteria|met?",
-    "Investigate errors by scanner,|site and lesion characteristics.",
-    "Evaluate on independent images|from the intended population.",
-  ],
-  effect: [
-    "Which design or identification strategy is primary?",
-    "Causal contrast and|time zero defined?",
-    "Define eligibility, treatment strategies,|comparator and follow-up.",
-    [
-      [
-        "Randomised comparisons",
-        "Respect the allocation unit and specify|how to handle treatment deviations.",
-      ],
-      [
-        "Observational and quasi-experimental designs",
-        "Justify the assumptions required by|the selected identification strategy.",
-      ],
-    ],
-    "Specify the population, outcome, effect scale and analysis period. Assess selection and missing data.",
-    "Identification assumptions|defensible?",
-    "Reconsider the design or restrict|interpretation to associations.",
-    "Estimate effects with uncertainty|and conduct sensitivity analyses.",
-  ],
+const titles = {
+  effect: "Causal inference",
+  forecast: "Forecasting",
+  detect: "Anomaly detection",
+  predict: "Prediction",
+  patterns: "Exploratory analysis",
+  vision: "Image-based prediction",
 };
-function diagram(g) {
-  const [title, gate, stop, inputs, action, decision, fail, pass] = flowText[g];
+const objectives = [
+  ["effect", "Estimate a|causal effect?"],
+  ["forecast", "Forecast a|time series?"],
+  ["detect", "Detect unusual|observations?"],
+  ["predict", "Predict a|defined target?"],
+  ["patterns", "Explore data|structure?"],
+];
+const limbs = Object.fromEntries(
+  Object.entries(paths).map(([g, entries]) => [
+    g,
+    [
+      titles[g],
+      questions({ goal: g })[1].label,
+      Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, v.slice(1)])),
+    ],
+  ]),
+);
+function diagram() {
+  const title = "What is the primary objective of this analysis?";
   const blue = "#1176a7",
     pink = "#ad0057",
     ink = "#123852",
     wire = "#2184b3";
   let a = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 754" width="1260" height="754" role="group" aria-label="' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 936" width="1260" height="936" role="group" aria-label="' +
       title +
       '" font-family="Arial, sans-serif"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="' +
       wire +
-      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1260" height="754" fill="white"/>',
+      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1260" height="936" fill="white"/>',
   ];
   function textAt(x, y, str, size = 15, color = "white", weight = 500) {
     const lines = str.split("|");
@@ -238,143 +160,143 @@ function diagram(g) {
   function tag(x, y, t) {
     textAt(x, y, t, 14, ink, 700);
   }
-  const prediction = g === "predict";
-  const entries = prediction
-    ? ["survival", "binary", "ordinal", "class", "count", "continuous"].map((key) => [key, paths[g][key]])
-    : Object.entries(paths[g]);
-  const step = 1200 / entries.length;
-  box(630, 24, 630, 40, pink, 20);
-  textAt(630, 24, title, 18, "white", 700);
-  const first = step / 2;
-  if (prediction) {
-    a[0] = a[0].replaceAll("754", "864");
-    path("M630 44V56H100V72");
-    diamond(100, 124, 170, 102, "Time until|an event?");
-    path("M185 124H415");
-    tag(300, 112, "No");
-    diamond(500, 124, 170, 102, "Categorical|outcome?");
-    path("M585 124H815");
-    tag(700, 112, "No");
-    diamond(900, 124, 170, 102, "Event count?");
-    path("M985 124H1015");
-    tag(1000, 111, "No");
-    diamond(1100, 124, 170, 102, "Continuous|value?");
-    path("M1185 124H1220V185");
-    tag(1204, 110, "No");
-    textAt(1219, 210, "Review|target", 13, ink, 600);
-    for (const x of [100, 900, 1100]) {
-      path("M" + x + " 175V321");
-      tag(x + 22, 199, "Yes");
-    }
-    path("M500 175V188H300V202");
-    tag(402, 175, "Yes");
-    diamond(300, 249, 170, 92, "Two|categories?");
-    path("M385 249H415");
-    tag(400, 237, "No");
-    diamond(500, 249, 170, 92, "Ordered|categories?");
-    path("M585 249H700V321");
-    tag(646, 237, "No");
-    for (const x of [300, 500]) {
-      path("M" + x + " 295V321");
-      tag(x + 22, 307, "Yes");
-    }
-    a.push('<g transform="translate(0 110)">');
-  } else path("M630 44V58M" + first + " 58H" + (1200 - first), false);
-  entries.forEach(([key, [q, label, model]], i) => {
-    const x = first + i * step;
-    if (!prediction) {
-      path("M" + x + " 58V71");
-      diamond(x, 123, 164, 102, q);
-      path("M" + x + " 174V211");
-      tag(x + 22, 192, "Yes");
-    }
+  function choice(x, y, w, h, goal, key, label, style) {
     a.push(
       '<g class="route" tabindex="0" role="button" aria-label="' +
-        label +
-        ' · View criteria" data-branch="' +
-        g +
-        '" data-leaf="' +
-        key +
-        '">',
+        label.replaceAll("|", " ") +
+        '" data-branch="' +
+        goal +
+        '"' +
+        (key ? ' data-leaf="' + key + '"' : "") +
+        ">",
     );
-    box(x, 251, Math.min(step - 10, 352), 78, blue);
-    textAt(x, 231, label, 14, "white", 700);
-    textAt(x, 263, model, 14);
+    box(x, y, w, h, style);
+    textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
     a.push("</g>");
-    path("M" + x + " 290V307", false);
+  }
+  box(630, 28, 570, 46, pink, 23);
+  textAt(630, 28, title, 19, "white", 700);
+  path("M630 51V64H122V79");
+  const xs = [122, 364, 606, 848, 1090];
+  const short = {
+    predict: {
+      binary: "Binary outcome",
+      survival: "Time to event",
+      ordinal: "Ordinal outcome",
+      class: "Nominal outcome",
+      count: "Event count",
+      continuous: "Continuous outcome",
+    },
+    vision: {
+      mask: "Segmentation",
+      box: "Object detection",
+      point: "Point localisation",
+      label: "Image classification",
+    },
+    effect: { observed: "Baseline treatment", long: "Time-varying treatment" },
+    forecast: { one: "One time series", panel: "Multiple time series" },
+    patterns: {
+      groups: "Cluster analysis",
+      density: "Density-based clustering",
+      map: "Dimensionality reduction",
+    },
+  };
+  const notes = {
+    effect: "Define the causal contrast,|time zero and assumptions.",
+    forecast: "Specify observation intervals|and forecast horizons.",
+    detect: "Define the reference period|and review procedure.",
+    patterns: "Choose a similarity measure|or representation.",
+  };
+  objectives.forEach(([g, q], i) => {
+    const x = xs[i];
+    diamond(x, 139, 196, 118, q);
+    if (i < 4) path("M" + (x + 98) + " 139H" + (xs[i + 1] - 98));
+    else {
+      path("M1188 139H1220V178");
+      textAt(1219, 202, "Review|aim", 13, ink, 600);
+    }
+    tag(x + 120, 125, "No");
+    path("M" + x + " 198V231");
+    tag(x + 25, 213, "Yes");
+    choice(x, 255, 230, 46, g, null, titles[g], blue);
+    const keys = Object.keys(paths[g]);
+    if (g === "predict") {
+      textAt(x, 296, "Patient or case", 14, ink, 700);
+      keys.forEach((k, j) =>
+        choice(
+          x + (j % 2 ? 57 : -57),
+          328 + 46 * Math.floor(j / 2),
+          110,
+          42,
+          g,
+          k,
+          {
+            binary: "Binary",
+            class: "Nominal",
+            ordinal: "Ordinal",
+            continuous: "Continuous",
+            count: "Count",
+            survival: "Time to event",
+          }[k],
+          ink,
+        ),
+      );
+      textAt(x, 461, "Image-based tasks", 14, ink, 700);
+      Object.keys(paths.vision).forEach((k, j) =>
+        choice(x, 491 + j * 34, 224, 31, "vision", k, short.vision[k], ink),
+      );
+    } else {
+      keys.forEach((k, j) => choice(x, 316 + j * 41, 224, 37, g, k, short[g]?.[k] || paths[g][k][1], ink));
+      textAt(x, 570, notes[g], 14, ink, 500);
+    }
+    path("M" + x + " 608V626", false);
   });
-  path("M" + first + " 307H" + (1200 - first), false);
-  path("M630 307V322");
-  diamond(630, 371, 318, 96, gate);
-  path("M789 371H889");
-  tag(839, 357, "No");
-  box(1065, 371, 350, 68, "#f9e6ef");
-  textAt(1065, 371, stop, 15, ink);
-  path("M630 419V441", false);
-  tag(653, 429, "Yes");
-  const span = 1240 / inputs.length;
-  path("M" + (10 + span / 2) + " 441H" + (1250 - span / 2), false);
-  inputs.forEach(([label, body], i) => {
-    const x = 10 + span * (i + 0.5);
-    path("M" + x + " 441V462");
-    box(x, 504, span - 13, 82, "#e3f3fa");
-    textAt(x, 483, label, 16, ink, 700);
-    textAt(x, 520, body, 15, ink);
-    path("M" + x + " 545V561", false);
-  });
-  path("M" + (10 + span / 2) + " 561H" + (1250 - span / 2), false);
-  path("M630 561V576");
-  box(630, 600, 1180, 46, ink);
-  textAt(630, 600, action, 16, "white", 600);
-  path("M630 623V642");
-  diamond(630, 694, 350, 102, decision);
-  path("M455 694H375");
-  tag(413, 681, "No");
-  path("M805 694H885");
-  tag(844, 681, "Yes");
-  box(195, 694, 358, 74, "#f9e6ef");
-  textAt(195, 694, fail, 16, ink);
-  box(1065, 694, 358, 74, blue);
-  textAt(1065, 694, pass, 16);
-  if (prediction) a.push("</g>");
+  path("M122 626H1090", false);
+  path("M630 626V647");
+  box(630, 680, 1190, 64, "#e3f3fa");
+  textAt(630, 668, "Identify relevant data sources and the unit of analysis", 17, ink, 700);
+  textAt(
+    630,
+    694,
+    "Clinical tables   ·   Time series   ·   Medical images   ·   Clinical text   ·   Molecular and omics data   ·   Combined sources",
+    16,
+    ink,
+  );
+  path("M630 712V731");
+  box(630, 758, 1190, 52, "#126967");
+  textAt(
+    630,
+    758,
+    "Review individual DAIMS findings, missing data, repeated observations and timing where relevant.",
+    17,
+    "white",
+    600,
+  );
+  path("M630 784V805");
+  diamond(630, 862, 340, 112, "Design assumptions|supported?");
+  path("M460 862H387");
+  tag(425, 848, "No");
+  box(210, 862, 350, 74, "#fae6ef");
+  textAt(210, 862, "Resolve limitations or revise|the research question.", 16, ink);
+  path("M800 862H873");
+  tag(837, 848, "Yes");
+  box(1050, 862, 350, 74, blue);
+  textAt(1050, 862, "Compare candidate methods and|software. Plan evaluation and|sensitivity analyses.", 16);
   return a.join("") + "</svg>";
 }
-function drawDiagram(g) {
-  $("branches").innerHTML = Object.entries(limbs)
-    .map(
-      ([k, [name]]) =>
-        '<button class="limb" data-aim="' + k + '" aria-pressed="' + (k === g) + '">' + name + "</button>",
-    )
-    .join("");
-  $("diagram").innerHTML = diagram(g);
+function drawDiagram() {
+  $("diagram").innerHTML = diagram();
   $("mapPreview").hidden = true;
 }
 function mapView(open) {
   $("guideView").hidden = !open;
   $("mapView").hidden = !open;
   if (open) {
-    drawDiagram(state.goal || "predict");
+    drawDiagram();
     $("mapHeading").focus();
   } else $("openMap").focus();
 }
 
-const limbs = Object.fromEntries(
-  Object.entries(paths).map(([g, entries], i) => [
-    g,
-    [
-      [
-        "Outcome prediction",
-        "Forecasting",
-        "Anomaly detection",
-        "Exploratory analysis",
-        "Image analysis",
-        "Causal inference",
-      ][i],
-      flowText[g][0],
-      Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, v.slice(1)])),
-    ],
-  ]),
-);
 // Each consequence explains the choice itself. Shared later criteria have
 // their own node, even when several answers lead to it.
 const effects = {
@@ -403,7 +325,15 @@ const effects = {
     no: "Check counts in each split.",
     unknown: "Estimate class frequencies.",
   },
+  imaging: Object.fromEntries(Object.entries(imagingTypes).map(([k, v]) => [k, v[1]])),
+  assay: Object.fromEntries(Object.entries(assayTypes).map(([k, v]) => [k, v[1]])),
   inputs: {
+    variants: "Check allele orientation and relatedness.",
+    bulk: "Record the expression scale and batch.",
+    methyl: "Document measurement scale and tissue composition.",
+    protein: "Check measurement units and detection limits.",
+    metabolite: "Check assay batch and detection limits.",
+    spatial: "Group spots by section and donor.",
     table: "Verify coding and units.",
     signal: "Check signal type and timing.",
     text: "Exclude later notes.",
@@ -512,6 +442,9 @@ const effects = {
   instrument: { yes: "Assess instrument strength.", no: "Reconsider identification." },
 };
 const conditional = {
+  imaging: "Medical images",
+  assay: "Genomic sequences or variants",
+
   trace: "Time series",
   season: "Fixed observation intervals",
   sampling: "Time series",
@@ -533,13 +466,23 @@ let draft = {};
 function criteriaFor(selection) {
   const nodes = new Map();
   for (const goal of Object.keys(goals)) {
-    if (selection.goal && selection.goal !== goal) continue;
+    if (
+      selection.goal &&
+      selection.goal !== goal &&
+      !(selection.goal === "predict" && !selection.target && goal === "vision")
+    )
+      continue;
     const second = questions({ goal })[1];
     for (const key of Object.keys(second.choices)) {
       if (selection[second.k] && selection[second.k] !== key) continue;
       // This state reveals follow-up criteria, including conditional inputs.
       // Terminal branches are pruned by the guide's own question generator.
-      const path = { goal, [second.k]: key, protocol: "yes", inputs: ["signal", "table"] };
+      const path = {
+        goal,
+        [second.k]: key,
+        protocol: "yes",
+        inputs: ["signal", "table", "image", "variants"],
+      };
       for (const q of questions(path).slice(2)) {
         const id = q.k;
         if (!nodes.has(id)) nodes.set(id, { ...q, aims: new Set(), only: goal === "effect" ? key : null });
@@ -586,6 +529,10 @@ function showCriteria(d) {
   const title = g ? limbs[g][0] + (d.leaf ? " · " + limbs[g][2][d.leaf][0] : "") : "All decision criteria";
   const panel = $("mapPreview");
   const terminal = g && !nodes.length ? report(draft) : null;
+  const detail = d.leaf ? paths[g][d.leaf][2].replaceAll("|", " ") : "";
+  const note =
+    g === "predict" && d.leaf && d.leaf !== "survival" ? "Example reference model · " + detail : detail;
+
   panel.innerHTML =
     '<div class="row between"><h2>' +
     title +
@@ -596,6 +543,7 @@ function showCriteria(d) {
         (imported ? "<span>Your linked report stays attached.</span>" : "") +
         "</div>"
       : "") +
+    (note && !terminal ? '<p class="guidehelp">' + note + "</p>" : "") +
     (terminal
       ? '<p class="reviewNote">' + terminal.steps[0][1] + "</p>"
       : '<p class="sub">Compare how each choice affects the analysis.</p>') +
@@ -603,7 +551,9 @@ function showCriteria(d) {
     nodes
       .map((q) => {
         const note =
-          d.leaf && conditional[q.k] && !["trace", "sampling", "absent"].includes(q.k)
+          d.leaf &&
+          conditional[q.k] &&
+          !["trace", "sampling", "absent", "imaging", "assay", "season"].includes(q.k)
             ? ""
             : q.combined
               ? q.k === "estimand"
@@ -645,11 +595,6 @@ function showCriteria(d) {
   panel.scrollIntoView({ block: "start" });
 }
 function mapClick(d) {
-  if (d.aim) {
-    drawDiagram(d.aim);
-    $("diagram").focus({ preventScroll: true });
-    return;
-  }
   if (d.map === "open" || d.map === "close") return mapView(d.map === "open");
   if (d.map === "top") {
     $("mapHeading").focus();
@@ -657,7 +602,10 @@ function mapClick(d) {
     return;
   }
   if (d.map === "apply" && draft.goal) {
-    state = { ...draft };
+    state =
+      draft.goal === "vision" && draft.annotations === "label"
+        ? { goal: "predict", inputs: ["image"] }
+        : { ...draft };
     example = "";
     if (!imported) source = "";
     mapView(false);

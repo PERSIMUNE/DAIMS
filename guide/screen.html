@@ -17,7 +17,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
 <div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><div class="row"><button data-map="all">All criteria</button><button class="primary" data-map="close">Open guide</button></div></div>
-<div id="overview"><p class="sub">Choose a primary research aim. Follow the arrows and select a blue box in the first row to review the study criteria. Methods are examples.</p><div id="branches"></div><div id="diagram" tabindex="0"></div></div>
+<div id="overview"><p class="sub">Choose a primary research aim. Follow the arrows for one analysis at a time. Select an objective or a task to review its criteria.</p><div id="diagram" tabindex="0"></div></div>
 <section id="mapPreview" hidden tabindex="-1" aria-label="Decision criteria"></section>
 </section>
 <div id="guideView">
@@ -43,7 +43,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 /*IMPORT*/
 const $=id=>document.getElementById(id);
 const hints={
- predict:"When blood is drawn, how likely is the culture to grow a pathogen?",
+ predict:"Will a blood culture be positive? Where is a lung lesion on a scan?",
  forecast:"How many people will be admitted with influenza next week?",
  detect:"Which unusual lab patterns merit a rare disease review? Is there an unexpected rise in reported infections?",
  patterns:"Do patients with sepsis have distinct patterns of organ dysfunction?",
@@ -192,19 +192,28 @@ function toggleChoice(k,v){
 }
 function renderQuestion({k,label,choices},optional=false){
  const value=state[k]||defaults[k];
- const multi=k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
+ const multi=k==="imaging"||k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
  const short=["follow","compete","labels","quality","protocol","feedback","instrument","absent"].includes(k);
  const buttons=multi||short;
  let body;
  if(buttons){
- body='<fieldset><legend>'+label+'</legend><div class="row">'+Object.entries(choices).map(([v,title])=>{
+ const option=([v,title])=>{
  const pressed=k==="inputs"?state.inputs?.includes(v):multi?selections(state,k).includes(v):value===v;
  const attr=k==="inputs"?'data-mode="'+v+'"':'data-question="'+k+'" data-value="'+v+'"';
  return '<button id="'+(k==="inputs"?"mode":k+"-option")+'-'+v+'" '+attr+' aria-pressed="'+!!pressed+'">'+title+'</button>';
- }).join("")+'</div></fieldset>';
+ };
+ const items=Object.entries(choices);
+ const group=list=>'<div class="row">'+list.map(option).join("")+'</div>';
+ body='<fieldset><legend>'+label+'</legend>';
+ if(k==="inputs"){
+ body+=group(items.filter(([id])=>!omicsKeys.includes(id)))+'<details id="molecular" '+(state.inputs?.some(id=>omicsKeys.includes(id))||$("molecular")?.open?'open':'')+'><summary>Molecular and omics data</summary><p class="guidehelp">Select each data type being analysed. For high-throughput deoxyribonucleic acid (DNA) sequencing, distinguish nucleotide sequences from called variants.</p>'+group(items.filter(([id])=>omicsKeys.includes(id)))+'</details>';
+ }else body+=group(items);
+ body+='</fieldset>';
  }else{
  body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+(optional?'':'<option value="">Select an answer</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
+ if(k==="target"&&!value)body+='<button type="button" data-goal="vision">Localise or segment a finding in an image →</button>';
+
  const help=!value&&questionTip(state,k);
  return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
 }
@@ -246,7 +255,7 @@ function draw(){
  $("results").hidden=!!state.goal&&!last;
  if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
  if(!state.goal){
- $("results").innerHTML='<div class="empty"><h2>Research question</h2><div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,'<b>→</b>'+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ $("results").innerHTML='<div class="empty"><h2>Research question</h2><div class="aims">'+Object.entries(goals).filter(([k])=>k!=="vision").map(([k,v])=>button("goal",k,'<b>→</b>'+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
  let route=[goals[state.goal],...qs.filter(o=>["target","unit","series","annotations","design","estimand","explore","inputs"].includes(o.k)&&state[o.k]).map(o=>[state[o.k]].flat().map(x=>o.choices[x]).join(" + "))];
  const path='<div class="path">'+route.map(t=>'<span>'+t+'</span>').join('<i>→</i>')+'</div>';
  let p=last;
@@ -260,6 +269,9 @@ function download(format){
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
 $("fields").onchange=e=>{const k=e.target.id,done=!!last;
+ if(k==="annotations"&&e.target.value==="label"){
+ change("goal","predict");change("inputs","image");focusField("target");return;
+ }
  change(k,e.target.value);
  if(last&&!done){
    $("results").focus({preventScroll:true});
@@ -269,7 +281,7 @@ function focusField(k){const a=$(k==="inputs"?"mode-table":k);a?.focus();a?.scro
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches?.(".route")){e.preventDefault();mapClick(e.target.dataset)}});
 document.addEventListener("click",e=>{
  let b=e.target.closest("button, .route");if(!b)return;let d=b.dataset;
- if(d.map||d.branch||d.aim){mapClick(d);return}
+ if(d.map||d.branch){mapClick(d);return}
  if(d.library){const kit=document.querySelector("details.software");kit.open=true;kit.scrollIntoView({block:"start"})}
  if(d.lang){
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
@@ -278,10 +290,15 @@ document.addEventListener("click",e=>{
  if(d.unlink){clearReport();draw()}
  if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";if(k==="unitSplit")toggleChoice(k,d.accept);else change(k,d.accept)}
  if(d.case)exampleLoad(d.case);
- if(d.goal){change("goal",d.goal);focusField(questions(state)[1].k)}
+ if(d.goal){
+ const fromImage=state.goal==="vision"&&d.goal==="predict";
+ change("goal",d.goal);
+ if(fromImage)change("inputs","image");
+ focusField(questions(state)[1].k)
+}
  if(d.question){
  const k=d.question,v=d.value;
- if(k==="priority"||(k==="unitSplit"&&state.series!=="one"))toggleChoice(k,v);
+ if(k==="imaging"||k==="priority"||(k==="unitSplit"&&state.series!=="one"))toggleChoice(k,v);
  else change(k,v);
  $(k+"-option-"+v)?.focus({preventScroll:true});
  if(last?.hold)$("results").scrollIntoView({block:"start"});
