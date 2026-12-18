@@ -1,6 +1,15 @@
 "use strict";
-const version = "0.9.0";
+const version = "0.9.1";
 const refs = {
+  identity: [
+    "Chaibub Neto et al. · Identity confounding in repeated measurements",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/",
+  ],
+  competingValidation: ["Validation with competing risks", "https://www.bmj.com/content/377/bmj-2021-069249"],
+  grouped: [
+    "scikit-learn · Grouped cross-validation",
+    "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data",
+  ],
   lags: [
     "scikit-learn · Lagged features for forecasting",
     "https://scikit-learn.org/1.8/auto_examples/applications/plot_time_series_lagged_features.html",
@@ -127,7 +136,8 @@ function causalQuestions(s, ask) {
     ask("endpoint", "Outcome for this comparison", {
       binary: "Binary at a fixed horizon, fully observed",
       value: "Continuous, fully observed",
-      time: "Event time or incomplete follow-up",
+      time: "Time to event, possibly censored",
+      missing: "Incomplete fixed-time outcome without event times",
     });
   }
   if (s.design === "observed")
@@ -232,6 +242,11 @@ function causalPlan(s) {
           "Define participant versus cluster weighting. Use cluster-aware inference and partition whole clusters for cross-fitting. With few clusters, seek a small-sample or randomisation-based analysis.",
         );
     }
+    if (s.endpoint === "missing")
+      return pause(
+        "Address missing outcomes",
+        "Describe which outcomes are missing and why. Specify the missing-data assumptions, plan a sensitivity analysis and seek appropriate methods before estimation. Missing fixed-time outcomes alone do not supply survival times.",
+      );
     if (s.endpoint === "time") {
       title = "Time-specific causal contrasts";
       add(
@@ -948,6 +963,16 @@ const tips = {
     "An invitation may encourage attendance. If it also changes behaviour through another pathway, exclusion is doubtful.",
 };
 function illustrative(s, p) {
+  if (p.title === "Address missing outcomes")
+    return "A missing symptom score at six months provides no event time. Investigate how attendance differed across arms.";
+  if (
+    p.hold &&
+    s.target === "survival" &&
+    s.compete === "unknown" &&
+    s.labels !== "none" &&
+    s.quality === "yes"
+  )
+    return "Death before transplantation precludes a subsequent transplant. Define whether the target is transplant incidence or a composite endpoint.";
   if (p.hold)
     return tips[
       s.goal === "effect"
@@ -1001,7 +1026,9 @@ function illustrative(s, p) {
       continuous: "Predict systolic blood pressure in mmHg. Compare errors on that scale.",
       count: "Predict hospital admissions per year, accounting for differing observation time.",
       survival:
-        "Estimate two-year relapse risk. Distinguish loss to follow-up from a competing event such as death.",
+        s.compete === "no"
+          ? "Estimate all-cause mortality by one year. Check when follow-up ends for each person."
+          : "Estimate two-year relapse risk. Distinguish loss to follow-up from a competing event such as death.",
     }[s.target];
   return { forecast: tips.horizon, detect: tips.unit, vision: tips.annotations, patterns: tips.explore }[
     s.goal
@@ -1177,7 +1204,10 @@ const examples = {
   ],
   repeat: ["Repeat visits", { ...baseCase, unitSplit: "repeat" }],
   bp: ["Blood pressure", { ...baseCase, target: "continuous", support: "reviewed" }],
-  relapse: ["Time to relapse", { ...baseCase, target: "survival", compete: "no", support: "reviewed" }],
+  relapse: [
+    "Time to relapse before death",
+    { ...baseCase, target: "survival", compete: "yes", support: "reviewed" },
+  ],
   visits: ["Admission counts", { ...baseCase, target: "count", support: "reviewed" }],
   severity: ["Severity grades", { ...baseCase, target: "ordinal", support: "reviewed" }],
   phenotype: [
@@ -1298,7 +1328,7 @@ function plan(s) {
     if (s.target === "binary" && s.follow !== "yes")
       return stop(
         "Resolve incomplete follow-up",
-        "Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
+        "An event indicator alone does not establish a fixed-horizon outcome. Do not code a person lost to follow-up as event-free. Check dates, event status and censoring. Consider the time-to-event path if that information exists.",
       );
     if (s.labels === "some")
       warn(
@@ -1308,10 +1338,10 @@ function plan(s) {
     title = base;
     add(
       "Define the prediction",
-      "Specify who is eligible, the index time, observation window and outcome horizon. Exclude predictors recorded after the index time, including retrospective codes.",
+      "Specify who is eligible, the index time, observation window and outcome horizon. Exclude predictors unavailable at the index time, including realised follow-up duration and retrospective codes.",
     );
     if (s.target === "survival" && s.compete !== "no") {
-      ref("competing");
+      ref("competing", "competingValidation");
       title = "Competing-risk assessment";
       add(
         "Clarify the estimand",
@@ -1319,7 +1349,11 @@ function plan(s) {
           ? "For absolute risk, estimate cumulative incidence with Aalen–Johansen as a reference. Compare cause-specific models for all causes combined into cumulative incidence or a Fine–Gray model for the event of interest."
           : "Determine which events preclude the endpoint before fitting. For absolute risk with competing events, use cumulative incidence rather than one minus Kaplan–Meier.",
       );
-      if (s.compete === "unknown") warn("Resolve competing events before choosing a survival estimator.");
+      if (s.compete === "unknown")
+        return stop(
+          "Clarify competing events",
+          "Specify the endpoint and any events that make it impossible before selecting an estimator or evaluation metric.",
+        );
     } else add("Fit a reference model", base + ". " + alt);
     if (s.rare === "yes")
       add(
@@ -1632,10 +1666,11 @@ function plan(s) {
       "Plan effective sample size before tuning. Count independent units, relevant outcomes or forecast windows, not just rows.",
     );
   if (s.unitSplit) {
+    if (g === "predict") ref("grouped", "identity");
     const split = {
-      new: "Hold out independent units. Never split derived samples from one unit between training and evaluation.",
+      new: "Verify the independent unit. Unique visit or recording IDs do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
       repeat:
-        "Keep all records from one patient in the same partition. Resample patients when estimating uncertainty.",
+        "Keep all records from one patient in the same partition. Resample patients when estimating uncertainty. Define whether performance is per patient or per observation and how multiple predictions are combined.",
       later:
         "Use chronological splits. Allow only history available at the cutoff and remove training examples whose target window extends into evaluation.",
       site: "Reserve entire sites for evaluation. Check case mix, acquisition differences and patients appearing at multiple sites.",
@@ -2091,7 +2126,7 @@ function implications(s, z, c) {
       z.missingOutcomes + " missing outcomes",
       "Revisit outcome availability and selection bias. Do not treat unknown outcomes as observed negatives.",
     );
-  if (z?.classes && s.goal === "predict") {
+  if (z?.classes && s.goal === "predict" && ["class", "binary", "ordinal"].includes(s.target)) {
     add(
       "Outcome profile · " + z.classes + " observed classes",
       (s.target === "binary" && z.classes > 2
@@ -2145,6 +2180,38 @@ function report(s, code = "", profile = null) {
   const q = questions(v);
   if (q.some((o) => !v[o.k])) return null;
   const p = plan(v);
+  const z = validateProfile(profile);
+  let example;
+  if (!p.hold && z && v.goal === "predict") {
+    const issues = [];
+    if (v.unitSplit === "new" && z.repeatedIDs > 0) {
+      issues.push(
+        "The selected evaluation assumes one row per independent case, but identifiers repeat. Check duplicates and the meaning of the identifier. For multiple recordings per person and a new-patient target, select multiple rows per patient.",
+      );
+      example =
+        "With six recordings per person, record-level splitting can put the same person in training and evaluation.";
+    }
+    if (
+      ["binary", "class", "ordinal"].includes(v.target) &&
+      (z.classes < 2 || (v.target === "binary" && z.classes > 2))
+    ) {
+      issues.push(
+        "The linked outcome has " +
+          z.classes +
+          " observed categories. Verify the target, missing labels and any prespecified recoding. Update the linked report or remove it if the analytic sample differs.",
+      );
+      example =
+        z.classes > 2
+          ? "If three severity grades are collapsed into two, prespecify the threshold and verify the resulting labels."
+          : "A training table containing only controls cannot support a conventional two-class comparison.";
+    }
+    if (issues.length) {
+      p.hold = true;
+      p.title = "Reconcile the study design and dataset";
+      p.steps = issues.map((text) => ["Resolve this first", text]);
+      p.warnings = [];
+    }
+  }
   const answers = q.map((o) => [
     o.label,
     [v[o.k]]
@@ -2158,20 +2225,15 @@ function report(s, code = "", profile = null) {
     version,
     decisions: v,
     tools: toolList(v, p),
-    illustration: illustrative(v, p),
+    illustration: example || illustrative(v, p),
   };
   extend(v, final);
   final.checklist = checklist(code, v, final);
-  const z = validateProfile(profile);
   if (z) final.profile = z;
   final.implications = implications(v, z, final.checklist);
-  if (z?.repeatedIDs && v.unitSplit === "new")
+  if (!final.hold && v.goal === "predict" && v.unitSplit === "new" && z?.uniqueIDs)
     final.warnings.unshift(
-      "Repeated IDs conflict with the selected one-row design. Resolve the unit of analysis before using the validation plan.",
-    );
-  if (z?.classes > 2 && v.target === "binary")
-    final.warnings.unshift(
-      "More than two categories were observed. Confirm any binary recoding before using these candidates.",
+      "Confirm that identifiers refer to people rather than records. Unique record IDs cannot rule out patient overlap.",
     );
   return final;
 }

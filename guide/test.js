@@ -277,7 +277,7 @@ async function checkImport() {
   click({ accept: "table" });
   choose("priority", "risk");
   choose("quality", "yes");
-  assert(elements.fields.innerHTML.includes("Confirm repeat visits"));
+  assert(elements.fields.innerHTML.includes("Confirm repeated observations"));
   click({ accept: "repeat" });
   choose("support", "limited");
   choose("state", "start");
@@ -392,3 +392,38 @@ assisted().catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });
+
+const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
+const conflict = r.report(sample("clinic"), r.presets.repeated, baseProfile.repeated);
+assert(conflict.hold && !conflict.tools.length && conflict.steps[0][1].includes("identifiers repeat"));
+assert(!r.report(sample("repeat"), r.presets.repeated, baseProfile.repeated).hold);
+for (const n of [0, 1, 3]) {
+  const z = {
+    ...baseProfile.starter,
+    classes: n,
+    missingOutcomes: n ? 0 : 12,
+    class1: n === 1 ? 12 : 4,
+    class2: 4,
+    class3: 4,
+  };
+  const p = r.report(sample("clinic"), r.presets.starter, z);
+  assert(p.hold && !p.tools.length);
+}
+const undecided = r.report({ ...sample("clinic"), target: "survival", compete: "unknown" });
+assert(undecided.hold && !undecided.tools.length);
+assert(
+  !r
+    .report(
+      { ...sample("clinic"), target: "survival", compete: "no" },
+      r.presets.starter,
+      baseProfile.starter,
+    )
+    .implications.some((x) => x[0].includes("classes")),
+);
+
+assert.equal(check(sample("relapse")).title, "Competing-risk assessment");
+for (const design of ["trial", "observed"]) {
+  const p = check({ ...sample("effects"), design, random: "person", endpoint: "missing" });
+  assert.equal(p.title, "Address missing outcomes");
+  assert(p.hold);
+}
