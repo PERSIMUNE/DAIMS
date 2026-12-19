@@ -187,3 +187,18 @@ class AssistedChecks(unittest.TestCase):
         report = self.run_checks()
         self.assertEqual(report.screens.at[17, "Coverage"], "Partial")
         self.assertEqual(report.checklist.at[17, "Mark if true"], "Review required")
+
+    def test_date_separators_are_not_phone_numbers(self):
+        self.add(
+            "visit_date", "2025-02-20", "date and time", **{"Date format": "%Y-%m-%d"}
+        )
+        self.assertEqual(
+            self.run_checks().screens.at[24, "Screen result"], "No flag detected"
+        )
+        self.data.loc[0, "visit_date"] = "test@example.org"
+        self.assertEqual(self.run_checks().screens.at[24, "Screen result"], "Flagged")
+        self.data.loc[0, "visit_date"] = "2025-02-20"
+        self.add(
+            "dateOfBirth", "2000-01-02", "date and time", **{"Date format": "%Y-%m-%d"}
+        )
+        self.assertEqual(self.run_checks().screens.at[24, "Screen result"], "Flagged")
