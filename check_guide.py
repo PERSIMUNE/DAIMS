@@ -38,11 +38,12 @@ def check(folder):
         for upload, path in zip(app.get("file_uploader"), paths):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
-        assert not app.exception and app.selectbox[0].value == "Review required"
-        app.selectbox[0].select("Not applicable").run()
+        assert not app.exception and app.selectbox[0].value == "Not applicable"
+        app.selectbox[1].select("Not applicable").run()
         assert any("reason" in x.value for x in app.warning)
-        app.text_input[0].input("Private review note 918237").run()
+        app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
+        app.selectbox[1].select("Unknown").run()
         html = app.get("iframe")[0].proto.srcdoc
         assert "Private review note 918237" not in html and "systolic_bp" not in html
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")

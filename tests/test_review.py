@@ -28,11 +28,12 @@ class AssistedChecks(unittest.TestCase):
         base = validate_dataset(self.data, self.dd).checklist
         got = self.run_checks().checklist
         pd.testing.assert_frame_equal(before, self.data)
-        pd.testing.assert_frame_equal(base.loc[:15], got.loc[:15])
+        pd.testing.assert_frame_equal(base.loc[:15].drop(columns="Item"), got.loc[:15].drop(columns="Item"))
         self.assertEqual(list(base.loc[16:, "Mark if true"]), ["Unknown"] * 9)
-        self.assertEqual(list(got.loc[18:, "Mark if true"]), ["Review required"] * 7)
+        self.assertEqual(got.at[19, "Mark if true"], "Unknown")
+        self.assertEqual(got.at[19, "Automatically checked"], "No")
         self.assertEqual(got.at[17, "Mark if true"], "Pass")
-        self.assertEqual(got.at[16, "Mark if true"], "Review required")
+        self.assertEqual(got.at[16, "Mark if true"], "Not applicable")
 
     def test_original_required(self):
         for text in [True, False]:
@@ -41,16 +42,16 @@ class AssistedChecks(unittest.TestCase):
                 review_dataset(self.data, self.dd, original_text=text).checklist.at[
                     17, "Mark if true"
                 ],
-                "Review required",
+                "Unknown",
             )
 
     def test_decimal(self):
         for v, result in [
             ("1,2", "Fail"),
-            ("1,234", "Review required"),
-            ("118", "Review required"),
+            ("1,234", "Unknown"),
+            ("118", "Unknown"),
             ("3.4e-5", "Pass"),
-            ("123 kg", "Review required"),
+            ("123 kg", "Unknown"),
         ]:
             with self.subTest(v=v):
                 self.data.loc[0, "systolic_bp"] = v
@@ -58,7 +59,7 @@ class AssistedChecks(unittest.TestCase):
 
     def test_dates(self):
         self.add("start", "2024-02-29", "date and time")
-        self.assertEqual(self.status(16), "Review required")
+        self.assertEqual(self.status(16), "Unknown")
         self.dd.loc[self.dd.index[-1], "Date format"] = "%Y-%m-%d"
         self.assertEqual(self.status(16), "Pass")
         for date in ["2023-02-29", "2024-2-29"]:
@@ -110,10 +111,10 @@ class AssistedChecks(unittest.TestCase):
 
     def test_no_coverage(self):
         self.data["systolic_bp"] = ""
-        self.assertEqual(self.status(17), "Review required")
+        self.assertEqual(self.status(17), "Unknown")
         self.data["systolic_bp"] = "1.2"
         self.data["unmapped"] = "1.2"
-        self.assertEqual(self.status(17), "Review required")
+        self.assertEqual(self.status(17), "Unknown")
 
     def test_export(self):
         from io import BytesIO
@@ -142,18 +143,18 @@ class AssistedChecks(unittest.TestCase):
             self.assertEqual(book["Review"]["F10"].value, "No flag detected")
             self.assertEqual(book["Review"]["F2"].value, "Not assessed")
             self.assertIn("cannot certify", book["Review"]["I10"].value)
-            self.assertEqual(book["Review"]["B4"].value, "Review required")
+            self.assertEqual(book["Review"]["B4"].value, "Unknown")
             self.assertEqual("Dataset profile" in book.sheetnames, summary is not None)
             self.assertEqual(report.checklist.at[17, "Automatically checked"], "Yes")
 
-    def test_screens_are_separate_from_score(self):
+    def test_partial_coverage_cannot_earn_a_pass(self):
         report = self.run_checks()
         self.assertEqual(list(report.screens.index), list(range(16, 25)))
         self.assertFalse(report.screens.isna().any().any())
         self.assertEqual(report.screens.at[16, "Screen result"], "Not assessed")
         self.assertEqual(report.screens.at[19, "Coverage"], "None")
         self.assertEqual(report.screens.at[24, "Screen result"], "No flag detected")
-        self.assertEqual(report.checklist.at[24, "Mark if true"], "Review required")
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "Pass" if report.screens.at[24, "Coverage"] == "Rule applied" else "Unknown")
         self.assertIn("cannot certify", report.screens.at[24, "Limitations"])
         self.assertEqual(self.run_checks().screens.at[17, "Coverage"], "Rule applied")
 
@@ -169,7 +170,7 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(report.screens["Screen result"].tolist(), ["Flagged"] * 9)
         self.assertEqual(report.screens.at[19, "Coverage"], "Partial")
         self.assertEqual(
-            report.checklist.loc[18:, "Mark if true"].tolist(), ["Review required"] * 7
+            report.checklist.loc[16:, "Mark if true"].tolist(), ["Fail"] * 9
         )
         self.assertNotIn("test@example.org", report.notes[24])
 
@@ -190,7 +191,7 @@ class AssistedChecks(unittest.TestCase):
         self.data["systolic_bp"] = "1,234"
         report = self.run_checks()
         self.assertEqual(report.screens.at[17, "Coverage"], "Partial")
-        self.assertEqual(report.checklist.at[17, "Mark if true"], "Review required")
+        self.assertEqual(report.checklist.at[17, "Mark if true"], "Unknown")
 
     def test_date_separators_are_not_phone_numbers(self):
         self.add(
@@ -223,3 +224,46 @@ class AssistedChecks(unittest.TestCase):
         report = review_dataset(self.data, self.dd, enhanced=False)
         self.assertIn("Basic rules only", report.notes[24])
         self.assertEqual(report.screens.at[24, "Coverage"], "Partial")
+
+    def test_explicit_reasons_and_grouping(self):
+        self.data.loc[1, "visit_id"] = self.data.loc[0, "visit_id"]
+        self.data.loc[0, "visit_type"] = "not tested"
+        self.assertEqual(self.status(22), "Fail")
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = "not tested"
+        self.assertEqual(self.status(22), "Pass")
+        self.assertEqual(self.status(23), "Pass")
+        self.assertEqual(self.status(2), "Fail")
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Available at prediction"] = "no"
+        self.assertEqual(self.status(23), "Fail")
+
+    def test_all_automatic_decisions_export(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from daims_review import export_review
+        import daims_screening
+        if not daims_screening.available():
+            self.skipTest("Enhanced screening extra required")
+        self.add("start", "2024-02-29", "date and time", **{"Date format":"%Y-%m-%d", "Units":"unitless"})
+        self.add("text", "The patient was admitted with fever and chills and was discharged home on Monday.", **{"Units":"unitless"})
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Approved codes"] = "routine;urgent;not tested"
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = "not tested"
+        self.dd.loc[self.dd["Variable Name"] == "follow_up", "Approved codes"] = "yes;no"
+        self.dd.loc[self.dd["Variable Name"] == "text", "Approved codes"] = self.data.at[0,"text"]
+        self.data.at[0, "visit_type"] = "not tested"
+        report = self.run_checks()
+        self.assertEqual(report.checklist.loc[16:, "Mark if true"].tolist(), ["Pass"] * 9)
+        self.assertTrue(report.checklist["Automatically checked"].eq("Yes").all())
+        out = BytesIO()
+        with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
+            export_review(writer, report)
+        book = load_workbook(out)
+        self.assertEqual([book.active[f"F{i}"].value for i in range(6,30)], ["Yes"]*24)
+        self.assertEqual([book["Review"][f"C{i}"].value for i in range(2,11)], ["Yes"]*9)
+
+    def test_fallback(self):
+        report = review_dataset(self.data, self.dd, enhanced=False)
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "Unknown")
+        self.data.at[0, "visit_type"] = "test@example.org"
+        report = review_dataset(self.data, self.dd, enhanced=False)
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "Fail")
+        self.assertEqual(report.checklist.at[24, "Automatically checked"], "Yes")

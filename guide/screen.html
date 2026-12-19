@@ -71,7 +71,7 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={starter:"UNCPCPUNCPCAFACACA",repeated:"UNCPCPUNCACACAFACA"};
+const demoScreens={starter:"UNCPCPUNCPCAFACACA",repeated:"UNCPCPUNCACAUNCACA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
@@ -85,7 +85,8 @@ const exampleGroups=[
 const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-function codeNow(){return imported?.code||presets[source]||""}
+const demoDecisions={starter:"PPPPPPPFPFPFPPPNUUUUPFPP",repeated:"PFPFPFPPPPPPPPPNUUUPPNPP"};
+function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];
  if(!/^(?:UN|[FC][AP]){9}$/.test(codes))return [];
@@ -138,7 +139,7 @@ function linked(){
  const message=suggestions.length?'<p>'+suggestions.join(" ")+'</p>':"";
  const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong> · '+action+'</p>');
  const impact=first+(others.length?'<details><summary>Other relevant findings</summary>'+others.join("")+'</details>':"");
- $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+screens+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unreviewed · '+detail+'.</p>'+findings+panel+'</details></section>';
+ $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+screens+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unknown · '+detail+'.</p>'+findings+panel+'</details></section>';
 }
 function attach(info,type){
  if(example||imported){state={};example=""}

@@ -364,7 +364,7 @@ assert(names(sample("bp")).includes("TabPFN"));
 assert(names(sample("notes")).includes("BioBERT"));
 assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
 click({ case: "clinic" });
-assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+assert(elements.linkbox.innerHTML.includes("15/24 passed"));
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
@@ -519,14 +519,17 @@ async function assisted() {
     }
     assert.match(summary.screens,/^(?:UN|[FC][AP]){9}$/);
     if(stage==="starter") assert.equal(summary.screens[12],"F");
-    if(stage==="repeated") assert.equal(summary.screens[14],"F");
+    if(stage==="repeated") assert.equal(summary.screens[14],"C");
     assert.equal(minimal.profile, null);
     const c = r.report(sample("clinic"), summary.code, summary.profile).checklist;
-    assert.equal(c.passed, stage === "reviewed" ? 15 : 12);
-    assert.deepEqual(c.na, [16]);
-    assert.equal(c.review.length, 8);
+    const enhanced = summary.screens.endsWith("CA");
+    if (enhanced && stage !== "reviewed")
+      assert.equal(summary.code,vm.runInNewContext("demoDecisions."+stage,context));
+    assert.equal(c.passed, (stage === "reviewed" ? 15 : 12) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
+    assert.deepEqual(c.na, stage === "starter" ? [16] : [16,22]);
+    assert.equal(c.review.length, 0);
     assert(!c.actions.some((x) => x[0] === 16));
-    assert(c.actions.some((x) => x[0] === 24 && x[2] === "Review required"));
+    assert.equal(c.unknown.includes(24),!enhanced);
     const el = {},
       doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
     const env = {
@@ -544,7 +547,7 @@ async function assisted() {
       .split("</script>")[0];
     vm.runInNewContext(js, env);
     assert(el.linkbox.innerHTML.includes("Current checklist"));
-    assert(el.linkbox.innerHTML.includes("1 not applicable"));
+    assert(el.linkbox.innerHTML.includes(c.na.length+" not applicable"));
     assert(el.linkbox.innerHTML.includes("Automatic screens"));
     assert(!el.linkbox.innerHTML.includes("Private review note"));
     const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
