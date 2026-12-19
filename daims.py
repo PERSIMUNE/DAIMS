@@ -33,6 +33,7 @@ class ValidationReport:
 
     checklist: pd.DataFrame
     notes: dict[int, str]
+    screens: pd.DataFrame | None = None
 
 
 def _normalize_data_value(value):

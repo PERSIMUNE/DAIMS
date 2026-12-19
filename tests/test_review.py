@@ -123,6 +123,7 @@ class AssistedChecks(unittest.TestCase):
 
         report = self.run_checks()
         report.checklist.at[16, "Mark if true"] = "Not applicable"
+        report.checklist.at[24, "Mark if true"] = "Pass"
         for summary in [None, profile(self.data, self.dd)]:
             out = BytesIO()
             with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
@@ -133,6 +134,56 @@ class AssistedChecks(unittest.TestCase):
             self.assertEqual(book["Review"]["B2"].value, "Not applicable")
             self.assertEqual(book["Review"]["E2"].value, "No dates")
             self.assertEqual(book["Review"]["C3"].value, "Yes")
+            self.assertEqual(book["Review"]["B10"].value, "Pass")
+            self.assertEqual(book["Review"]["F10"].value, "No flag detected")
+            self.assertEqual(book["Review"]["F2"].value, "Not assessed")
+            self.assertIn("cannot certify", book["Review"]["I10"].value)
             self.assertEqual(book["Review"]["B4"].value, "Review required")
             self.assertEqual("Dataset profile" in book.sheetnames, summary is not None)
             self.assertEqual(report.checklist.at[17, "Automatically checked"], "Yes")
+
+    def test_screens_are_separate_from_score(self):
+        report = self.run_checks()
+        self.assertEqual(list(report.screens.index), list(range(16, 25)))
+        self.assertFalse(report.screens.isna().any().any())
+        self.assertEqual(report.screens.at[16, "Screen result"], "Not assessed")
+        self.assertEqual(report.screens.at[19, "Coverage"], "None")
+        self.assertEqual(report.screens.at[24, "Screen result"], "No flag detected")
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "Review required")
+        self.assertIn("cannot certify", report.screens.at[24, "Limitations"])
+        self.assertEqual(self.run_checks().screens.at[17, "Coverage"], "Rule applied")
+
+    def test_all_nine_flags_detected_in_one_run(self):
+        self.add("start", "2024-02-31", "date and time", **{"Date format": "%Y-%m-%d"})
+        self.add("diagnosis", "δ", **{"Approved codes": "A;B"})
+        self.data.loc[0, "systolic_bp"] = "125,4"
+        self.data.loc[1, "systolic_bp"] = "234.5"
+        self.data.loc[2, "visit_type"] = "Routine"
+        self.data.loc[3, "visit_type"] = "not tested"
+        self.add("emailAddress", "test@example.org", Role="predictor")
+        report = self.run_checks()
+        self.assertEqual(report.screens["Screen result"].tolist(), ["Flagged"] * 9)
+        self.assertEqual(report.screens.at[19, "Coverage"], "Partial")
+        self.assertEqual(
+            report.checklist.loc[18:, "Mark if true"].tolist(), ["Review required"] * 7
+        )
+        self.assertNotIn("test@example.org", report.notes[24])
+
+    def test_codes_and_ranges(self):
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Approved codes"] = (
+            "routine;urgent"
+        )
+        self.dd.loc[self.dd["Variable Name"] == "follow_up", "Approved codes"] = (
+            "yes;no"
+        )
+        report = self.run_checks()
+        self.assertEqual(report.screens.at[19, "Screen result"], "No flag detected")
+        self.assertEqual(report.screens.at[19, "Coverage"], "Rule applied")
+        self.data.loc[0, "systolic_bp"] = "250.0"
+        self.assertIn("outside the declared range", self.run_checks().notes[21])
+
+    def test_ambiguous_format_has_no_automatic_pass(self):
+        self.data["systolic_bp"] = "1,234"
+        report = self.run_checks()
+        self.assertEqual(report.screens.at[17, "Coverage"], "Partial")
+        self.assertEqual(report.checklist.at[17, "Mark if true"], "Review required")
