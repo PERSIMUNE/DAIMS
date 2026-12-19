@@ -91,7 +91,7 @@ st.subheader("Performing tests:")
 if flag_data == 1 and flag_dd == 2:
     try:
         report = review_dataset(data, dd, english_entities=enable_names, original_text=csv_file.name.lower().endswith(".csv"))
-        scope = hashlib.sha256(csv_file.getbuffer()).hexdigest() + hashlib.sha256(dict_file.getbuffer()).hexdigest()
+        scope = hashlib.sha256(csv_file.getbuffer()).hexdigest() + hashlib.sha256(dict_file.getbuffer()).hexdigest() + str(enable_names)
         comments = {}
     except ValueError as error:
         st.error(str(error))
@@ -113,8 +113,8 @@ if flag_data == 1 and flag_dd == 2:
 
         st.subheader("Automatic screening · checks 16–24")
         st.caption("Flagged means a rule found a possible issue. No flag detected applies only to the rule shown. Not assessed means the required information was unavailable. Partial coverage means some inputs could not be checked.")
-        st.dataframe(report.screens, hide_index=False)
-        st.caption("Only conclusive format checks 16 and 17 can score automatically here. Check 17 overlaps with check 7. Further review is optional. No records are changed.")
+        st.dataframe(report.screens.join(sheet_out["Mark if true"].rename("Initial decision")), hide_index=False)
+        st.caption("A flag fails the screening rule. Incomplete evidence without a flag gives Unknown. You can revise a decision below with a reason.")
         for n in range(16, 25):
             auto = sheet_out.at[n, "Automatically checked"] == "Yes"
             status = sheet_out.at[n, "Mark if true"]
@@ -123,16 +123,17 @@ if flag_data == 1 and flag_dd == 2:
                 if auto:
                     st.write(f"Automatic decision · {status}")
                 st.text(report.notes[n])
-                if not auto:
-                    key = f"{scope}-{n}"
-                    choice = st.selectbox(f"Decision for check {n}", STATUSES, index=2, key=key)
-                    comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
-                    if choice == "Not applicable" and not comment:
-                        st.warning("Add a reason to record Not applicable. This item remains under review.")
-                        choice = "Review required"
-                    comments[n] = comment
+                key = f"{scope}-{n}"
+                options = ["Pass", "Fail", "Unknown", "Not applicable"]
+                choice = st.selectbox(f"Decision for check {n}", options, index=options.index(status), key=key)
+                comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
+                if choice != status and not comment:
+                    st.warning("Add a reason to change this decision. The original result is retained.")
+                elif choice != status:
                     sheet_out.at[n, "Mark if true"] = choice
-                    sheet_out.at[n, "Notification"] = comment or report.notes[n]
+                    sheet_out.at[n, "Automatically checked"] = "No"
+                    sheet_out.at[n, "Notification"] = comment
+                comments[n] = comment
 else:
     st.write("Upload data and data dictionary to begin.")
 

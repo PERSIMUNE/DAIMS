@@ -11,6 +11,30 @@ from daims import NA_VALUES, validate_dataset
 
 MISSING = {x.lower() for x in NA_VALUES} | {"", "missing"}
 STATUSES = ("Pass", "Fail", "Review required", "Unknown", "Not applicable")
+ITEMS = """Each analysed column has an entry in the data dictionary
+The first declared identifier is present, complete and unique across rows
+Analysed column names and values use characters in Python's string.printable set
+No duplicate rows or columns after normalisation
+The sole declared identifier is the first column
+The last column is a declared outcome
+Observed continuous values use plain decimal notation without grouping separators
+No disallowed missing markers or mixture of empty fields and the label “missing” detected
+Each row has a non-identifier value and each analysed column has data
+Analysed columns are listed and dictionary entries specify units
+Continuous values meet the declared numeric ranges
+Observed non-identifier categories occur in the dictionary lists
+No observed non-identifier category has a relative frequency below 5%
+No computed absolute Pearson correlation exceeds 0.999 after category encoding
+No continuous value lies more than three interquartile ranges beyond either quartile
+Observed dates match the declared formats
+Observed decimal separators are points
+No non-Latin letters or non-English passages detected by the language screen
+Observed codes match the supplied approved lists
+No conflicting unit suffixes or case variants of categorical labels detected
+No numeric, range, extreme-value or date inconsistencies detected by the specified rules
+Detected missing entries use declared reason labels
+No predictor flagged by identifier, timing or administrative field rules
+No potential identifiers detected by the enabled screening rules""".splitlines()
 GUIDANCE = {
     16: "Confirm the expected date format and time zone before ordering observations.",
     17: "Grouping and decimal separators can be ambiguous. Check the source convention. See also check 7.",
@@ -30,7 +54,7 @@ SCOPE = {
     20: "Mixed unit suffixes, declared units and label case variants",
     21: "Numeric parsing, supplied ranges, outlier alerts and declared date order",
     22: "Missing markers and selected English reason labels",
-    23: "Repeated identifiers and selected predictor name patterns",
+    23: "Predictor names and declared availability at prediction",
     24: "Selected field names, email, phone and identity number patterns",
 }
 SENSITIVE = re.compile(
@@ -99,6 +123,8 @@ def review_dataset(
         )
     report = validate_dataset(data, dictionary)
     sheet = report.checklist
+    report.legacy_items = sheet["Item"].copy()
+    sheet["Item"] = ITEMS
     d = (
         dictionary.rename(columns=lambda c: str(c).strip().lower())
         .fillna("")
@@ -114,6 +140,7 @@ def review_dataset(
     screened = set()
     partial = set()
     alerts = set()
+    language_evaluated = False
     if not enhanced:
         for n in (18, 20, 24):
             partial.add(n)
@@ -182,6 +209,7 @@ def review_dataset(
                         col,
                         f"{invalid} of {len(values)} dates invalid or inconsistent with {fmt}.",
                     )
+                    screened.add(21)
                     if invalid:
                         failed.add(n)
                         alerts.add(21)
@@ -233,9 +261,8 @@ def review_dataset(
             partial.add(21)
         if len(values):
             screened.add(18)
-        if len(data):
-            screened.add(22)
-        screened.add(24)
+        if len(values):
+            screened.add(24)
         count = sum(_non_latin(v) for v in values)
         if count:
             alerts.add(18)
@@ -244,7 +271,8 @@ def review_dataset(
             language = detectors.languages(values)
             if language["other"]:
                 alerts.add(18)
-            if language["short"] or language["uncertain"]:
+            language_evaluated |= bool(language["English"] or language["other"])
+            if language["uncertain"]:
                 partial.add(18)
             if language:
                 flag(
@@ -307,26 +335,28 @@ def review_dataset(
             for x in row.get("missing reasons", "").split(";")
             if x.strip()
         }
+        reason_count = 0
         if reasons:
             reason_count = int(text.str.casefold().isin(reasons).sum())
             flag(
                 22, col, f"{reason_count} entries match declared missing-reason labels."
             )
-            if reason_count:
+        if missing or labels or reason_count:
+            screened.add(22)
+            declared_reason = text.str.casefold().isin(reasons)
+            candidates = text.str.lower().isin(MISSING) | text.str.lower().str.fullmatch(LABEL)
+            unresolved = len(data) - len(text) + int((candidates & ~declared_reason).sum())
+            if unresolved:
                 alerts.add(22)
-        if missing or labels:
-            alerts.add(22)
+                flag(22, col, f"{unresolved} entries lack a declared reason label.")
             flag(
                 22,
                 col,
                 f"{missing} missing markers and {labels} possible reason labels in {len(data)} rows.",
             )
-        if role in ("feature", "predictor") or (role == "identifier" and len(values)):
+        if role in ("feature", "predictor"):
             screened.add(23)
-        if role == "identifier" and values.empty:
-            partial.add(23)
         if role == "identifier" and values.duplicated().any():
-            alerts.add(23)
             flag(
                 23,
                 col,
@@ -424,17 +454,43 @@ def review_dataset(
             if other == 15:
                 alerts.add(21)
                 screened.add(21)
-    # A proxy flag is separate from the broader checklist decision.
+    if not language_evaluated:
+        partial.add(18)
+        flag(18, "Language", "No passage classified. Short labels receive only the script check.")
+    # Missing metadata cannot establish that a rule is inapplicable.
+    inapplicable = set()
+    if names.keys() == fields.keys() and len(data):
+        kinds = {r["variable type"].strip().lower() for r in fields.values()}
+        if "date and time" not in kinds:
+            inapplicable.add(16)
+        if "continuous" not in kinds:
+            inapplicable.add(17)
+        if not kinds.intersection({"continuous", "date and time"}):
+            inapplicable.add(21)
+        if 22 not in screened:
+            inapplicable.add(22)
+        if 23 not in screened:
+            inapplicable.add(23)
+        if 19 not in screened and 19 not in partial:
+            inapplicable.add(19)
+    if not len(data):
+        partial.update(GUIDANCE)
+    # A violation is sufficient to fail. Passing requires observed evidence.
+    screened.update(alerts)
     automatic_rows = {}
     alerts.update(failed)
     partial.update(n for n, ok in complete.items() if not ok)
     for n, help_text in GUIDANCE.items():
-        status = "Review required"
-        if n in failed:
+        if n in alerts:
             status = "Fail"
-        elif complete.get(n):
+        elif n in inapplicable:
+            status = "Not applicable"
+            flag(n, "Applicability", "No applicable fields or markers found.")
+        elif n in screened and n not in partial:
             status = "Pass"
-        automatic = status in ("Pass", "Fail")
+        else:
+            status = "Unknown"
+        automatic = status != "Unknown"
         sheet.at[n, "Mark if true"] = status
         sheet.at[n, "Automatically checked"] = "Yes" if automatic else "No"
         result = (
@@ -472,10 +528,12 @@ def export_review(writer, report, comments=None, profile=None):
     if report.screens is not None:
         detail = detail.join(report.screens)
     detail = detail.drop(columns=["Notification", "Item"])
-    for n in (16, 17):
+    if report.legacy_items is not None:
+        sheet["Item"] = report.legacy_items
+    for n in range(16, 25):
         if sheet.at[n, "Automatically checked"] == "Yes":
             sheet.at[n, "Notification"] = (
-                "Automatic format decision (see Review). " + report.notes[n]
+                "Automatic screening decision (see Review). " + report.notes[n]
             )
     sheet.loc[16:, "Automatically checked"] = "No"
     sheet["Mark if true"] = sheet["Mark if true"].replace(
@@ -533,12 +591,12 @@ def export_review(writer, report, comments=None, profile=None):
     front.merge_range("A1:F1", f"DAIMS  |  {total}/24 checks passed", title)
     front.merge_range(
         "A2:F2",
-        "Checks 1–15 use the original rules. Checks 16–24 show automatic screens. See Review for the rule, coverage and limitations.",
+        "All 24 checks can be scored automatically. Review documents the rules and limitations of checks 16–24.",
         subtitle,
     )
     front.merge_range(
         "A3:F3",
-        "Only Pass earns a point. No flag detected does not confirm the full criterion. Review required means a decision is still open.",
+        "Only Pass earns a point. Unknown means insufficient evidence. A pass applies only to the rule tested and cannot certify anonymity.",
         subtitle,
     )
     front.set_row(0, 32)
@@ -555,7 +613,7 @@ def export_review(writer, report, comments=None, profile=None):
     front.fit_to_pages(1, 0)
     front.repeat_rows(0, 4)
     for idx, item in enumerate(results["Checklist item"], 5):
-        front.set_row(idx, 18 * (1 + len(item) // 46))
+        front.set_row(idx, 20 * (1 + len(item) // 39))
     for label, colour in [
         ("Flagged", "#FFE4CC"),
         ("Fail", "#FFDFDA"),
