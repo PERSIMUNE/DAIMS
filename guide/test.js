@@ -16,8 +16,10 @@ function check(s) {
       );
   }
   for (const t of p.tools) {
-    assert(t.reading.label && t.reading.scope);
-    assert.equal(new URL(t.reading.url).protocol, "https:");
+    if (t.reading) {
+      assert(t.reading.label && t.reading.scope);
+      assert.equal(new URL(t.reading.url).protocol, "https:");
+    }
     assert(t.name && t.why && t.language);
     assert.equal(new URL(t.url).protocol, "https:");
   }
@@ -35,11 +37,17 @@ function check(s) {
   return p;
 }
 assert.deepEqual(Object.keys(r.literature.tools).sort(), Object.keys(r.catalog).sort());
-for (const key of Object.keys(r.catalog)) assert(r.softwareOption(key).reading.url.startsWith("https://"));
+for (const key of Object.keys(r.catalog)) {
+  const { reading, url } = r.softwareOption(key);
+  assert.equal(new URL(url).protocol, "https:");
+  const entry = r.literature.tools[key];
+  if (entry) assert.equal(reading.url, r.refs[entry[1]][1]);
+  else assert.equal(reading, null);
+}
 for (const key of [...Object.keys(r.tips), ...r.checks.map((_, i) => "check." + (i + 1))])
   assert(r.literature.rules[key], key);
 for (const [id, [topic, reason, keys]] of Object.entries(r.literature.rules)) {
-  assert(topic && reason && (keys.length || id === "check.5"), id);
+  assert(topic && reason && (keys.length || id.startsWith("check.")), id);
   for (const key of keys) assert(new URL((r.literature.papers[key] || r.refs[key])[1]).protocol === "https:");
 }
 const sample = (k) => ({ ...r.examples[k][1] });
@@ -188,7 +196,10 @@ for (const k in r.examples) {
   }
   for (const item of r.report(sample(k)).answerReasons)
     for (const source of item.papers) assert(elements.sources.innerHTML.includes(source.url), item.id);
-  for (const t of r.report(sample(k)).tools) assert(result.includes(t.reading.url), t.name);
+  for (const t of r.report(sample(k)).tools) {
+    assert(result.includes(t.url), t.name);
+    if (t.reading) assert(result.includes(t.reading.url), t.name);
+  }
   assert(
     !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(
       result + elements.fields.innerHTML,
@@ -319,7 +330,7 @@ assert(starter.tools.some((t) => t.name === "mice"));
 assert(starter.decisionReading.some((r) => r.id === "check.8"));
 assert(starter.decisionReading.some((r) => r.id === "target.binary"));
 assert(!starter.decisionReading.some((r) => r.id === "target.count"));
-assert(starter.tools.some((t) => t.name === "MAIT" && t.reading.scope.includes("Preprint")));
+assert(starter.tools.some((t) => t.name === "MAIT" && t.reading.scope === "Published use" && t.reading.url === r.refs.relapseStudy[1]));
 assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
 assert.equal(r.report(sample("clinic"), "bad").checklist, null);
 assert(names(sample("beds")).includes("TimesFM"));
@@ -715,27 +726,27 @@ function mapTest() {
   assert(!html.includes("/*MAP_"));
   for (const [design, ref] of Object.entries({
     trial: "causalTrial",
-    observed: "trialDesign",
-    did: "policy",
-    iv: "ivIntro",
-    long: "gMethods",
-    rd: "cutoff",
+    observed: "targetPaper",
+    did: "adoption",
+    iv: "iv",
+    long: "msm",
+    rd: "thresholdStudy",
   })) {
     assert(r.report({ goal: "effect", design, protocol: "no" }).sources.includes(ref));
   }
   for (const [target, key] of Object.entries({
     class: "multiclassReading",
     ordinal: "ordinalReading",
-    count: "countReading",
-    survival: "survivalReading",
-    continuous: "continuousReading",
+    count: "count",
+    survival: "rs",
+    continuous: "development",
   })) {
     assert(r.report({ ...sample("clinic"), target, compete: "no" }).sources.includes(key));
   }
   click({ case: "culture" });
-  assert(elements.results.innerHTML.includes("43155007"));
+  assert(elements.results.innerHTML.includes(r.refs.cultureStudy[1]));
   click({ case: "rareReview" });
-  assert(elements.results.innerHTML.includes("40856103"));
+  assert(elements.results.innerHTML.includes(r.refs.labAnomaly[1]));
   click({}, "reset");
   console.log(leaves, "map branches and", Object.keys(r.examples).length, "example paths covered");
 }
@@ -743,7 +754,7 @@ function mapTest() {
 for (const [recruitment, reference] of [
   ["caseControl", "sampleRisk"],
   ["consecutive", "spectrum"],
-  ["other", "nccmt"],
+  ["other", "sampleRisk"],
 ]) {
   const p = check({ ...sample("culture"), recruitment });
   assert(p.sources.includes(reference));
@@ -806,3 +817,18 @@ function contrastCase(base, key, left, right) {
   assert.notDeepEqual(prior.steps, after.steps);
   console.log("Eight paired answer comparisons passed");
 }
+
+for (const [id, [key, text, target]] of Object.entries(r.literature.examples)) {
+  const [k, value] = id.split(".");
+  const q = { k, choices: { [value]: value } };
+  const entry = r.contrast(q, value, { goal: "predict", target: target || "survival" });
+  assert.equal(entry.example.url, r.refs[key][1]);
+  assert.equal(entry.example.text, text);
+  assert(!entry.papers.some((p) => p.url === entry.example.url));
+  if (target) assert.equal(r.contrast(q, value, { goal: "forecast" }).example, null);
+}
+assert(!r.literature.contrasts["endpoint.binary"].papers.includes("causalTrial"));
+assert(!r.literature.contrasts["estimand.subgroup"].papers.includes("rmst"));
+assert(r.literature.contrasts["estimand.subgroup"].papers.includes("benefit"));
+assert(r.literature.contrasts["overlap.poor"].papers.includes("causalML"));
+assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);

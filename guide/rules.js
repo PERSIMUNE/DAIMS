@@ -1,253 +1,5 @@
 "use strict";
 
-const refs = {
-  eda: [
-    "National Institute of Standards and Technology · Exploratory data analysis",
-    "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
-  ],
-  externalSize: [
-    "Riley et al. · Planning the sample size for external validation",
-    "https://pubmed.ncbi.nlm.nih.gov/38253388/",
-  ],
-  reproducibility: [
-    "Kapoor and Narayanan · Leakage and reproducibility",
-    "https://pubmed.ncbi.nlm.nih.gov/37720327/",
-  ],
-  designAlgorithm: [
-    "Study design algorithm · Recognising primary clinical designs",
-    "https://pubmed.ncbi.nlm.nih.gov/26247261/",
-  ],
-  aim: [
-    "Ito et al. · Description, prediction and causal inference",
-    "https://pubmed.ncbi.nlm.nih.gov/39899793/",
-  ],
-  development: [
-    "Efthimiou et al. · Developing clinical prediction models",
-    "https://doi.org/10.1136/bmj-2023-078276",
-  ],
-  dataQuality: [
-    "Schwabe et al. · Medical dataset quality dimensions",
-    "https://pubmed.ncbi.nlm.nih.gov/39097662/",
-  ],
-  kahn: [
-    "Kahn et al. · Conformance, completeness and plausibility",
-    "https://pubmed.ncbi.nlm.nih.gov/27713905/",
-  ],
-  diversity: [
-    "STANDING Together · Health dataset transparency and bias",
-    "https://pubmed.ncbi.nlm.nih.gov/39701919/",
-  ],
-  leakage: [
-    "Davis et al. · Label leakage and time of prediction",
-    "https://pubmed.ncbi.nlm.nih.gov/37669138/",
-  ],
-  tripod: ["TRIPOD+AI · Reporting clinical prediction studies", "https://pubmed.ncbi.nlm.nih.gov/38626948/"],
-  probast: ["PROBAST+AI · Appraisal of prediction studies", "https://pubmed.ncbi.nlm.nih.gov/40127903/"],
-  missing: [
-    "De Mul et al. · Validation with missing predictors",
-    "https://pubmed.ncbi.nlm.nih.gov/41577263/",
-  ],
-  calibration: [
-    "Van Calster et al. · Calibration of risk estimates",
-    "https://pubmed.ncbi.nlm.nih.gov/31842878/",
-  ],
-  utility: [
-    "Decision curves · Net benefit at action thresholds",
-    "https://pubmed.ncbi.nlm.nih.gov/33676020/",
-  ],
-  baseline: [
-    "Christodoulou et al. · Logistic regression and machine learning comparisons",
-    "https://pubmed.ncbi.nlm.nih.gov/30763612/",
-  ],
-  events: [
-    "Riley et al. · Sample size for binary and time-to-event outcomes",
-    "https://pubmed.ncbi.nlm.nih.gov/30357870/",
-  ],
-  imbalance: [
-    "Effects of class balancing on logistic risk prediction",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9382395/",
-  ],
-  clustered: [
-    "TRIPOD-Cluster · Reporting prediction with clustered datasets",
-    "https://pubmed.ncbi.nlm.nih.gov/36750236/",
-  ],
-  shapley: [
-    "Lundberg and Lee · Additive feature attribution",
-    "https://proceedings.neurips.cc/paper/2017/file/8a20a8621978632d76c43dfd28b67767-Paper.pdf",
-  ],
-  epiforge: ["EPIFORGE · Reporting epidemic forecasts", "https://pubmed.ncbi.nlm.nih.gov/34665805/"],
-  labAnomaly: [
-    "Spies et al. · Anomaly detection in laboratory medicine",
-    "https://pubmed.ncbi.nlm.nih.gov/36610428/",
-  ],
-  claim: ["CLAIM · Reporting medical imaging studies", "https://pubmed.ncbi.nlm.nih.gov/38809149/"],
-  unet: [
-    "Isensee et al. · Self-configuring image segmentation",
-    "https://www.nature.com/articles/s41592-020-01008-z",
-  ],
-  medsamPaper: [
-    "Ma et al. · Prompted segmentation in medical images",
-    "https://www.nature.com/articles/s41467-024-44824-z",
-  ],
-  timesPaper: ["Das et al. · Time series foundation model", "https://proceedings.mlr.press/v235/das24c.html"],
-  chronosPaper: [
-    "Ansari et al. · Chronos forecasting model",
-    "https://openreview.net/pdf/1603ed6e85e2e89a1cf91078cfb925f8636e1caa.pdf",
-  ],
-  textPaper: ["Alsentzer et al. · Clinical text embeddings", "https://aclanthology.org/W19-1909/"],
-  eegPaper: ["Data leakage in electroencephalography studies", "https://pubmed.ncbi.nlm.nih.gov/38765672/"],
-  targetPaper: ["Hernán and Robins · Target trial emulation", "https://pubmed.ncbi.nlm.nih.gov/26994063/"],
-  targetReport: [
-    "TARGET · Reporting observational target trial emulations",
-    "https://pubmed.ncbi.nlm.nih.gov/40903028/",
-  ],
-  forests: ["Causal forests in epidemiology", "https://pubmed.ncbi.nlm.nih.gov/38319713/"],
-  doubleML: [
-    "Chernozhukov et al. · Double machine learning for treatment effects",
-    "https://academic.oup.com/ectj/article/21/1/C1/5056401",
-  ],
-  miClaim: ["MI-CLAIM · Clinical modelling documentation", "https://pubmed.ncbi.nlm.nih.gov/32908275/"],
-  oxford: [
-    "Oxford Centre for Evidence-Based Medicine · Recognising study designs",
-    "https://www.cebm.ox.ac.uk/resources/ebm-tools/study-designs",
-  ],
-  nccmt: [
-    "National Collaborating Centre for Methods and Tools · Classifying quantitative studies",
-    "https://www.nccmt.ca/tools/study-design-algorithm",
-  ],
-  sampleRisk: [
-    "Staus et al. · Sampling and absolute risk of hospital-acquired infections",
-    "https://pubmed.ncbi.nlm.nih.gov/36134385/",
-  ],
-  spectrum: [
-    "Case-control sampling in diagnostic accuracy studies",
-    "https://pubmed.ncbi.nlm.nih.gov/15961549/",
-  ],
-
-  cultureStudy: [
-    "Clinical example · Blood culture positivity using routine laboratory data",
-    "https://pubmed.ncbi.nlm.nih.gov/43155007/",
-  ],
-  ordinalReading: [
-    "Ordinal outcomes · Calibration and proportional odds",
-    "https://pubmed.ncbi.nlm.nih.gov/34897756/",
-  ],
-  multiclassReading: [
-    "Multinomial clinical prediction models · Development and validation",
-    "https://pubmed.ncbi.nlm.nih.gov/39067542/",
-  ],
-  survivalReading: [
-    "Brier scores with right-censored event times",
-    "https://pubmed.ncbi.nlm.nih.gov/17240660/",
-  ],
-  continuousReading: [
-    "Riley et al. · Sample size for a continuous outcome",
-    "https://pubmed.ncbi.nlm.nih.gov/30347470/",
-  ],
-  countReading: [
-    "University of California, Los Angeles · Negative binomial regression for overdispersed counts",
-    "https://stats.oarc.ucla.edu/r/dae/negative-binomial-regression/",
-  ],
-  external: [
-    "Riley et al. · External validation of clinical prediction models",
-    "https://pubmed.ncbi.nlm.nih.gov/38224968/",
-  ],
-  rarePR: [
-    "Saito & Rehmsmeier · Precision and recall with imbalanced classes",
-    "https://pubmed.ncbi.nlm.nih.gov/25738806/",
-  ],
-  forecastScore: [
-    "Bracher et al. · Evaluating epidemic forecast intervals",
-    "https://pubmed.ncbi.nlm.nih.gov/33577550/",
-  ],
-  caseFinding: [
-    "ThinkRare · A rule-based example of rare disease case finding",
-    "https://pubmed.ncbi.nlm.nih.gov/40856103/",
-  ],
-  outbreak: [
-    "Noufaily et al. · Outbreak detection in weekly surveillance counts",
-    "https://pubmed.ncbi.nlm.nih.gov/22941770/",
-  ],
-  shiftReview: [
-    "Systematic review · Temporal dataset shift in clinical medicine",
-    "https://pubmed.ncbi.nlm.nih.gov/34470057/",
-  ],
-  clusterStability: [
-    "Stability-based validation of clustering solutions",
-    "https://pubmed.ncbi.nlm.nih.gov/15130251/",
-  ],
-  pcaReview: [
-    "Jolliffe & Cadima · Principal component analysis",
-    "https://pubmed.ncbi.nlm.nih.gov/26953178/",
-  ],
-  causalTrial: [
-    "Hernán & Robins · Per-protocol analyses of pragmatic trials",
-    "https://pubmed.ncbi.nlm.nih.gov/28976864/",
-  ],
-  smallTrials: [
-    "Design and analysis of trials with few randomised clusters",
-    "https://pubmed.ncbi.nlm.nih.gov/27780907/",
-  ],
-  gMethods: [
-    "Methods for dealing with time-dependent confounding",
-    "https://pubmed.ncbi.nlm.nih.gov/23208861/",
-  ],
-  policy: [
-    "Difference-in-differences with staggered adoption in public health",
-    "https://pubmed.ncbi.nlm.nih.gov/38277791/",
-  ],
-  cutoff: [
-    "Regression discontinuity designs in medicine and public health",
-    "https://pubmed.ncbi.nlm.nih.gov/25579639/",
-  ],
-  ivIntro: ["A gentle introduction to instrumental variables", "https://pubmed.ncbi.nlm.nih.gov/35810980/"],
-
-  identity: [
-    "Chaibub Neto et al. · Identity confounding in repeated measurements",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/",
-  ],
-  competingValidation: ["Validation with competing risks", "https://www.bmj.com/content/377/bmj-2021-069249"],
-  grouped: [
-    "scikit-learn · Grouped cross-validation",
-    "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data",
-  ],
-  lags: [
-    "scikit-learn · Lagged features for forecasting",
-    "https://scikit-learn.org/1.8/auto_examples/applications/plot_time_series_lagged_features.html",
-  ],
-  competing: ["Predictive accuracy with competing risks", "https://pubmed.ncbi.nlm.nih.gov/21259311/"],
-  clinical: [
-    "Collins et al. · Evaluating clinical prediction models",
-    "https://pubmed.ncbi.nlm.nih.gov/38191193/",
-  ],
-  size: ["Riley et al. · Planning sample size", "https://pubmed.ncbi.nlm.nih.gov/32188600/"],
-  visits: [
-    "Pullenayegum & Lim · Irregular observation times in longitudinal studies",
-    "https://pubmed.ncbi.nlm.nih.gov/24855119/",
-  ],
-  forecast: ["Hyndman & Athanasopoulos · Time series cross-validation", "https://otexts.com/fpptr/tscv.html"],
-  outlier: [
-    "scikit-learn · Novelty and outlier detection",
-    "https://scikit-learn.org/stable/modules/outlier_detection.html",
-  ],
-  episodes: [
-    "Tatbul et al. · Precision and recall for time series",
-    "https://mlanthology.org/neurips/2018/tatbul2018neurips-precision/",
-  ],
-  image: ["Maier-Hein et al. · Metrics Reloaded", "https://pubmed.ncbi.nlm.nih.gov/38347141/"],
-  cluster: [
-    "scikit-learn · Clustering and evaluation",
-    "https://scikit-learn.org/stable/modules/clustering.html",
-  ],
-  fusion: [
-    "Acosta et al. · Multimodal biomedical artificial intelligence",
-    "https://pubmed.ncbi.nlm.nih.gov/36109635/",
-  ],
-  foundation: [
-    "Hollmann et al. · Tabular foundation models",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11711098/",
-  ],
-};
 const goals = {
   predict: "Predict an outcome",
   forecast: "Forecast future values of a time series",
@@ -372,21 +124,6 @@ const targets = {
     "Use censoring-aware calibration, area under the time-dependent receiver operating characteristic curve and Brier scores at prespecified horizons. Report the numbers still at risk.",
   ],
 };
-Object.assign(refs, {
-  trialDesign: ["Target trial emulation · Design and time zero", "https://pubmed.ncbi.nlm.nih.gov/34090982/"],
-  hetero: [
-    "Evaluating heterogeneous treatment effects in clinical data",
-    "https://pubmed.ncbi.nlm.nih.gov/37203150/",
-  ],
-  caution: [
-    "Shapley additive explanations · Limits of causal interpretation",
-    "https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html",
-  ],
-  whatif: [
-    "Hernán & Robins · Causal Inference: What If",
-    "https://miguelhernan.org/s/hernanrobins_WhatIf_2jan25.pdf",
-  ],
-});
 const causalDesigns = {
   trial: "Randomised assignment",
   observed: "Observational comparison of treatment at baseline",
@@ -473,12 +210,11 @@ function causalQuestions(s, ask) {
 function causalPlan(s) {
   let steps = [],
     warnings = [],
-    sources = ["whatif"],
     title = "",
     hold = false;
   const add = (a, b) => steps.push([a, b]);
   function done() {
-    return { steps, warnings, sources, title, hold };
+    return { steps, warnings, title, hold };
   }
   function pause(t, b) {
     title = t;
@@ -486,16 +222,6 @@ function causalPlan(s) {
     add("Resolve this first", b);
     return done();
   }
-  const reading = {
-    trial: "causalTrial",
-    observed: "trialDesign",
-    long: "gMethods",
-    did: "policy",
-    rd: "cutoff",
-    iv: "ivIntro",
-  }[s.design];
-  if (reading) sources.unshift(reading);
-  if (s.design === "trial" && s.random === "group") sources.unshift("smallTrials");
   if (s.design === "unknown")
     return pause(
       "Clarify assignment",
@@ -564,7 +290,6 @@ function causalPlan(s) {
         );
     } else if (het) {
       title = "Heterogeneous treatment effects";
-      sources.push("hetero");
       add(
         "Prespecify effect modifiers",
         "For a binary intervention, compare effects across baseline groups, for example ages under and over 65. A conditional average is not an observed treatment effect for one person.",
@@ -1193,34 +918,26 @@ Object.assign(catalog, {
     assist.notes[2],
   ],
 });
-Object.assign(refs, {
-  ntpaper: ["Nucleotide Transformer · human genomics", "https://www.nature.com/articles/s41592-024-02523-z"],
-  mgmpaper: ["MGM · earlier microbiome foundation model", "https://pubmed.ncbi.nlm.nih.gov/41580987/"],
-  mgm2paper: ["MGM2 · preprint linked by the model authors", "https://doi.org/10.64898/2026.07.20.739063"],
-  composition: ["Compositional analysis of the microbiome", "https://pubmed.ncbi.nlm.nih.gov/27255738/"],
-  cellsref: [
-    "Geneformer · transfer learning in network biology",
-    "https://www.nature.com/articles/s41586-023-06139-9",
-  ],
-});
 
 // Node reads the same registry that study_guide.py embeds for offline use.
 const literature =
   typeof module !== "undefined" && module.exports ? require("./literature.json") : /*PAPER_DATA*/ null;
 
+const refs = literature.papers;
 function paper(key) {
-  const [label, url] = literature.papers[key] || refs[key];
+  const [label, url] = refs[key];
   return { label, url };
 }
 function softwareOption(id) {
   const [name, language, path, why] = catalog[id];
-  const [scope, key] = literature.tools[id];
-  return { name, language, url: "https://" + path, why, reading: { scope, ...paper(key) } };
+  const citation = literature.tools[id];
+  return { name, language, url: "https://" + path, why, reading: citation ? { scope: citation[0], ...paper(citation[1]) } : null };
 }
 // Explain individual choices. Other answers or a profile conflict can block a plan.
-function contrast(q, value) {
+function contrast(q, value, state = {}) {
   const id = q.k + "." + value;
   const entry = literature.contrasts[id];
+  const [study, text, target] = literature.examples[id] || [];
   if (!entry || !Object.hasOwn(q.choices, value)) return null;
   return {
     id,
@@ -1230,12 +947,13 @@ function contrast(q, value) {
     action: entry.action,
     why: entry.why,
     papers: entry.papers.map(paper),
+    example: study && (!target || (state.goal === "predict" && state.target === target)) ? { text, ...paper(study) } : null,
   };
 }
 function selectedReasons(v) {
   return questions(v).flatMap((q) =>
     (q.k === "inputs" ? v.inputs || [] : selections(v, q.k))
-      .map((value) => contrast(q, value))
+      .map((value) => contrast(q, value, v))
       .filter(Boolean),
   );
 }
@@ -1321,7 +1039,7 @@ function toolList(s, p) {
       use("text", "tfidf");
       if (["binary", "class"].includes(s.target)) use("hf");
     }
-    if (p.sources.includes("foundation")) use("tabpfn");
+    if (eligibleForTabularComparator(s)) use("tabpfn");
     if (s.inputs?.includes("dna")) use("bio", "biostr");
     if (s.inputs?.includes("image")) use("tv", "mon");
   }
@@ -1859,17 +1577,19 @@ const examples = {
     },
   ],
 };
+function eligibleForTabularComparator(s) {
+  return s.inputs?.includes("table") && s.goal === "predict" &&
+    ["binary", "class", "continuous"].includes(s.target) && s.support === "reviewed";
+}
 function plan(s) {
   let steps = [],
     warnings = [],
-    sources = new Set(),
     hold = false,
     title = "";
   const add = (a, b) => steps.push([a, b]),
-    warn = (t) => warnings.push(t),
-    ref = (...a) => a.forEach((k) => sources.add(k));
+    warn = (t) => warnings.push(t);
   function finish() {
-    return { title, steps, warnings, sources: [...sources], hold };
+    return { title, steps, warnings, hold };
   }
   function stop(t, b) {
     title = t;
@@ -1880,7 +1600,6 @@ function plan(s) {
   const g = s.goal;
   if (g === "effect") return causalPlan(s);
   if (descriptive(s)) {
-    ref("eda", "dataQuality");
     title = s.explore === "describe" ? "Distributions and missing data" : "Relationships between variables";
     add(
       "Define the unit of analysis",
@@ -1913,19 +1632,6 @@ function plan(s) {
       "Check the data dictionary, units, duplicated observations, missing codes and time stamps against the study protocol. Document unresolved checklist items. A checklist score cannot establish that the target or timing is valid.",
     );
   if (g === "predict") {
-    ref("clinical");
-    if (selections(s, "unitSplit").some((key) => ["site", "later"].includes(key)) || s.state === "pass")
-      ref("external");
-    if (s.rare === "yes" && s.target === "binary") ref("rarePR");
-    if (["binary", "survival"].includes(s.target)) ref("size");
-    const specific = {
-      ordinal: "ordinalReading",
-      class: "multiclassReading",
-      count: "countReading",
-      continuous: "continuousReading",
-      survival: "survivalReading",
-    }[s.target];
-    if (specific) ref(specific);
     if (s.labels === "none")
       return stop(
         "Obtain reference outcomes",
@@ -1972,7 +1678,6 @@ function plan(s) {
       "Specify who is eligible, the index time, observation window and outcome horizon. Exclude predictors unavailable at the index time, including realised follow-up duration and retrospective codes.",
     );
     if (s.target === "survival" && s.compete !== "no") {
-      ref("competing", "competingValidation");
       title = "Competing-risk assessment";
       add(
         "Clarify the estimand",
@@ -1998,7 +1703,6 @@ function plan(s) {
         "Specify the action and clinically plausible thresholds. On representative evaluation data, compare net benefit with acting on everyone, acting on no one and current practice. Report uncertainty and check calibration in prespecified groups.",
       );
     if (selections(s, "priority").includes("transparent")) {
-      ref("caution");
       add(
         "Explain a prediction for two patients",
         "Use held-out cases, a common reference population and the same output scale. " +
@@ -2038,15 +1742,12 @@ function plan(s) {
       );
   }
   if (g === "forecast") {
-    ref("forecast");
-    if (s.kind === "counts" || s.kind === "sparse") ref("forecastScore");
     title = s.season === "yes" ? "Seasonal naïve forecast" : "Last-observation forecast";
     if (s.series === "one" && s.unitSplit !== "later")
       return stop(
         "Check the evaluation target",
         "A single time series supports evaluation at later times. To test transfer to new patients or sites, obtain separate series from those units.",
       );
-    if (s.sampling === "irregular") ref("visits");
     if (s.sampling === "irregular") {
       title = "Define forecast times first";
       add(
@@ -2070,7 +1771,6 @@ function plan(s) {
       );
     }
     if (s.sampling === "regular" && s.support === "reviewed") {
-      ref("lags");
       add(
         "Test a nonlinear forecast",
         "Compare gradient boosting on past lags, shifted rolling summaries and calendar features against the same baseline origins. Choose the loss for the target scale. Tune depth and lag length on earlier windows only.",
@@ -2115,10 +1815,6 @@ function plan(s) {
     );
   }
   if (g === "detect") {
-    if (s.unit === "shift") ref("shiftReview", "outbreak");
-    else if (s.truth !== "both") ref("outlier");
-    if (s.unit === "row" && s.inputs?.includes("table")) ref("caseFinding");
-    if (s.truth === "both") ref("rarePR");
     if (s.unit === "shift") {
       title = "Distribution shift monitoring";
       add(
@@ -2135,8 +1831,6 @@ function plan(s) {
       );
     } else {
       const temporal = s.unit !== "row";
-      if (temporal) ref("forecast");
-      if (s.unit === "episode") ref("episodes");
       if (s.unit === "row" && s.inputs?.includes("table")) {
         add(
           "Decide whether you need case finding",
@@ -2191,8 +1885,6 @@ function plan(s) {
       );
   }
   if (g === "patterns") {
-    if (s.explore === "map") ref("pcaReview");
-    else ref("clusterStability", "cluster");
     title = { groups: "Cluster analysis", map: "Dimension reduction", density: "Density-based clustering" }[
       s.explore
     ];
@@ -2218,7 +1910,6 @@ function plan(s) {
     );
   }
   if (g === "vision") {
-    ref("image");
     if (["none", "label"].includes(s.annotations))
       return stop(
         "Localisation labels needed",
@@ -2262,7 +1953,6 @@ function plan(s) {
       "Match assays by participant and collection time. Compare individual assays and combined models on the same held-out participants.",
     );
   if (s.inputs) {
-    if (s.inputs.includes("signal") && s.sampling === "irregular" && s.trace === "vitals") ref("visits");
     if (s.inputs.includes("signal"))
       add(
         "Prepare the time series",
@@ -2307,20 +1997,13 @@ function plan(s) {
       }[key];
       add(key === "signal" ? "Extract temporal features" : modes[key] + " preparation", phrase);
     }
-    if (
-      s.inputs.includes("table") &&
-      g === "predict" &&
-      ["binary", "class", "continuous"].includes(s.target) &&
-      s.support === "reviewed"
-    ) {
-      ref("foundation");
+    if (eligibleForTabularComparator(s)) {
       add(
         "Optional tabular comparator",
         "For a supported classification or regression task, consider TabPFN. Verify model limits, licence, pretraining overlap and performance against the same baseline on identical splits.",
       );
     }
     if (s.inputs.length > 1) {
-      ref("fusion");
       add(
         "Test multimodal value",
         "Evaluate each modality separately, then concatenate scaled features or embeddings." +
@@ -2337,9 +2020,6 @@ function plan(s) {
   }
 
   if (s.unitSplit) {
-    if (g === "predict" && selections(s, "unitSplit").some((v) => ["repeat", "site"].includes(v)))
-      ref("grouped");
-    if (g === "predict" && selections(s, "unitSplit").includes("repeat")) ref("identity");
     const partitions = {
       new: "Verify the independent unit. Unique visit or recording identifiers do not establish unique patients. Use patient-level resampling for internal validation when predicting for new patients. Keep all derived samples from each person together.",
       repeat:
@@ -2592,7 +2272,6 @@ function extend(s, p) {
     );
   }
   if (s.inputs?.includes("dna")) {
-    p.sources.push("ntpaper");
     offer(
       "Language models for deoxyribonucleic acid sequences",
       assist.dna[2] +
@@ -2601,7 +2280,6 @@ function extend(s, p) {
     );
   }
   if (s.inputs?.includes("micro")) {
-    p.sources.push("composition", "mgmpaper", "mgm2paper");
     offer(
       "Microbiome profiles",
       assist.micro[2] +
@@ -2610,7 +2288,6 @@ function extend(s, p) {
     );
   }
   if (s.inputs?.includes("cells")) {
-    p.sources.push("cellsref");
     offer(
       "Single-cell foundation model",
       assist.cells[2] + " Quantify stability across donors, tissues and batches.",
@@ -2894,93 +2571,24 @@ function implications(s, z, c) {
   return lines;
 }
 
-// Separate literature on methods, software examples, design aids and reporting.
+// The displayed sources come from the same answer records as the footnotes.
 function evidenceFor(v, p) {
-  const groups = [],
-    seen = new Set();
-  function link(topic, ...ids) {
-    const keys = [];
-    for (const key of ids) {
-      if (key && !seen.has(key)) {
-        seen.add(key);
-        keys.push(key);
-      }
+  const groups = [], seen = new Set();
+  function add(topic, ids) {
+    const keys = [...new Set(ids)].filter((id) => !seen.has(id));
+    for (const id of keys) {
+      if (!Object.hasOwn(refs, id)) throw Error("Unknown citation " + id);
+      seen.add(id);
     }
     if (keys.length) groups.push({ topic, keys });
   }
-  const is = (k) => v.inputs?.includes(k);
-  const pred = v.goal === "predict",
-    causal = v.goal === "effect";
-  const hasMissing =
-    p.profile?.missingCells ||
-    p.profile?.missingOutcomes ||
-    p.checklist?.failed.some((n) => [8, 9, 22].includes(n));
-  if (p.hold || p.checklist || p.profile)
-    link("Dataset review", "dataQuality", p.checklist && "kahn", hasMissing && pred && "missing");
-  if (v.quality === "no" || pred) link("Timing and eligibility", "leakage");
-  if (v.state === "fail" || v.quality === "no") link("Evaluation safeguards", "reproducibility");
-  if (pred && (v.state === "pass" || selections(v, "unitSplit").includes("site")))
-    link("Validation sample size", "externalSize");
-  if (v.target === "binary" && !v.recruitment && selections(v, "priority").includes("risk"))
-    link("Participant selection", "sampleRisk");
-  if (v.recruitment)
-    link("Participant selection", v.recruitment !== "consecutive" && "sampleRisk", "spectrum");
-  if (
-    selections(v, "unitSplit").includes("repeat") ||
-    p.profile?.repeatedIDs ||
-    p.checklist?.failed.includes(2)
-  )
-    link("Repeated measurements", "identity", "grouped");
-  link(
-    "Methods",
-    ...p.sources.filter(
-      (k) =>
-        !["foundation", "ntpaper", "mgmpaper", "mgm2paper", "cellsref", "caseFinding", "caution"].includes(k),
-    ),
-    pred && "development",
-    causal && "aim",
-  );
-  if (pred) {
-    link(
-      "Outcome and evaluation",
-      ["binary", "survival"].includes(v.target) && "events",
-      v.target === "binary" && "calibration",
-      v.target === "binary" && v.rare === "yes" && "imbalance",
-      v.target === "binary" && selections(v, "priority").includes("risk") && "utility",
-      v.target === "binary" && !p.hold && "baseline",
-    );
-    if (!p.hold && selections(v, "priority").includes("transparent"))
-      link("Interpretation", "shapley", "caution");
-  }
-  if (v.goal === "detect" && v.unit === "row") link("Record review", "labAnomaly");
-  if (causal)
-    link(
-      "Causal assumptions and estimation",
-      ["observed", "long"].includes(v.design) && "targetPaper",
-      !p.hold && v.estimand === "subgroup" && v.endpoint !== "time" && "forests",
-      !p.hold && v.design === "observed" && v.estimand !== "subgroup" && v.endpoint !== "time" && "doubleML",
-    );
-  link(
-    "Input data",
-    v.trace === "eeg" && "eegPaper",
-    is("text") && "textPaper",
-    selections(v, "unitSplit").includes("site") && "diversity",
-  );
-  if (!p.hold && v.goal === "forecast" && v.sampling === "regular" && v.support === "reviewed")
-    link("Forecasting models", "chronosPaper", "timesPaper");
-  if (!p.hold && v.annotations === "mask") link("Segmentation models", "unet", "medsamPaper");
-  link("Examples and model papers", ...p.sources.filter((k) => k !== "caution"));
-  if (causal || v.recruitment === "other") link("Study design aids", "oxford", "nccmt", "designAlgorithm");
-  link(
-    "Reporting and appraisal",
-    pred && "tripod",
-    pred && "probast",
-    pred && selections(v, "unitSplit").includes("site") && "clustered",
-    v.imaging && "claim",
-    v.goal === "forecast" && v.kind !== "real" && "epiforge",
-    ["observed", "long"].includes(v.design) && "targetReport",
-    !descriptive(v) && ["detect", "patterns"].includes(v.goal) && "miClaim",
-  );
+  const choices = p.answerReasons.map((a) => a.id);
+  add("Study methods", choices.flatMap((id) => literature.contrasts[id].papers));
+  if (v.goal === "predict" && v.trace === "vitals") add("Evaluation over time", ["sepsisWindows"]);
+  if (v.goal === "effect" && ["observed", "long"].includes(v.design)) add("Reporting", ["targetReport"]);
+  if (p.profile?.repeatedIDs) add("Repeated measurements", ["identity"]);
+  if (p.profile || p.checklist) add("Data quality", ["dataQuality"]);
+  add("Published examples", p.answerReasons.filter((a) => a.example).map((a) => literature.examples[a.id][0]));
   return groups;
 }
 function report(s, code = "", profile = null) {
@@ -2991,7 +2599,6 @@ function report(s, code = "", profile = null) {
   const p = plan(v);
   const z = validateProfile(profile);
   let example;
-  if (z?.repeatedIDs && v.goal === "predict" && !p.sources.includes("identity")) p.sources.push("identity");
   if (!p.hold && z) {
     const issues = [];
     if (selections(v, "unitSplit").includes("new") && z.repeatedIDs > 0) {
@@ -3036,8 +2643,6 @@ function report(s, code = "", profile = null) {
         "Resolve missing or unrecognised event codes before analysis. Document any exclusions and assess selection bias.",
       );
     if (issues.length) {
-      // Remove references to inactive model candidates when profile checks override a plan.
-      p.sources = p.sources.filter((k) => !["foundation", "fusion", "caution"].includes(k));
       p.hold = true;
       p.title = "Reconcile the study design and dataset";
       p.steps = issues.map((text) => ["Resolve this first", text]);

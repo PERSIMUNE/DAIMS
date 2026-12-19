@@ -35,9 +35,10 @@ const urls = new Set();
 for (const key of [
   ...Object.values(contrasts).flatMap((item) => item.papers),
   ...Object.values(rules).flatMap((item) => item[2]),
-  ...Object.values(tools).map((item) => item[1]),
+  ...Object.values(tools).filter(Boolean).map((item) => item[1]),
+  ...Object.values(r.literature.examples).map((item) => item[0]),
 ]) {
-  const [, url] = papers[key] || r.refs[key];
+  const [, url] = papers[key];
   assert.equal(new URL(url).protocol, "https:");
   assert(index.includes(url.replaceAll("&", "&amp;")), key);
   urls.add(url);
@@ -55,4 +56,15 @@ console.log(
   "software entries",
 );
 
+for (const [id, entry] of Object.entries(contrasts)) {
+  assert(entry.papers.length > 0, id);
+  assert(!entry.papers.some((key) => Object.values(r.literature.examples).some(([e]) => key === e)), id);
+}
 console.log(Object.keys(contrasts).length, "answer-specific explanations with sources");
+
+assert.deepEqual(urls, new Set(Object.values(r.refs).map(([, u]) => u)));
+assert.equal(urls.size, Object.keys(r.refs).length);
+for (const [key, [title, url]] of Object.entries(r.refs)) {
+  const row = source.split("\n").find((line) => line.startsWith("| \`" + key + "\` |"));
+  assert(row && row.includes("](" + url + ")") && row.split("|")[3].trim() && row.split("|")[4].trim(), title);
+}

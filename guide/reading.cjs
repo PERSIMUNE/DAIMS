@@ -1,16 +1,28 @@
 // Run node guide/reading.cjs > DAIMS-evidence-map.html to build a standalone index.
-const { catalog, refs, literature, questions, goals } = require("./rules");
+const { catalog, literature, questions, goals } = require("./rules");
 const { papers, tools, rules } = literature;
-const all = { ...refs, ...papers };
+// Include the passage index only in the separate evidence map.
+const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "evidence.md"), "utf8");
+const passages = new Map(
+  source.split("\n").filter((line) => line.startsWith("| \`")).map((line) => {
+    const [, id, , location, point] = line.split("|").map((s) => s.trim());
+    return [id.slice(1, -1), { location, point }];
+  }),
+);
 const escape = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const href = (t, u) =>
   '<a href="' + escape(u) + '" target="_blank" rel="noopener noreferrer">' + escape(t) + "</a>";
 const used = new Set();
-function citation(k) {
-  const [title, url] = all[k];
+function sourceLink(k) {
+  const [title, url] = papers[k];
+  const { location, point } = passages.get(k);
   used.add(url);
-  return "<li>" + href(title, url) + "</li>";
+  return href(title, url) + "<details><summary>Supporting passage</summary><b>" +
+    escape(location) + "</b><br>" + escape(point) + "</details>";
+}
+function citation(k) {
+  return "<li>" + sourceLink(k) + "</li>";
 }
 function row(group, topic, why, keys, note, scope = "") {
   return (
@@ -27,7 +39,7 @@ function row(group, topic, why, keys, note, scope = "") {
     "</td><td><ul>" +
     keys.map(citation).join("") +
     "</ul>" +
-    (keys.length ? "" : "DAIMS convention") +
+    (keys.length ? "" : group === 3 ? "Software link only" : "DAIMS implementation") +
     "</td></tr>"
   );
 }
@@ -76,7 +88,9 @@ for (const [id, entry] of Object.entries(literature.contrasts)) {
   const title = questionsByAnswer.get(id);
   const label = Array.from(labels.get(id) || []).join(" / ");
   if (!label) throw Error("No option for " + id);
-  const links = entry.papers.map(citation).join("");
+  const example = literature.examples[id];
+  const links = entry.papers.map(citation).join("") + (example ?
+    "<li><b>Published example</b> · " + escape(example[1]) + " " + sourceLink(example[0]) + "</li>" : "");
   data.push(
     '<tr data-group="4" data-key="' +
       key +
@@ -101,15 +115,16 @@ for (const [id, [topic, why, keys]] of Object.entries(rules)) {
   const note = n === 2 ? "Check " + value : n === 1 ? rules[name][0] : "Study question";
   data.push(row(n, escape(topic), why, keys, note));
 }
-for (const [id, [scope, key]] of Object.entries(tools).sort(([a], [b]) =>
+for (const [id, info] of Object.entries(tools).sort(([a], [b]) =>
   catalog[a][0].localeCompare(catalog[b][0]),
 )) {
+  const [scope, key] = info || ["Software link only", null];
   const [name, lang, path, why] = catalog[id];
-  data.push(row(3, href(name, "https://" + path), why, [key], lang + " · " + scope, scope));
+  data.push(row(3, href(name, "https://" + path), why, key ? [key] : [], lang + " · " + scope, scope));
 }
 const opts = (values) =>
   values.map((v, i) => '<option value="' + i + '">' + escape(v) + "</option>").join("");
-const scopes = [...new Set(Object.values(tools).map(([v]) => v))].sort();
+const scopes = [...new Set(Object.values(tools).map((v) => v?.[0] || "Software link only"))].sort();
 console.log(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DAIMS | Evidence map</title>
 <style>
@@ -128,15 +143,15 @@ th{width:24%}thead th{background:#e2eeef;font-size:14px;position:sticky;top:0}th
 @media print{nav,details,#count{display:none}tr{break-inside:avoid}header,body{background:white;color:black}thead th{position:static}body{font-size:10pt}a{color:#14374e}}
 </style>
 <header><div><b>DAIMS · Clinical machine learning</b><h1>Evidence map</h1>
-<p>${used.size} distinct research links across ${data.length} entries. Choose a question to compare how each answer affects the analysis and which papers support the reasoning.</p></div></header>
+<p>${used.size} distinct sources across ${data.length} entries. Choose a question to compare how each answer affects the analysis and which papers support the reasoning.</p></div></header>
 <main><details><summary>How to interpret the sources</summary>
-<p>This targeted literature search covers the DAIMS study guide as reviewed on 18 December 2026. Each link uses a short descriptive label. Open the paper for bibliographic details. The first column links to software resources where applicable.</p>
-<p>A software paper describes the tool. A model family paper may cover a different checkpoint. A method paper supports the underlying analysis. A parent software paper covers a broader project. Preprints and technical reports are labelled separately. The guide does not rank packages or claim that a paper validates a particular recommendation.</p>
-<p>Answer comparisons explain each choice in isolation. They do not override a pause or the assumptions required by other answers. Where several answers apply, their implications can coexist. A pause is a DAIMS safeguard. Supporting research explains the concern, while DAIMS determines how to respond. Checklist entries explain what a finding can change. Column order, parsing conventions, the checklist score and the order of questions are DAIMS design choices. This is a targeted evidence map, not a systematic review or an independent validation of DAIMS.</p></details>
+<p>This targeted literature search covers the DAIMS study guide as reviewed on 19 December 2026. Each link uses a short descriptive label. Open the paper for bibliographic details. The first column links to software resources where applicable.</p>
+<p>Software links open project pages. A method paper supports the underlying approach. Published use identifies an application of the software.</p>
+<p>Answer comparisons explain each choice in isolation. They do not override a pause or the assumptions required by other answers. Where several answers apply, their implications can coexist. A pause is a DAIMS safeguard. Supporting research explains the concern, while DAIMS determines how to respond. Checklist entries explain what a finding can change. Column order, parsing conventions, the checklist score and the order of questions are DAIMS design choices. The search was targeted. Each passage note paraphrases a source. The routing logic has not undergone independent validation.</p></details>
 <nav><label>Compare answers<select id="topic"><option value="">All questions</option>${topics.map((k) => '<option value="' + k + '">' + escape(rules[k][0]) + "</option>").join("")}</select></label><label>Search<input type="search" id="search" placeholder="Try MAIT, censoring or a paper author"></label><label>Section<select id="section"><option value="">All sections</option>${opts(groups)}</select></label>
 <label>Software evidence<select id="scope"><option value="">All evidence types</option>${opts(scopes)}</select></label><button id="clear" type="button">Reset</button></nav>
 <p id="count" aria-live="polite">${data.length} entries</p>
-<table><thead><tr><th>Answer or topic</th><th>What changes and why</th><th>Research papers</th></tr></thead><tbody>${data.join("\n")}</tbody></table>
+<table><thead><tr><th>Answer or topic</th><th>What changes and why</th><th>Sources</th></tr></thead><tbody>${data.join("\n")}</tbody></table>
 <script>
 const topic=document.querySelector("#topic"),scopes=${JSON.stringify(scopes)},q=document.querySelector("#search"),g=document.querySelector("#section"),s=document.querySelector("#scope");
 function filter(){
