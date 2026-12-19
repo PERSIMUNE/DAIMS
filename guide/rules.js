@@ -418,7 +418,7 @@ function causalQuestions(s, ask) {
       ...(s.design === "observed" ? { treated: "Average effect among those treated" } : {}),
       subgroup: "Conditional average treatment effects",
     });
-    ask("endpoint", "Outcome for this comparison", {
+    ask("endpoint", "What is the outcome for this comparison?", {
       binary: "Binary at a fixed horizon, fully observed",
       value: "Continuous, fully observed",
       time: "Time to event, possibly censored",
@@ -437,7 +437,7 @@ function causalQuestions(s, ask) {
       },
     );
   if (s.design === "trial")
-    ask("random", "Randomisation unit", {
+    ask("random", "What is the unit of randomisation?", {
       person: "Individual participant",
       group: "Cluster, such as a hospital",
     });

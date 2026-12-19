@@ -9,8 +9,9 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 .kit{border:1px solid #c9dee2;background:#f6fafb;border-radius:12px;padding:15px;margin-top:18px}.kit a{font-weight:650;margin:0;display:inline}.tool{padding:10px 0;border-top:1px solid #dce8eb;font-size:14px}.tool small{float:right;color:#13586a;background:#e1f1f3;border-radius:6px;padding:2px 6px}.tool p{margin-top:4px;clear:both}.guidehelp{font-size:13px;margin:6px 0;color:#516976}.kit .row{margin:10px 0}.kit button{font-size:13px;padding:5px 10px}.examplebox{padding:12px 0 0;font-size:14px}.tool[hidden]{display:none}@media print{.tool[hidden]{display:block}.tool{break-inside:avoid}.kit a{overflow-wrap:anywhere}.kit a:after{content:" (" attr(href) ")";font-size:11px}}
 .welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#linkbox,#notice{display:none}}
 /*MAP_CSS*/
-sup.cite{font-size:.77em;line-height:0;vertical-align:super}
-.cite a{color:#006563;font-weight:700;padding:4px 5px;text-decoration:none}
+.questionEnd{white-space:nowrap}
+sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
+.cite a{display:inline;margin:0;padding:3px 2px 3px 1px;color:#006563;font-weight:700;text-decoration:none}
 .cite a:hover,.cite a:focus-visible{text-decoration:underline;background:#d6eeeb}
 #footnotes{border-top:1px solid #cbd9df;margin:22px auto;padding:12px 0;font-size:14px}
 #footnotes summary{font-weight:600;color:#194e58;cursor:pointer}
@@ -222,6 +223,8 @@ $("fields").onclick=jumpToNote;
 $("footnotes").onclick=jumpToNote;
 function renderQuestion({k,label,choices},n,optional=false){
  const citation='<sup class="cite"><a id="cite-'+k+'" href="#note-'+k+'" aria-label="References for question '+n+'">'+n+'</a></sup>';
+ // Keep the last word, question mark and citation together even in narrow columns.
+ const heading=label.replace(/\S+\?/,word=>'<span class="questionEnd">'+word+citation+'</span>');
  const value=state[k];
  const multi=k==="imaging"||k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
  const short=["follow","compete","labels","quality","protocol","feedback","instrument"].includes(k);
@@ -235,13 +238,13 @@ function renderQuestion({k,label,choices},n,optional=false){
  };
  const items=Object.entries(choices);
  const group=list=>'<div class="row">'+list.map(option).join("")+'</div>';
- body='<fieldset><legend>'+label+citation+'</legend>';
+ body='<fieldset><legend>'+heading+'</legend>';
  if(k==="inputs"){
  body+=group(items.filter(([id])=>!omicsKeys.includes(id)))+'<details id="molecular" '+(state.inputs?.some(id=>omicsKeys.includes(id))||$("molecular")?.open?'open':'')+'><summary>Genetic, protein and other molecular data</summary><p class="guidehelp">Choose the measurements you will analyse, such as genetic variants or protein concentrations.</p>'+group(items.filter(([id])=>omicsKeys.includes(id)))+'</details>';
  }else body+=group(items);
  body+='</fieldset>';
  }else{
- body='<label for="'+k+'">'+label+'</label>'+citation+'<select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
+ body='<label for="'+k+'">'+heading+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
  const help=!value&&questionTip(state,k);
  return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';

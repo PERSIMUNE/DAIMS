@@ -173,6 +173,10 @@ for (const k in r.examples) {
   assert(!/Why does this matter|Compare branches|data-contrast|compareTopic/.test(html));
   const cites = [...elements.fields.innerHTML.matchAll(/href="#note-([^"]+)"/g)];
   assert(cites.length > 0);
+  assert.equal(
+    (elements.fields.innerHTML.match(/<span class="questionEnd">\S+\?<sup class="cite">/g) || []).length,
+    cites.length,
+  );
   for (const [i, [, key]] of cites.entries()) {
     assert(
       elements.fields.innerHTML.includes(
