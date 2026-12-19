@@ -71,7 +71,7 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={starter:"UNCPCAUNCPCAFACACA",repeated:"UNCPCAUNCACACAFACA"};
+const demoScreens={starter:"UNCPCPUNCPCAFACACA",repeated:"UNCPCPUNCACACAFACA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
@@ -89,7 +89,7 @@ function codeNow(){return imported?.code||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];
  if(!/^(?:UN|[FC][AP]){9}$/.test(codes))return [];
- const labels=["Date format","Decimal notation","Non-Latin letters","Approved codes","Units and label case","Numeric values and dates","Missing markers or reason labels","Identifier or predictor patterns","Potential identifiers"];
+ const labels=["Date format","Decimal notation","Script and language","Approved codes","Units and label case","Numeric values and dates","Missing markers or reason labels","Identifiers and predictor timing","Potential identifiers"];
  return labels.map((label,i)=>({
   check:i+16,label,
   result:({F:"Flagged",C:"No flag detected",U:"Not assessed"})[codes[i*2]],
