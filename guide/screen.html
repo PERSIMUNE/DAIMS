@@ -16,7 +16,7 @@ sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
 #footnotes{border-top:1px solid #cbd9df;margin:22px auto;padding:12px 0;font-size:14px}
 #footnotes summary{font-weight:600;color:#194e58;cursor:pointer}
 #footnotes ol{padding-left:28px}
-#footnotes li{padding:10px 12px;scroll-margin-block:28px;break-inside:avoid}
+#footnotes li{overflow-wrap:anywhere;padding:10px 12px;scroll-margin-block:28px;break-inside:avoid}
 #footnotes li:focus{background:#e8f4f3;outline:2px solid #26746c;border-radius:6px}
 #footnotes p{margin:4px 0;color:#435968}
 #footnotes a{color:#065e78;display:block;width:fit-content;margin:4px 0}
@@ -205,12 +205,34 @@ function toggleChoice(k,v){
  if(!refinements.has(k))delete state.state;
  state=visible(state);draw();
 }
-function questionNote(q,n){
+function questionPapers(q){
  const values=q.k==="inputs"?state.inputs||[]:selections(state,q.k);
  const chosen=values.map(value=>contrast(q,value,state)).filter(Boolean);
  const links=chosen.length?chosen.flatMap(x=>x.example?[...x.papers,x.example]:x.papers):literature.rules[q.k][2].map(paper);
- const distinct=Array.from(new Map(links.map(p=>[p.url,p])).values());
- return '<li id="note-'+q.k+'" tabindex="-1" aria-label="References for question '+n+'">'+distinct.map(paperLink).join("")+'<a class="back" href="#cite-'+q.k+'" aria-label="Back to question '+n+'">↑ Back to question</a></li>';
+ return links;
+}
+// Number each publication once in first-citation order for the current plan.
+const bibliography=new Map(),questionNumbers=new Map();
+function indexReferences(shown,p){
+ bibliography.clear();
+ questionNumbers.clear();
+ function add(source,k){
+  if(!bibliography.has(source.url))bibliography.set(source.url,{...source,number:bibliography.size+1,first:k});
+  return bibliography.get(source.url).number;
+ }
+ for(const q of shown){
+  const numbers=new Set(questionPapers(q).map(source=>add(source,q.k)));
+  questionNumbers.set(q.k,[...numbers].sort((a,b)=>a-b));
+ }
+ if(p){
+  for(const key of p.sources)add(paper(key));
+  for(const group of p.decisionReading)for(const source of group.papers)add(source);
+  for(const {reading} of p.tools)if(reading&&!isApplication(reading))add(reading);
+ }
+ return [...bibliography.values()].map(item=>{
+  const back=item.first?'<a class="back" href="#cite-'+item.first+'-'+item.number+'">↑ Back to question</a>':"";
+  return '<li id="note-'+item.number+'" tabindex="-1">'+paperLink(item)+back+'</li>';
+ }).join("");
 }
 function jumpToNote(e){
  const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"]');
@@ -218,6 +240,7 @@ function jumpToNote(e){
  const target=$(link.hash.slice(1));
  if(!target)return;
  e.preventDefault();
+ if(link.id.startsWith("cite-"))target.querySelector(".back").href="#"+link.id;
  const section=target.closest("details");
  if(section)section.open=true;
  target.focus({preventScroll:true});
@@ -226,7 +249,8 @@ function jumpToNote(e){
 $("fields").onclick=jumpToNote;
 $("footnotes").onclick=jumpToNote;
 function renderQuestion({k,label,choices},n,optional=false){
- const citation='<sup class="cite"><a id="cite-'+k+'" href="#note-'+k+'" aria-label="References for question '+n+'">'+n+'</a></sup>';
+ const links=(questionNumbers.get(k)||[]).map(i=>'<a id="cite-'+k+'-'+i+'" href="#note-'+i+'" aria-label="Reference '+i+' for question '+n+'">'+i+'</a>');
+ const citation=links.length?'<sup class="cite">['+links.join(", ")+']</sup>':"";
  // Keep the last word, question mark and citation together even in narrow columns.
  const heading=label.replace(/\S+\?/,word=>'<span class="questionEnd">'+word+citation+'</span>');
  const value=state[k];
@@ -261,7 +285,7 @@ function renderPlanFields(qs){
  const shown=showOptional?[...visibleCore,...optional]:visibleCore;
  $("footnotes").hidden=!state.goal;
  $("footnotes").open=false;
- $("sources").innerHTML=state.goal?shown.map((q,i)=>questionNote(q,i+1)).join(""):"";
+ $("sources").innerHTML=indexReferences(state.goal?shown:[],last);
  const progress=core.filter(q=>state[q.k]).length;
  const open=$("refine")?.open;
  const sections={predict:"Prediction goals and validation",forecast:"Forecast horizons, predictors and validation",detect:"Alert review and validation",patterns:"Internal validation",vision:"Internal validation"};
@@ -307,20 +331,21 @@ function resultSteps(p){
 function isApplication(source){
  return source && Object.values(literature.examples).some(([key])=>refs[key][1]===source.url);
 }
+function answerCitations(p){
+ return questions(p.decisions).filter(q=>p.decisions[q.k]).map(q=>{
+  const numbers=questionNumbers.get(q.k);
+  return numbers?.length?" ["+numbers.join(", ")+"]":"";
+ });
+}
 function renderResult(p){
+ const marks=answerCitations(p);
  const main=resultSteps(p);
  const summary=main.map(([,text])=>{
    const prefix=p.title+". ";
    return '<p class="methodSummary">'+(text.startsWith(prefix)?text.slice(prefix.length):text)+'</p>';
  }).join("");
  const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
- const extra=p.evidence.filter(g=>g.topic!=="References").flatMap(g=>g.keys);
- const checks=p.decisionReading.filter(r=>r.id.startsWith("check.")).flatMap(r=>r.papers);
- const cited=new Set(p.answerReasons.flatMap(a=>[...a.papers,a.example].filter(Boolean).map(x=>x.url)));
- const toolSources=p.tools.map(t=>t.reading).filter(t=>t&&!isApplication(t));
- const reading=Array.from(new Map([...extra.map(paper),...checks,...toolSources].filter(x=>!cited.has(x.url)).map(x=>[x.url,x])).values());
- const refsPanel=reading.length?'<details><summary>Further reading</summary>'+reading.map(paperLink).join("")+'</details>':"";
- return '<div class="banner"><div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+refsPanel+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
+ return '<div class="banner"><div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
  if(!last)return;
@@ -330,12 +355,13 @@ function download(format){
   sources:sources.map(k=>refs[k]),
   decisionReading:decisionReading.map(({id,topic,papers})=>({id,topic,papers})),
   answerReasons:answerReasons.map(({id,question,answer,papers,example})=>({id,question,answer,papers:example?[...papers,{label:example.label,url:example.url}]:papers}))};
- const citations=new Map([...p.sources,...p.decisionReading.flatMap(r=>r.papers.map(v=>[v.label,v.url])),...p.tools.filter(t=>t.reading).map(t=>[t.reading.label,t.reading.url])].map(([label,url])=>[url,label]));
+ p.references=Array.from(bibliography.values(),({number,label,url})=>({number,label,url}));
+ const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
   ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),
-  "## Study design",...p.answers.map(([a,b])=>"- "+a+" · "+b),
+  "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
   ...(p.tools.length?["## Models and software",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
-  "## References",...Array.from(citations,([url,label])=>"- ["+label+"]("+url+")")].join("\n\n");
+  "## References",...p.references.map(({number,label,url})=>number+". ["+label+"]("+url+")")].join("\n\n");
  const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }

@@ -182,27 +182,29 @@ const menuStates = menuKeys.map(sample);
 assert.deepEqual(new Set(menuStates.map((s) => s.goal)), new Set(Object.keys(r.goals)));
 assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(Object.keys(r.targets)));
 assert(html.includes("<summary>Relevant references</summary>"));
+for (const [label, url] of Object.values(r.refs)) {
+  assert(!label.includes(" · ") && /\b(?:19|20)\d{2}[.;]/.test(label), url);
+  assert(label.endsWith("."), url);
+}
 for (const k in r.examples) {
   click({ case: k });
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
   const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
   assert(!/Why does this matter|Compare branches|data-contrast|compareTopic/.test(html));
-  const cites = [...elements.fields.innerHTML.matchAll(/href="#note-([^"]+)"/g)];
-  assert(cites.length > 0);
-  assert.equal(
-    (elements.fields.innerHTML.match(/<span class="questionEnd">\S+\?<sup class="cite">/g) || []).length,
-    cites.length,
-  );
-  for (const [i, [, key]] of cites.entries()) {
-    assert(
-      elements.fields.innerHTML.includes(
-        'aria-label="References for question ' + (i + 1) + '">' + (i + 1) + "</a>",
-      ),
-    );
-    assert(elements.sources.innerHTML.includes('id="note-' + key + '"'));
-    assert(elements.sources.innerHTML.includes('href="#cite-' + key + '"'));
+  const cites = [...elements.fields.innerHTML.matchAll(/id="cite-([^"]+)-(\d+)" href="#note-(\d+)"/g)];
+  const numbers = [...new Set(cites.map((m) => Number(m[2])))];
+  assert(numbers.length > 0);
+  assert.deepEqual(numbers, numbers.map((_, i) => i + 1));
+  assert.equal((elements.fields.innerHTML.match(/<span class="questionEnd">\S+\?<sup class="cite">\[/g) || []).length,
+    new Set(cites.map((m) => m[1])).size);
+  for (const [, key, n, target] of cites) {
+    assert.equal(n, target, key);
+    assert(elements.sources.innerHTML.includes('id="note-' + n + '"'));
+    assert(elements.sources.innerHTML.includes('-' + n + '">↑ Back to question'));
   }
+  const urls = [...elements.sources.innerHTML.matchAll(/href="(https:[^"]+)"/g)].map(m => m[1]);
+  assert.equal(urls.length, new Set(urls).size);
   for (const item of r.report(sample(k)).answerReasons)
     for (const source of item.papers) assert(elements.sources.innerHTML.includes(source.url), item.id);
   for (const t of r.report(sample(k)).tools) {

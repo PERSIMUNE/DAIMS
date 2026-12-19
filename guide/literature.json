@@ -1,423 +1,423 @@
 {
   "papers": {
     "development": [
-      "Efthimiou et al. · Developing clinical prediction models",
+      "Efthimiou O, Seo M, Chalkou K, Debray T, Egger M, Salanti G. Developing clinical prediction models: a step-by-step guide. BMJ. 2024;386:e078276.",
       "https://doi.org/10.1136/bmj-2023-078276"
     ],
     "rolling": [
-      "Tashman · Out-of-sample forecast evaluation",
+      "Tashman LJ. Out-of-sample tests of forecasting accuracy: an analysis and review. Int J Forecast. 2000;16:437-50.",
       "https://doi.org/10.1016/S0169-2070(00)00065-0"
     ],
     "anomaly": [
-      "Chandola et al. · Anomaly detection survey",
+      "Chandola V, Banerjee A, Kumar V. Anomaly detection: a survey. ACM Comput Surv. 2009;41:1-58.",
       "https://doi.org/10.1145/1541880.1541882"
     ],
     "exploration": [
-      "Huebner et al. · Initial data analysis",
+      "Huebner M, Vach W, le Cessie S. A systematic approach to initial data analysis is good research practice. J Thorac Cardiovasc Surg. 2016;151:25-7.",
       "https://doi.org/10.1016/j.jtcvs.2015.09.085"
     ],
     "clusters": [
-      "Xu and Wunsch · Clustering in biomedical research",
+      "Xu R, Wunsch DC. Clustering algorithms in biomedical research: a review. IEEE Rev Biomed Eng. 2010;3:120-54.",
       "https://doi.org/10.1109/RBME.2010.2083647"
     ],
     "image": [
-      "Maier-Hein et al. · Metrics Reloaded",
+      "Maier-Hein L, Reinke A, Godau P, Tizabi MD, Buettner F, Christodoulou E, et al. Metrics reloaded: recommendations for image analysis validation. Nat Methods. 2024;21:195-212.",
       "https://pubmed.ncbi.nlm.nih.gov/38347141/"
     ],
     "targetPaper": [
-      "Hernán and Robins · Target trial emulation",
+      "Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. Am J Epidemiol. 2016;183:758-64.",
       "https://pubmed.ncbi.nlm.nih.gov/26994063/"
     ],
     "censor": [
-      "Vock et al. (2016) · Prediction with incomplete follow-up",
+      "Vock DM, Wolfson J, Bandyopadhyay S, Adomavicius G, Johnson PE, Vazquez-Benitez G, et al. Adapting machine learning techniques to censored time-to-event health record data: A general-purpose approach using inverse probability of censoring weighting. J Biomed Inform. 2016;61:119-31.",
       "https://pubmed.ncbi.nlm.nih.gov/26992568/"
     ],
     "multiclassReading": [
-      "Multinomial clinical prediction models · Development and validation",
+      "Gehringer CK, Martin GP, Van Calster B, Hyrich KL, Verstappen SMM, Sergeant JC. How to develop, validate, and update clinical prediction models using multinomial logistic regression. J Clin Epidemiol. 2024;174:111481.",
       "https://pubmed.ncbi.nlm.nih.gov/39067542/"
     ],
     "ord": [
-      "McCullagh · Ordinal regression",
+      "McCullagh P. Regression models for ordinal data. J R Stat Soc Series B Stat Methodol. 1980;42:109-27.",
       "https://doi.org/10.1111/j.2517-6161.1980.tb01109.x"
     ],
     "ordinalReading": [
-      "Ordinal outcomes · Calibration and proportional odds",
+      "Edlinger M, van Smeden M, Alber HF, Wanitschek M, Van Calster B. Risk prediction models for discrete ordinal outcomes: calibration and the impact of the proportional odds assumption. Stat Med. 2022;41:1334-60.",
       "https://pubmed.ncbi.nlm.nih.gov/34897756/"
     ],
     "count": [
-      "Zeileis et al. · Count regression and hurdle models",
+      "Zeileis A, Kleiber C, Jackman S. Regression models for count data in R. J Stat Softw. 2008;27:1-25.",
       "https://doi.org/10.18637/jss.v027.i08"
     ],
     "rs": [
-      "Cox · Regression models and life tables",
+      "Cox DR. Regression models and life-tables. J R Stat Soc Series B Stat Methodol. 1972;34:187-202.",
       "https://doi.org/10.1111/j.2517-6161.1972.tb00899.x"
     ],
     "competingValidation": [
-      "Validation with competing risks",
+      "van Geloven N, Giardiello D, Bonneville EF, Teece L, Ramspek CL, van Smeden M, et al. Validation of prediction models in the presence of competing risks: a guide through modern methods. BMJ. 2022;377:e069249.",
       "https://www.bmj.com/content/377/bmj-2021-069249"
     ],
     "calSurv": [
-      "Austin et al. · Calibration curves for survival models",
+      "Austin PC, Harrell FE, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for survival models. Stat Med. 2020;39:2714-42.",
       "https://doi.org/10.1002/sim.8570"
     ],
     "clinical": [
-      "Collins et al. · Evaluating clinical prediction models",
+      "Collins GS, Dhiman P, Ma J, Schlussel MM, Archer L, Van Calster B, et al. Evaluation of clinical prediction models (part 1): from development to external validation. BMJ. 2024;384:e074819.",
       "https://pubmed.ncbi.nlm.nih.gov/38191193/"
     ],
     "probast": [
-      "PROBAST+AI · Appraisal of prediction studies",
+      "Moons KGM, Damen JAA, Kaul T, Hooft L, Andaur Navarro C, Dhiman P, et al. PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. BMJ. 2025;388:e082505.",
       "https://pubmed.ncbi.nlm.nih.gov/40127903/"
     ],
     "spectrum": [
-      "Case-control sampling in diagnostic accuracy studies",
+      "Rutjes AW, Reitsma JB, Vandenbroucke JP, Glas AS, Bossuyt PM. Case-control and two-gate designs in diagnostic accuracy studies. Clin Chem. 2005;51:1335-41.",
       "https://pubmed.ncbi.nlm.nih.gov/15961549/"
     ],
     "sampleRisk": [
-      "Staus et al. · Sampling and absolute risk of hospital-acquired infections",
+      "Staus P, von Cube M, Hazard D, Doerken S, Ershova K, Balmford J, et al. Inverse probability weighting enhances absolute risk estimation in three common study designs of nosocomial infections. Clin Epidemiol. 2022;14:1053-64.",
       "https://pubmed.ncbi.nlm.nih.gov/36134385/"
     ],
     "rarePR": [
-      "Saito & Rehmsmeier · Precision and recall with imbalanced classes",
+      "Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS One. 2015;10:e0118432.",
       "https://pubmed.ncbi.nlm.nih.gov/25738806/"
     ],
     "imbalance": [
-      "Effects of class balancing on logistic risk prediction",
+      "van den Goorbergh R, van Smeden M, Timmerman D, Van Calster B. The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression. J Am Med Inform Assoc. 2022;29:1525-34.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC9382395/"
     ],
     "kahn": [
-      "Kahn et al. · Conformance, completeness and plausibility",
+      "Kahn MG, Callahan TJ, Barnard J, Bauck AE, Brown J, Davidson BN, et al. A harmonized data quality assessment terminology and framework for the secondary use of electronic health record data. EGEMS (Wash DC). 2016;4:1244.",
       "https://pubmed.ncbi.nlm.nih.gov/27713905/"
     ],
     "sig": [
-      "Widmann et al. · Digital filtering of electrophysiological signals",
+      "Widmann A, Schröger E, Maess B. Digital filter design for electrophysiological data--a practical approach. J Neurosci Methods. 2015;250:34-46.",
       "https://doi.org/10.1016/j.jneumeth.2014.08.002"
     ],
     "eegPaper": [
-      "Data leakage in electroencephalography studies",
+      "Brookshire G, Kasper J, Blauch NM, Wu YC, Glatt R, Merrill DA, et al. Data leakage in deep learning studies of translational EEG. Front Neurosci. 2024;18:1373515.",
       "https://pubmed.ncbi.nlm.nih.gov/38765672/"
     ],
     "leakage": [
-      "Davis et al. · Label leakage and time of prediction",
+      "Davis SE, Matheny ME, Balu S, Sendak MP. A framework for understanding label leakage in machine learning for health care. J Am Med Inform Assoc. 2023;31:274-80.",
       "https://pubmed.ncbi.nlm.nih.gov/37669138/"
     ],
     "tfidf": [
-      "Salton and Buckley · Term weighting for text retrieval",
+      "Salton G, Buckley C. Term-weighting approaches in automatic text retrieval. Inf Process Manag. 1988;24:513-23.",
       "https://doi.org/10.1016/0306-4573(88)90021-0"
     ],
     "textPaper": [
-      "Alsentzer et al. · Clinical text embeddings",
+      "Alsentzer E, Murphy J, Boag W, Weng WH, Jindi D, Naumann T, et al. Publicly available clinical BERT embeddings. In: Proceedings of the 2nd Clinical Natural Language Processing Workshop. Minneapolis: Association for Computational Linguistics; 2019. p. 72-8.",
       "https://aclanthology.org/W19-1909/"
     ],
     "chestshift": [
-      "Zech et al. · Generalisation of pneumonia detection across hospitals",
+      "Zech JR, Badgeley MA, Liu M, Costa AB, Titano JJ, Oermann EK. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: A cross-sectional study. PLoS Med. 2018;15:e1002683.",
       "https://doi.org/10.1371/journal.pmed.1002683"
     ],
     "variantData": [
-      "Obenchain et al. · VariantAnnotation",
+      "Obenchain V, Lawrence M, Carey V, Gogarten S, Shannon P, Morgan M. VariantAnnotation: a Bioconductor package for exploration and annotation of genetic variants. Bioinformatics. 2014;30:2076-8.",
       "https://doi.org/10.1093/bioinformatics/btu168"
     ],
     "genoqc": [
-      "Anderson et al. · Genotype quality control",
+      "Anderson CA, Pettersson FH, Clarke GM, Cardon LR, Morris AP, Zondervan KT. Data quality control in genetic case-control association studies. Nat Protoc. 2010;5:1564-73.",
       "https://doi.org/10.1038/nprot.2010.116"
     ],
     "microbe": [
-      "Wirbel et al. · Microbiome prediction across studies",
+      "Wirbel J, Zych K, Essex M, Karcher N, Kartal E, Salazar G, et al. Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. Genome Biol. 2021;22:93.",
       "https://doi.org/10.1186/s13059-021-02306-1"
     ],
     "donor": [
-      "Zimmerman et al. · Pseudoreplication in single-cell studies",
+      "Zimmerman KD, Espeland MA, Langefeld CD. A practical solution to pseudoreplication bias in single-cell studies. Nat Commun. 2021;12:738.",
       "https://doi.org/10.1038/s41467-021-21038-1"
     ],
     "batch": [
-      "Leek et al. · Batch effects in high-throughput assays",
+      "Leek JT, Scharpf RB, Bravo HC, Simcha D, Langmead B, Johnson WE, et al. Tackling the widespread and critical impact of batch effects in high-throughput data. Nat Rev Genet. 2010;11:733-9.",
       "https://doi.org/10.1038/nrg2825"
     ],
     "spatialData": [
-      "Righelli et al. · SpatialExperiment",
+      "Righelli D, Weber LM, Crowell HL, Pardo B, Collado-Torres L, Ghazanfar S, et al. SpatialExperiment: infrastructure for spatially-resolved transcriptomics data in R using Bioconductor. Bioinformatics. 2022;38:3128-31.",
       "https://doi.org/10.1093/bioinformatics/btac299"
     ],
     "split": [
-      "Roberts et al. · Cross-validation with dependent data",
+      "Roberts DR, Bahn V, Ciuti S, Boyce MS, Elith J, Guillera‐Arroita G, et al. Cross‐validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography. 2017;40:913-29.",
       "https://doi.org/10.1111/ecog.02881"
     ],
     "chest": [
-      "Cohen et al. · TorchXRayVision",
+      "Cohen JP, Viviano JD, Bertin P, Morrison P, Torabian P, Guarrera M, et al. TorchXRayVision: a library of chest X-ray datasets and models. Proc Mach Learn Res. 2022;172:231-49.",
       "https://proceedings.mlr.press/v172/cohen22a.html"
     ],
     "radiomics": [
-      "Zwanenburg et al. · Standardisation of radiomic features",
+      "Zwanenburg A, Vallières M, Abdalah MA, Aerts HJWL, Andrearczyk V, Apte A, et al. The Image Biomarker Standardization Initiative: standardized quantitative radiomics for high-throughput image-based phenotyping. Radiology. 2020;295:328-38.",
       "https://doi.org/10.1148/radiol.2020191145"
     ],
     "stains": [
-      "Tellez et al. · Stain normalisation in computational pathology",
+      "Tellez D, Litjens G, Bándi P, Bulten W, Bokhorst JM, Ciompi F, et al. Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology. Med Image Anal. 2019;58:101544.",
       "https://doi.org/10.1016/j.media.2019.101544"
     ],
     "nk": [
-      "Makowski et al. · NeuroKit2",
+      "Makowski D, Pham T, Lau ZJ, Brammer JC, Lespinasse F, Pham H, et al. NeuroKit2: a Python toolbox for neurophysiological signal processing. Behav Res Methods. 2021;53:1689-96.",
       "https://doi.org/10.3758/s13428-020-01516-y"
     ],
     "mne": [
-      "Gramfort et al. · MNE-Python",
+      "Gramfort A, Luessi M, Larson E, Engemann DA, Strohmeier D, Brodbeck C, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci. 2013;7:267.",
       "https://doi.org/10.3389/fnins.2013.00267"
     ],
     "care": [
-      "Agniel et al. · Bias from healthcare processes in medical records",
+      "Agniel D, Kohane IS, Weber GM. Biases in electronic health record data due to processes within the healthcare system: retrospective observational study. BMJ. 2018;361:k1479.",
       "https://doi.org/10.1136/bmj.k1479"
     ],
     "gaps": [
-      "Che et al. · Recurrent models with missing observations",
+      "Che Z, Purushotham S, Cho K, Sontag D, Liu Y. Recurrent neural networks for multivariate time series with missing values. Sci Rep. 2018;8:6085.",
       "https://doi.org/10.1038/s41598-018-24271-9"
     ],
     "fusion": [
-      "Acosta et al. · Multimodal biomedical artificial intelligence",
+      "Acosta JN, Falcone GJ, Rajpurkar P, Topol EJ. Multimodal biomedical AI. Nat Med. 2022;28:1773-84.",
       "https://pubmed.ncbi.nlm.nih.gov/36109635/"
     ],
     "calibration": [
-      "Van Calster et al. · Calibration of risk estimates",
+      "Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW, Topic Group ‘Evaluating diagnostic tests and prediction models’ of the STRATOS initiative. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17:230.",
       "https://pubmed.ncbi.nlm.nih.gov/31842878/"
     ],
     "curve": [
-      "Vickers and Elkin · Decision curve analysis",
+      "Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26:565-74.",
       "https://doi.org/10.1177/0272989X06295361"
     ],
     "shapley": [
-      "Lundberg and Lee · Additive feature attribution",
+      "Lundberg SM, Lee SI. A unified approach to interpreting model predictions. Adv Neural Inf Process Syst. 2017;30:4765-74.",
       "https://proceedings.neurips.cc/paper/2017/file/8a20a8621978632d76c43dfd28b67767-Paper.pdf"
     ],
     "interpret": [
-      "Janzing et al. · Causal interpretation of feature relevance",
+      "Janzing D, Minorics L, Bloebaum P. Feature relevance quantification in explainable AI: a causal problem. Proc Mach Learn Res. 2020;108:2907-16.",
       "https://proceedings.mlr.press/v108/janzing20a.html"
     ],
     "identity": [
-      "Chaibub Neto et al. · Identity confounding in repeated measurements",
+      "Chaibub Neto E, Pratap A, Perumal TM, Tummalacherla M, Snyder P, Bot BM, et al. Detecting the impact of subject characteristics on machine learning-based diagnostic applications. NPJ Digit Med. 2019;2:99.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/"
     ],
     "external": [
-      "Riley et al. · External validation of clinical prediction models",
+      "Riley RD, Archer L, Snell KIE, Ensor J, Dhiman P, Martin GP, et al. Evaluation of clinical prediction models (part 2): how to undertake an external validation study. BMJ. 2024;384:e074820.",
       "https://pubmed.ncbi.nlm.nih.gov/38224968/"
     ],
     "size": [
-      "Riley et al. · Planning sample size",
+      "Riley RD, Ensor J, Snell KIE, Harrell FE, Martin GP, Reitsma JB, et al. Calculating the sample size required for developing a clinical prediction model. BMJ. 2020;368:m441.",
       "https://pubmed.ncbi.nlm.nih.gov/32188600/"
     ],
     "tidy": [
-      "Cawley and Talbot · Model selection and evaluation bias",
+      "Cawley GC, Talbot NLC. On over-fitting in model selection and subsequent selection bias in performance evaluation. J Mach Learn Res. 2010;11:2079-107.",
       "https://jmlr.org/papers/v11/cawley10a.html"
     ],
     "ts": [
-      "Hyndman and Khandakar · Automatic forecasting in the forecast package",
+      "Hyndman RJ, Khandakar Y. Automatic time series forecasting: the forecast package for R. J Stat Softw. 2008;27:1-22.",
       "https://doi.org/10.18637/jss.v027.i03"
     ],
     "labAnomaly": [
-      "Spies et al. · Anomaly detection in laboratory medicine",
+      "Spies NC, Farnsworth CW, Jackups R. Data-driven anomaly detection in laboratory medicine: past, present, and future. J Appl Lab Med. 2023;8:162-79.",
       "https://pubmed.ncbi.nlm.nih.gov/36610428/"
     ],
     "episodes": [
-      "Tatbul et al. · Precision and recall for time series",
+      "Tatbul N, Lee TJ, Zdonik S, Alam M, Gottschlich J. Precision and recall for time series. Adv Neural Inf Process Syst. 2018;31:1920-30.",
       "https://mlanthology.org/neurips/2018/tatbul2018neurips-precision/"
     ],
     "shiftReview": [
-      "Systematic review · Temporal dataset shift in clinical medicine",
+      "Guo LL, Pfohl SR, Fries J, Posada J, Fleming SL, Aftandilian C, et al. Systematic review of approaches to preserve machine learning performance in the presence of temporal dataset shift in clinical medicine. Appl Clin Inform. 2021;12:808-15.",
       "https://pubmed.ncbi.nlm.nih.gov/34470057/"
     ],
     "iso": [
-      "Liu et al. · Isolation Forest",
+      "Liu FT, Ting KM, Zhou ZH. Isolation forest. In: 2008 Eighth IEEE International Conference on Data Mining. Los Alamitos: IEEE Computer Society; 2008. p. 413-22.",
       "https://doi.org/10.1109/ICDM.2008.17"
     ],
     "clusterStability": [
-      "Stability-based validation of clustering solutions",
+      "Lange T, Roth V, Braun ML, Buhmann JM. Stability-based validation of clustering solutions. Neural Comput. 2004;16:1299-323.",
       "https://pubmed.ncbi.nlm.nih.gov/15130251/"
     ],
     "pcaReview": [
-      "Jolliffe & Cadima · Principal component analysis",
+      "Jolliffe IT, Cadima J. Principal component analysis: a review and recent developments. Philos Trans A Math Phys Eng Sci. 2016;374:20150202.",
       "https://pubmed.ncbi.nlm.nih.gov/26953178/"
     ],
     "umap": [
-      "McInnes et al. · UMAP",
+      "McInnes L, Healy J, Saul N, Großberger L. UMAP: uniform manifold approximation and projection. J Open Source Softw. 2018;3:861.",
       "https://doi.org/10.21105/joss.00861"
     ],
     "masks": [
-      "Ronneberger et al. · U-Net",
+      "Ronneberger O, Fischer P, Brox T. U-Net: convolutional networks for biomedical image segmentation. In: Navab N, Hornegger J, Wells WM, Frangi AF, editors. Medical image computing and computer-assisted intervention – MICCAI 2015. Cham: Springer; 2015. p. 234-41.",
       "https://doi.org/10.1007/978-3-319-24574-4_28"
     ],
     "causalTrial": [
-      "Hernán & Robins · Per-protocol analyses of pragmatic trials",
+      "Hernán MA, Robins JM. Per-protocol analyses of pragmatic trials. N Engl J Med. 2017;377:1391-8.",
       "https://pubmed.ncbi.nlm.nih.gov/28976864/"
     ],
     "rlm": [
-      "Lin · Regression adjustment in randomised experiments",
+      "Lin W. Agnostic notes on regression adjustments to experimental data: reexamining Freedman’s critique. Ann Appl Stat. 2013;7:295-318.",
       "https://doi.org/10.1214/12-AOAS583"
     ],
     "positive": [
-      "Westreich and Cole · Positivity in practice",
+      "Westreich D, Cole SR. Invited commentary: positivity in practice. Am J Epidemiol. 2010;171:674-7.",
       "https://doi.org/10.1093/aje/kwp436"
     ],
     "msm": [
-      "Robins et al. · Marginal structural models",
+      "Robins JM, Hernán MA, Brumback B. Marginal structural models and causal inference in epidemiology. Epidemiology. 2000;11:550-60.",
       "https://doi.org/10.1097/00001648-200009000-00011"
     ],
     "gr": [
-      "McGrath et al. · Parametric g-formula in R",
+      "McGrath S, Lin V, Zhang Z, Petito LC, Logan RW, Hernán MA, et al. gfoRmula: an R package for estimating the effects of sustained treatment strategies via the parametric g-formula. Patterns (N Y). 2020;1:100008.",
       "https://doi.org/10.1016/j.patter.2020.100008"
     ],
     "rd": [
-      "Calonico et al. · rdrobust",
+      "Calonico S, Cattaneo MD, Titiunik R. rdrobust: an R package for robust nonparametric inference in regression-discontinuity designs. R J. 2015;7:38-51.",
       "https://doi.org/10.32614/RJ-2015-004"
     ],
     "local": [
-      "Imbens and Angrist · Local average treatment effects",
+      "Imbens GW, Angrist JD. Identification and estimation of local average treatment effects. Econometrica. 1994;62:467-75.",
       "https://doi.org/10.2307/2951620"
     ],
     "trialDesign": [
-      "Target trial emulation · Design and time zero",
+      "Kutcher SA, Brophy JM, Banack HR, Kaufman JS, Samuel M. Emulating a randomised controlled trial with observational data: an introduction to the target trial framework. Can J Cardiol. 2021;37:1365-77.",
       "https://pubmed.ncbi.nlm.nih.gov/34090982/"
     ],
     "w": [
-      "Austin and Stuart · Inverse probability of treatment weighting",
+      "Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) using the propensity score to estimate causal treatment effects in observational studies. Stat Med. 2015;34:3661-79.",
       "https://doi.org/10.1002/sim.6607"
     ],
     "match": [
-      "Ho et al. · MatchIt",
+      "Ho DE, Imai K, King G, Stuart EA. MatchIt: nonparametric preprocessing for parametric causal inference. J Stat Softw. 2011;42:1-28.",
       "https://doi.org/10.18637/jss.v042.i08"
     ],
     "econ": [
-      "Wager and Athey · Causal forests",
+      "Wager S, Athey S. Estimation and inference of heterogeneous treatment effects using random forests. J Am Stat Assoc. 2018;113:1228-42.",
       "https://doi.org/10.1080/01621459.2017.1319839"
     ],
     "rmst": [
-      "Royston and Parmar · Restricted mean survival time",
+      "Royston P, Parmar MK. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152.",
       "https://doi.org/10.1186/1471-2288-13-152"
     ],
     "dag": [
-      "Textor et al. · dagitty and causal diagrams",
+      "Textor J, van der Zander B, Gilthorpe MS, Liskiewicz M, Ellison GT. Robust causal inference using directed acyclic graphs: the R package 'dagitty'. Int J Epidemiol. 2016;45:1887-94.",
       "https://doi.org/10.1093/ije/dyw341"
     ],
     "dataQuality": [
-      "Schwabe et al. · Medical dataset quality dimensions",
+      "Schwabe D, Becker K, Seyferth M, Klaß A, Schaeffter T. The METRIC-framework for assessing data quality for trustworthy AI in medicine: a systematic review. NPJ Digit Med. 2024;7:203.",
       "https://pubmed.ncbi.nlm.nih.gov/39097662/"
     ],
     "forecastScore": [
-      "Bracher et al. · Evaluating epidemic forecast intervals",
+      "Bracher J, Ray EL, Gneiting T, Reich NG. Evaluating epidemic forecasts in an interval format. PLoS Comput Biol. 2021;17:e1008618.",
       "https://pubmed.ncbi.nlm.nih.gov/33577550/"
     ],
     "targetReport": [
-      "TARGET · Reporting observational target trial emulations",
+      "Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational studies emulating a target trial: the TARGET Statement. BMJ. 2025;390:e087179.",
       "https://pubmed.ncbi.nlm.nih.gov/40903028/"
     ],
     "doubleML": [
-      "Chernozhukov et al. · Double machine learning for treatment effects",
+      "Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C, Newey W, et al. Double/debiased machine learning for treatment and structural parameters. Econom J. 2018;21:C1-C68.",
       "https://academic.oup.com/ectj/article/21/1/C1/5056401"
     ],
     "bal": [
-      "Austin · Balance diagnostics after matching",
+      "Austin PC. Balance diagnostics for comparing the distribution of baseline covariates between treatment groups in propensity-score matched samples. Stat Med. 2009;28:3083-107.",
       "https://doi.org/10.1002/sim.3697"
     ],
     "bv": [
-      "Recognising bias in diagnostic tests, part 2",
+      "Kea B, Hall MK, Wang R. Recognising bias in studies of diagnostic tests part 2: interpreting and verifying the index test. Emerg Med J. 2019;36:501-5.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC6693499/"
     ],
     "sepsis": [
-      "Machine learning for sepsis prediction · Systematic review",
+      "Fleuren LM, Klausch TLT, Zwager CL, Schoonmade LJ, Guo T, Roggeveen LF, et al. Machine learning for the prediction of sepsis: a systematic review and meta-analysis of diagnostic test accuracy. Intensive Care Med. 2020;46:383-400.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC7067741/"
     ],
     "composition": [
-      "Microbiome datasets are compositional",
+      "Gloor GB, Macklaim JM, Pawlowsky-Glahn V, Egozcue JJ. Microbiome datasets are compositional: and this is not optional. Front Microbiol. 2017;8:2224.",
       "https://doi.org/10.3389/fmicb.2017.02224"
     ],
     "visits": [
-      "Mixed-effects models with informative visiting",
+      "Gasparini A, Abrams KR, Barrett JK, Major RW, Sweeting MJ, Brunskill NJ, et al. Mixed-effects models for health care longitudinal data with an informative visiting process: a Monte Carlo simulation study. Stat Neerl. 2020;74:5-23.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC6919310/"
     ],
     "fp": [
-      "Forecasting, Principles and Practice · Textbook",
+      "Hyndman RJ, Athanasopoulos G. Forecasting with regression. In: Forecasting: principles and practice. 3rd ed. Melbourne: OTexts; 2021. https://otexts.com/fpp3/forecasting-regression.html. Accessed 19 Dec 2026.",
       "https://otexts.com/fpp3/forecasting-regression.html"
     ],
     "iv": [
-      "Reading and conducting instrumental variable studies",
+      "Walker V, Sanderson E, Levin MG, Damraurer SM, Feeney T, Davies NM. Reading and conducting instrumental variable studies: guide, glossary, and checklist. BMJ. 2024;387:e078093.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC11472180/"
     ],
     "thresholdStudy": [
-      "Regression discontinuity designs in healthcare research",
+      "Venkataramani AS, Bor J, Jena AB. Regression discontinuity designs in healthcare research. BMJ. 2016;352:i1216.",
       "https://doi.org/10.1136/bmj.i1216"
     ],
     "imm": [
-      "SPIRIT 2025 explanation and elaboration",
+      "Hróbjartsson A, Boutron I, Hopewell S, Moher D, Schulz KF, Collins GS, et al. SPIRIT 2025 explanation and elaboration: updated guideline for protocols of randomised trials. BMJ. 2025;389:e081660.",
       "https://www.bmj.com/content/389/bmj-2024-081660"
     ],
     "cl": [
-      "CONSORT extension to cluster randomised trials",
+      "Campbell MK, Elbourne DR, Altman DG, CONSORT group. CONSORT statement: extension to cluster randomised trials. BMJ. 2004;328:702-8.",
       "https://www.bmj.com/content/328/7441/702"
     ],
     "g": [
-      "Handling time varying confounding",
+      "Mansournia MA, Etminan M, Danaei G, Kaufman JS, Collins G. Handling time varying confounding in observational research. BMJ. 2017;359:j4587.",
       "https://www.bmj.com/content/359/bmj.j4587"
     ],
     "dengue": [
-      "Zargari Marandi et al. · Plasma leakage in suspected dengue",
+      "Zargari Marandi R, Leung P, Sigera C, Murray DD, Weeratunga P, Fernando D, et al. Development of a machine learning model for early prediction of plasma leakage in suspected dengue patients. PLoS Negl Trop Dis. 2023;17:e0010758.",
       "https://doi.org/10.1371/journal.pntd.0010758"
     ],
     "relapseStudy": [
-      "Wagner et al. · Relapse after stage I testicular cancer",
+      "Wagner T, Marandi RZ, Lauritsen J, Murray DD, Bandak M, Grønkær Toft B, et al. A unified machine learning model for relapse prediction in clinical stage I testicular cancer. Andrology. 2026. doi:10.1111/andr.70195.",
       "https://doi.org/10.1111/andr.70195"
     ],
     "cultureStudy": [
-      "Zargari Marandi et al. · Blood culture positivity",
+      "Marandi RZ, Hertz FB, Thomassen JQ, Rasmussen SC, Frikke-Schmidt R, Frimodt-Møller N, et al. Prediction of bloodstream infection using machine learning based primarily on biochemical data. Sci Rep. 2025;15:17478.",
       "https://doi.org/10.1038/s41598-025-01821-6"
     ],
     "transplant": [
-      "Zargari Marandi et al. · Gut microbiome before transplantation",
+      "Zargari Marandi R, Jørgensen M, Ilett EE, Nørgaard JC, Noguera-Julian M, Paredes R, et al. Pre-transplant prediction of acute graft-versus-host disease using the gut microbiome. Cells. 2022;11:4089.",
       "https://doi.org/10.3390/cells11244089"
     ],
     "benefit": [
-      "Heesen et al. · Evaluating treatment effect heterogeneity",
+      "Heesen P, Schröder M, Desai RJ, Feuerriegel S. Causal machine learning for treatment effect heterogeneity: interpretation, benchmarking, validation. Am J Epidemiol. 2026. doi:10.1093/aje/kwag294.",
       "https://doi.org/10.1093/aje/kwag294"
     ],
     "forestTrial": [
-      "Van Vogt et al. · Causal forests in a randomised trial",
+      "Van Vogt E, Gordon AC, Diaz-Ordaz K, Cro S. Application of causal forests to randomised controlled trial data to identify heterogeneous treatment effects: a case study. BMC Med Res Methodol. 2025;25:50.",
       "https://doi.org/10.1186/s12874-025-02489-2"
     ],
     "causalML": [
-      "Feuerriegel et al. · Causal machine learning for treatment outcomes",
+      "Feuerriegel S, Frauen D, Melnychuk V, Schweisthal J, Hess K, Curth A, et al. Causal machine learning for predicting treatment outcomes. Nat Med. 2024;30:958-68.",
       "https://doi.org/10.1038/s41591-024-02902-1"
     ],
     "path": [
-      "The PATH statement · Treatment effect heterogeneity",
+      "Kent DM, Paulus JK, van Klaveren D, D'Agostino R, Goodman S, Hayward R, et al. The Predictive Approaches to Treatment effect Heterogeneity (PATH) Statement. Ann Intern Med. 2020;172:35-45.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC7531587/"
     ],
     "sepsisWindows": [
-      "Systematic review of real-time sepsis prediction",
+      "Wang Z, Wang W, Sun C, Li J, Xie S, Xu J, et al. A methodological systematic review of validation and performance of sepsis real-time prediction models. NPJ Digit Med. 2025;8:190.",
       "https://doi.org/10.1038/s41746-025-01587-1"
     ],
     "sequencing": [
-      "Rehm et al. · Clinical sequencing standards",
+      "Rehm HL, Bale SJ, Bayrak-Toydemir P, Berg JS, Brown KK, Deignan JL, et al. ACMG clinical laboratory standards for next-generation sequencing. Genet Med. 2013;15:733-47.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC4098820/"
     ],
     "claim": [
-      "CLAIM 2024 · Medical imaging study reporting",
+      "Tejani AS, Klontzas ME, Gatti AA, Mongan JT, Moy L, Park SH, et al. Checklist for Artificial Intelligence in Medical Imaging (CLAIM): 2024 Update. Radiol Artif Intell. 2024;6:e240300.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC11304031/"
     ],
     "ntpaper": [
-      "Nucleotide Transformer · Human genomics",
+      "Dalla-Torre H, Gonzalez L, Mendoza-Revilla J, Lopez Carranza N, Grzywaczewski AH, Oteri F, et al. Nucleotide Transformer: building and evaluating robust foundation models for human genomics. Nat Methods. 2025;22:287-97.",
       "https://www.nature.com/articles/s41592-024-02523-z"
     ],
     "series": [
-      "Montero-Manso and Hyndman · Local and global forecasts",
+      "Montero-Manso P, Hyndman RJ. Principles and algorithms for forecasting groups of time series: locality and globality. Int J Forecast. 2021;37:1632-53.",
       "https://doi.org/10.1016/j.ijforecast.2021.03.004"
     ],
     "seasonBase": [
-      "Hyndman and Athanasopoulos · Forecast baselines",
+      "Hyndman RJ, Athanasopoulos G. Some simple forecasting methods. In: Forecasting: principles and practice. 3rd ed. Melbourne: OTexts; 2021. https://otexts.com/fpp3/simple-methods.html. Accessed 19 Dec 2026.",
       "https://otexts.com/fpp3/simple-methods.html"
     ],
     "density": [
-      "Ester et al. · Density-based clustering",
+      "Ester M, Kriegel HP, Sander J, Xu X. A density-based algorithm for discovering clusters in large spatial databases with noise. In: Proceedings of the Second International Conference on Knowledge Discovery and Data Mining. Menlo Park: AAAI Press; 1996. p. 226-31.",
       "https://cdn.aaai.org/KDD/1996/KDD96-037.pdf"
     ],
     "adoption": [
-      "Difference-in-differences for health policy and practice",
+      "Feng S, Ganguli I, Lee Y, Poe J, Ryan A, Bilinski A. Difference-in-differences for health policy and practice: a review of modern methods. Stat Med. 2025;44:e70247.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC13358929/"
     ],
     "novelty": [
-      "FRaC · Anomaly detection with normal or unlabelled observations",
+      "Noto K, Brodley C, Slonim D. FRaC: a feature-modeling approach for semi-supervised and unsupervised anomaly detection. Data Min Knowl Discov. 2012;25:109-33.",
       "https://pmc.ncbi.nlm.nih.gov/articles/PMC3359096/"
     ]
   },
