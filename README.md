@@ -87,6 +87,10 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
+The report panel offers possible prediction tasks based on the observed outcome or a descriptive route when classification lacks usable labels. Selecting a suggestion sets only the research aim and target. Confirm the outcome time, sampling, unit of analysis and validation setting. A repeated identifier can indicate visits or duplicate records. The total score never selects a model.
+
+Expand **Analysis and validation options** for preparation, model assumptions, comparisons and evaluation. Grouped validation requires a confirmed grouping unit. A category represented by one row cannot appear in both parts of a disjoint split. DAIMS pauses that classification plan for review. These rules support planning and do not assess clinical performance or fairness.
+
 Results show a candidate method and any relevant checklist findings. The 14 examples cover all six aims and all six prediction outcome types. **Clinic visits** and **Repeat visits** include synthetic DAIMS reports. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Models and software** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
 
 Choose one primary objective and endpoint per plan. Combine input types, prediction priorities and evaluation settings where applicable. Use separate evaluations for distinct settings. Optional questions refine the guidance. Unanswered questions are omitted from the plan and its exports.

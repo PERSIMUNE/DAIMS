@@ -419,6 +419,9 @@ function causalPlan(s) {
 }
 
 const catalog = {
+  groupPy: ["GroupKFold", "Python", "scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html", "Keep each patient or site in one fold. Check outcome counts in each fold."],
+  groupR: ["group_vfold_cv", "R", "rsample.tidymodels.org/reference/group_vfold_cv.html", "Create grouped folds by patient or site with rsample."],
+  chronological: ["TimeSeriesSplit", "Python", "scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html", "For one equally spaced series, use expanding training windows. Set the gap to prevent overlapping target windows."],
   seaborn: [
     "seaborn",
     "Python",
@@ -583,7 +586,7 @@ const catalog = {
     "MAIT",
     "Python",
     "github.com/PERSIMUNE/MAIT",
-    "The Medical Artificial Intelligence Toolbox fits and interprets tabular binary classification, regression and survival models. Run analyses locally. Its binary workflow includes Shapley additive explanation plots for structured predictors. The public app prepares scripts and displays saved results.",
+    "The Medical Artificial Intelligence Toolbox fits and interprets tabular binary classification, regression and survival models. Check the workflow-specific preprocessing and validation settings. Its binary workflow supports Shapley additive explanations.",
   ],
   exp: [
     "ExplaineR",
@@ -2478,7 +2481,7 @@ function implications(s, z, c) {
     if (failed(4)) action.push("Check for duplicate rows or columns.");
     if (z?.repeatedIDs) {
       if (descriptive(s)) action.push("Decide whether each visit or each person contributes to the summary.");
-      else if (split.includes("repeat")) action.push("Keep each patient’s visits together when evaluating new patients.");
+      else if (split.includes("repeat")) action.push("Keep each patient’s visits together when evaluating new patients." + (s.goal==="forecast"?"":" See GroupKFold or group_vfold_cv under Models and software."));
       else if (split.includes("later")) action.push("For later visits, use only information recorded before the prediction time.");
       else if (!split.includes("new")) action.push("Distinguish repeat observations from duplicate records.");
     } else if (failed(2)) action.push("Check which records belong to the same person before grouping them.");
@@ -2493,7 +2496,7 @@ function implications(s, z, c) {
     else if (s.goal === "effect") action = "Assess whether missing covariates affect the planned adjustment.";
     else if (s.goal === "forecast") action = "Avoid using future values to fill earlier gaps.";
     else if (s.goal === "predict" && s.inputs?.includes("table"))
-      action = "If you impute predictors, fit the imputer on training data only.";
+      action = "If you impute predictors, fit the imputer within each training fold. See mice or scikit-learn imputation under Models and software.";
     lines.push([heading([8], name), (failed(8) ? "Check missing-value codes. " : "") + action]);
   } else if (failed(8)) {
     lines.push(["Check 8 · Missing-value codes", "Check that missing values are coded consistently."]);
@@ -2511,7 +2514,7 @@ function implications(s, z, c) {
     if (failed(16) || z?.unusableDates)
       lines.push([heading([16], "Dates and times"), "Verify dates used to order observations or calculate follow-up."]);
     if (s.goal === "forecast" && s.sampling === "regular" && z?.gaps && z.maxHours !== z.minHours)
-      lines.push(["Unequal recorded intervals", "Check the proposed forecast interval against the time series."]);
+      lines.push(["Unequal recorded intervals", "If these times define the series, check for missing intervals or use the irregular observation option before fitting a regular-grid model."]);
   }
   if (failed(24)) lines.push(["Check 24 · Sensitive information", "Resolve access restrictions before sharing data."]);
   return lines;
@@ -2534,9 +2537,192 @@ function evidenceFor(v, p) {
   ]));
   if (v.goal === "predict" && v.trace === "vitals") add("Evaluation over time", ["sepsisWindows"]);
   if (v.goal === "effect" && ["observed", "long"].includes(v.design)) add("Reporting", ["targetReport"]);
+  add("Analysis options",p.options.flatMap(row=>row.keys));
   if (p.profile?.repeatedIDs) add("Repeated measurements", ["identity"]);
   if (p.profile || p.checklist) add("Data quality", ["dataQuality"]);
   return groups;
+}
+// Only the investigator can confirm the endpoint and intended population.
+// These shortcuts set a goal and target, never verification or validation answers.
+function possibleTargets(z) {
+  if (!z || z.outcomes !== 1 || z.rows === z.missingOutcomes) return [];
+  const choices = [];
+  if (z.eventRows > 0) choices.push("survival");
+  if (z.classes === 2 && !("eventRows" in z)) choices.push("binary");
+  if (z.classes > 2 && !("eventRows" in z)) choices.push("class", "ordinal");
+  if (z.numericOutcome && !("eventRows" in z)) choices.push("continuous", "count");
+  return choices;
+}
+
+function analysisOptions(p) {
+  const s = p.decisions,
+    z = p.profile,
+    rows = [];
+  if (p.hold) return rows;
+  const add = (name, text, ...keys) => rows.push({ name, text, keys });
+  const pick = (re, name, ...keys) => {
+    for (const [heading, text] of p.steps) if (re.test(heading)) add(name || heading, text, ...keys);
+  };
+  if (s.goal === "effect") {
+    pick(
+      /^(Causal assumptions|Emulate a target trial|Plan inference|Validate heterogeneity|Report on the target scale)$/,
+    );
+    if (!rows.length) for (const [name, text] of p.steps.slice(-2)) add(name, text);
+    return rows;
+  }
+  if (descriptive(s)) {
+    pick(/^Define the unit/);
+    return rows;
+  }
+  const split = selections(s, "unitSplit");
+  if (split.length) {
+    const advice = [];
+    if (split.includes("new"))
+      advice.push("For independent cases, resample whole cases. Keep derived records from one person together.");
+    if (split.includes("repeat") && s.goal === "forecast")
+      advice.push("Hold out entire patient series and evaluate forecasts from the intended time origins.");
+    else if (split.includes("repeat"))
+      advice.push(
+        "For new patients, group all visits by patient in both tuning and evaluation. GroupKFold in Python or group_vfold_cv in R can create these folds.",
+      );
+    if (split.includes("site"))
+      advice.push("Hold out entire sites. Check whether patients also appear at training sites.");
+    if (split.includes("later"))
+      advice.push(
+        "Train on earlier observations and test on later ones. Exclude training labels that would still be unknown at the cutoff.",
+      );
+    if (s.goal === "forecast" && !split.includes("later")) advice.push("Preserve forecast order within each series.");
+    if (advice.length)
+      add(
+        "Validation design",
+        (advice.length > 1 ? "Assess each intended setting separately. " : "") +
+          advice.join(" ") +
+          " Fit preprocessing and tune models using only the training portion of each split.",
+        "split",
+        "tidy",
+      );
+  }
+  if (s.inputs?.includes("table")) {
+    const prep = ["Check units and coding. Keep identifiers out of the predictor set."];
+    if (!z || z.categorical)
+      prep.push("For nominal variables, consider one-hot encoding and define how to handle unseen categories.");
+    if (!z || z.numeric)
+      prep.push(
+        "For scale-sensitive models, estimate centring and scaling within each training fold. Tree splits generally need no scaling.",
+      );
+    if (z?.dates) prep.push("Derive time intervals only from dates available at the point of prediction.");
+    add(
+      "Tabular predictors",
+      prep.join(" "),
+      "pipeline",
+      ...(!z || z.categorical ? ["encoding"] : []),
+      ...(!z || z.numeric ? ["scaling"] : []),
+    );
+  }
+  pick(
+    /^(?!Tabular).* preparation$|^(Prepare images|Prepare the time series|Extract temporal features|Construct predictors|Test multimodal value)$/,
+  );
+  if (s.goal === "predict") {
+    const assumptions = {
+      binary:
+        "Check whether continuous predictors have approximately linear effects on the log odds. Consider splines for plausible nonlinear effects.",
+      continuous:
+        "Inspect residuals for nonlinearity and changes in variance. Report prediction errors in the measurement units.",
+      class: "Use a separate probability for each mutually exclusive category. Check class-specific errors.",
+      count:
+        "For unequal observation periods, consider a log exposure offset. Check overdispersion before relying on Poisson uncertainty estimates.",
+      ordinal: "Check the proportional odds assumption across cumulative thresholds.",
+      survival:
+        s.compete === "no"
+          ? "For a Cox model, check proportional hazards and examine whether censoring depends on prognosis."
+          : "For absolute risk, account for events that prevent the outcome of interest.",
+    };
+    add("Model assumptions", assumptions[s.target], ...literature.contrasts["target." + s.target].papers);
+    if (eligibleForTabularComparator(s))
+      add(
+        "Model comparison",
+        "Compare a regularised regression model and boosted trees on the same held-out cases. Tune the penalty or tree depth and learning rate within development folds. Prespecify what improvement would justify greater complexity. If performance is similar within uncertainty, consider interpretability and implementation cost.",
+        "tidy",
+        "rudin",
+      );
+    if (
+      s.support !== "limited" &&
+      (s.inputs.includes("image") || (s.inputs.includes("signal") && s.sampling === "regular"))
+    )
+      add(
+        "Architecture",
+        "Compare a model using prespecified features with a " +
+          (s.inputs.includes("image")
+            ? "convolutional image model"
+            : "one-dimensional convolutional model for waveforms") +
+          " only if the independent sample supports training. Tune depth and regularisation within development data. Check performance across devices.",
+      );
+    if (
+      s.rare === "yes" ||
+      (["binary", "class", "ordinal"].includes(s.target) && z?.classes > 1 && z.missingOutcomes !== undefined)
+    ) {
+      const observed =
+        z?.classes > 1 && z.smallestClass !== undefined && z.missingOutcomes !== undefined
+          ? "The smallest observed category contains " +
+            z.smallestClass +
+            " of " +
+            (z.rows - z.missingOutcomes) +
+            " labelled rows. "
+          : "";
+      add(
+        "Class representation",
+        observed +
+          "Count independent cases per class in each split. Preserve patient groups and time order. For infrequent classes, report precision and recall with uncertainty. If class weighting or class resampling is used, restrict it to training and reassess calibration at the intended prevalence.",
+        "rarePR",
+        "imbalance",
+      );
+    }
+    if (!eligibleForTabularComparator(s) && ["binary", "continuous", "class"].includes(s.target))
+      add(
+        "Model selection",
+        "Start with an interpretable model on the chosen features. Require a measurable improvement on held-out data before accepting a less transparent alternative. Consider the uncertainty in that difference.",
+        "rudin",
+        "tidy",
+      );
+    pick(/^Measure performance$/);
+    pick(/^If risk will trigger action$/, "Decision thresholds", "curve");
+    if (selections(s, "priority").includes("rank"))
+      add(
+        "Prioritisation",
+        "At the proposed review capacity, report how many relevant cases are captured and examine the cases missed.",
+      );
+    const classification = ["binary", "class", "ordinal"].includes(s.target);
+    add(
+      "Subgroup assessment",
+      "Prespecify clinically relevant groups and examine coverage, sample size and uncertainty. Compare " +
+        (classification
+          ? "calibration and false positive and false negative rates at the intended decision thresholds"
+          : s.target === "survival"
+            ? "calibration at the same time horizon, accounting for censoring"
+            : "signed and absolute errors") +
+        " across groups. Investigate differences in measurement, access and consequences of errors. A single metric cannot establish fairness.",
+      "external",
+    );
+    if (selections(s, "priority").includes("transparent"))
+      add(
+        "Individual explanations",
+        "Compare patients on the same output scale, endpoint and reference population. For a complex model, check whether feature attributions change with the reference sample. These explanations describe predictions and cannot identify treatment effects.",
+        "shapley",
+        "interpret",
+        "rudin",
+      );
+  } else {
+    pick(
+      /^(Backtest chronologically|Quantify error|Define event matching|Audit the review queue|Check stability|Evaluate by patient|Choose the operating point|Assess stability)$/,
+    );
+    if (s.goal === "vision" && s.annotations === "mask")
+      add(
+        "Segmentation architecture",
+        "Consider a U-Net encoder and decoder for pixel masks. Tune patch size and resolution on development patients. Check whether small lesions remain visible after resampling.",
+        "masks",
+      );
+  }
+  return rows;
 }
 function report(s, code = "", profile = null) {
   let v = visible(s);
@@ -2560,6 +2746,15 @@ function report(s, code = "", profile = null) {
         "The linked outcome has no observed values. Verify missing codes and the outcome role. Obtain observed outcomes for development or evaluation, or unlink the report if labels are stored separately.",
       );
       example = "A blank outcome column cannot distinguish an unmeasured result from an observed value.";
+    }
+    if (selections(v,"unitSplit").includes("repeat") && z.uniqueIDs===1 && z.missingIDs===0) {
+      issues.push("The report contains one identifier. If this identifies a single patient, evaluation on new patients requires additional patients. Confirm the grouping variable.");
+    }
+    if (v.goal === "predict" && ["class","ordinal"].includes(v.target) && z.classes === 2) {
+      issues.push("Only two categories are observed. Confirm whether other categories are missing or choose binary prediction if these are the two intended outcomes.");
+    }
+    if (v.goal === "predict" && ["binary","class","ordinal"].includes(v.target) && z.classes >= 2 && z.smallestClass === 1) {
+      issues.push("One category has just one labelled row. Separate training and evaluation samples cannot both contain that category. Check the coding and obtain more labelled cases or an independent evaluation sample.");
     }
     if (v.target === "survival" && z.eventRows === 0) {
       issues.push(
@@ -2623,6 +2818,17 @@ function report(s, code = "", profile = null) {
       if (!final.tools.some((t) => t.url === option.url)) final.tools.push(option);
     }
   }
+  if (!final.hold) {
+    const settings=selections(v,"unitSplit");
+    const grouped=settings.includes("repeat") || settings.includes("site");
+    if (grouped && v.goal!=="forecast") final.tools.push(softwareOption("groupPy"),softwareOption("groupR"));
+    if (v.goal==="forecast" && v.series==="one" && v.sampling==="regular" && settings.includes("later") && !(z?.gaps && z.minHours!==z.maxHours))
+      final.tools.push(softwareOption("chronological"));
+    const mait=final.tools.find(t=>t.name==="MAIT");
+    if (mait && (grouped || settings.includes("later")))
+      mait.why+=" Verify patient, site or time separation in every tuning and evaluation split before using this workflow.";
+  }
+  final.options=analysisOptions(final);
   final.answerReasons = selectedReasons(v);
   final.decisionReading = decisionReading(v, final.checklist);
   final.evidence = evidenceFor(v, final);
@@ -2631,6 +2837,7 @@ function report(s, code = "", profile = null) {
 }
 if (typeof module !== "undefined")
   module.exports = {
+    possibleTargets,
     goals,
     targets,
     modes,

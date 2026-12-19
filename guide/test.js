@@ -222,13 +222,17 @@ for (const k in r.examples) {
   assert(!elements.sources.innerHTML.includes("Published example"));
   for (const q of r.questions(sample(k))) assert(!elements.sources.innerHTML.includes(q.label));
   assert(!elements.sources.innerHTML.includes("<p>"));
+  for (const row of r.report(sample(k)).options) {
+    assert(result.includes(row.name));
+    for (const id of row.keys) assert(r.refs[id]);
+  }
   assert(!result.includes("Unique record identifiers"));
   assert(!result.includes("Blood culture example"));
   assert(!result.includes("Published use"));
   if (["clinic", "repeat"].includes(k)) {
     assert(!result.includes("gradient-boosted trees"));
     assert(!result.includes("ranger ↗"));
-    assert(result.includes("How the findings affect your study design"));
+    assert(elements.linkbox.innerHTML.includes(k==="clinic"?"missing predictor value":"repeated identifier"));
   }
   if (k === "culture") {
     const main = result.split("<details")[0];
@@ -334,7 +338,7 @@ click({ lang: "All" });
 assert(cards.every((x) => !x.hidden));
 console.log(count, "cases passed including causal designs, language filters and software eligibility");
 assert.equal(Object.keys(r.examples)[0], "clinic");
-assert.equal(Object.keys(r.catalog).length, 84);
+assert.equal(Object.keys(r.catalog).length, 87);
 const baseline = r.report(sample("clinic"));
 for (let i = 0; i < 24; i++) {
   const code = "P".repeat(i) + "F" + "P".repeat(23 - i);
@@ -360,7 +364,7 @@ assert(names(sample("bp")).includes("TabPFN"));
 assert(names(sample("notes")).includes("BioBERT"));
 assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
 click({ case: "clinic" });
-assert(elements.results.innerHTML.includes("12/24 passed"));
+assert(elements.linkbox.innerHTML.includes("12/24 passed"));
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
@@ -393,6 +397,11 @@ async function checkImport() {
   await load(buf("repeated"));
   assert(elements.linkbox.innerHTML.includes("12/24"));
   assert(elements.linkbox.innerHTML.includes("identifier repeats"));
+  assert(elements.linkbox.innerHTML.includes('data-proposal="binary"'));
+  click({proposal:"binary"});
+  assert(elements.fields.innerHTML.includes('id="follow"'));
+  assert.equal(vm.runInNewContext("JSON.stringify(state)",context),'{"goal":"predict","target":"binary"}');
+  await load(buf("repeated"));
   assert(!elements.linkbox.innerHTML.includes("p01"));
   click({ goal: "predict" });
   assert(elements.fields.innerHTML.includes("Confirm binary outcome"));
@@ -412,12 +421,12 @@ async function checkImport() {
   click({ accept: "repeat" });
   choose("support", "limited");
   choose("state", "start");
-  assert(elements.results.innerHTML.includes("12/24 passed"));
-  assert(elements.results.innerHTML.includes("Keep each patient’s visits together"));
+  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+  assert(elements.linkbox.innerHTML.includes("Keep each patient’s visits together"));
   click({ map: "open" });
   assert.equal(elements.guideView.hidden, true);
   click({ map: "close" });
-  assert(elements.results.innerHTML.includes("12/24 passed"));
+  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
   click({ map: "open" });
   click({ branch: "predict", leaf: "binary" });
   assert(elements.linkbox.innerHTML.includes("12/24 passed"));
@@ -433,11 +442,12 @@ async function checkImport() {
   choose("state", "start");
   await load(Buffer.alloc(42));
   assert(elements.notice.textContent.includes("unsuccessful"));
-  assert(elements.results.innerHTML.includes("12/24 passed"));
+  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
   click({ unlink: "yes" });
-  assert(!elements.results.innerHTML.includes("12/24 passed"));
+  assert(!elements.linkbox.innerHTML.includes("12/24 passed"));
   click({}, "reset");
   await load(buf("legacy"));
+  assert(!elements.linkbox.innerHTML.includes("data-proposal="));
   click({ goal: "predict" });
   assert(!elements.fields.innerHTML.includes("Confirm binary"));
   console.log("Report imports, confirmation, removal, invalid files and original exports passed");
@@ -473,7 +483,7 @@ async function profileChecks() {
     vm.runInNewContext(js, env);
     assert(el.linkbox.innerHTML.includes("Dataset profile"));
     vm.runInNewContext("state=" + JSON.stringify(s) + ";draw()", env);
-    assert.equal(el.results.innerHTML.includes("How the findings affect"), p.implications.length > 0);
+    assert.equal(p.implications.every(([label,action])=>el.linkbox.innerHTML.includes(label) && el.linkbox.innerHTML.includes(action)), true);
     assert.deepEqual(
       JSON.parse(vm.runInNewContext("JSON.stringify(last.implications)", env)),
       p.implications,
@@ -542,6 +552,46 @@ assisted().catch((e) => {
 });
 
 const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
+{
+  const z = baseProfile.starter,
+    flags = r.presets.starter;
+  const suggest = r.possibleTargets;
+  assert.deepEqual(suggest(null), []);
+  assert.deepEqual(suggest(z), ["binary"]);
+  assert.deepEqual(suggest({ ...z, classes: 3 }), ["class", "ordinal"]);
+  assert.deepEqual(suggest({ ...z, outcomes: 0 }), []);
+  assert.deepEqual(suggest({ ...z, missingOutcomes: z.rows }), []);
+  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1 }), ["continuous", "count"]);
+  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1, eventRows: 5 }), ["survival"]);
+  const onlyOne = r.report(sample("repeat"), flags, {
+    ...z,
+    uniqueIDs: 1,
+    repeatedIDs: 1,
+    minRows: 12,
+    medianRows: 12,
+    maxRows: 12,
+  });
+  assert(onlyOne.hold && !onlyOne.tools.length);
+  const single = r.report(sample("clinic"), flags, { ...z, smallestClass: 1, largestClass: 11, class1: 1, class2: 11 });
+  assert(single.hold && !single.tools.length && !single.options.length);
+  assert(r.report({ ...sample("clinic"), target: "ordinal" }, flags, z).hold);
+  const namesOf = (k) => r.report(sample(k)).options.map((t) => t.name);
+  assert(namesOf("rhythm").includes("Individual explanations"));
+  assert(!namesOf("clinic").includes("Model comparison"));
+  assert(namesOf("bp").includes("Model comparison"));
+  assert(namesOf("clinic").includes("Subgroup assessment"));
+  assert(namesOf("scan").includes("Segmentation architecture"));
+  assert(!namesOf("effects").includes("Model assumptions"));
+  const toolsFor = (k) => r.report(sample(k)).tools.map((t) => t.name);
+  assert(toolsFor("repeat").includes("GroupKFold"));
+  assert(toolsFor("repeat").includes("group_vfold_cv"));
+  assert(!toolsFor("clinic").includes("GroupKFold"));
+  assert(toolsFor("beds").includes("TimeSeriesSplit"));
+  const gaps = { ...z, gaps: 4, minHours: 5, maxHours: 9, medianHours: 6 };
+  assert(!r.report(sample("beds"), flags, gaps).tools.some((t) => t.name === "TimeSeriesSplit"));
+  const noCats = r.report(sample("clinic"), flags, { ...z, numeric: 2, categorical: 0 });
+  assert(!noCats.options.some((row) => row.text.includes("one-hot")));
+}
 const conflict = r.report(sample("clinic"), r.presets.repeated, baseProfile.repeated);
 assert(conflict.hold && !conflict.tools.length && conflict.steps[0][1].includes("identifiers repeat"));
 assert(!r.report(sample("repeat"), r.presets.repeated, baseProfile.repeated).hold);

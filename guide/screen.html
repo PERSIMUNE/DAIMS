@@ -7,7 +7,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 @media(max-width:820px){.layout{grid-template-columns:1fr}.pad,.banner,.empty{padding:17px}header span{display:none}.examples{gap:6px}main{padding:0 14px 28px}}
 @media print{body{background:white;font-size:11pt}button,.examples,header,#intro,.form{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;overflow:visible}.step,.warning{break-inside:avoid}details a[href^="https"]:after{content:" (" attr(href) ")"}#printanswers{display:block!important}}
 .kit{border:1px solid #c9dee2;background:#f6fafb;border-radius:12px;padding:15px;margin-top:18px}.kit a{font-weight:650;margin:0;display:inline}.tool{padding:10px 0;border-top:1px solid #dce8eb;font-size:14px}.tool small{float:right;color:#13586a;background:#e1f1f3;border-radius:6px;padding:2px 6px}.tool p{margin-top:4px;clear:both}.guidehelp{font-size:13px;margin:6px 0;color:#516976}.kit .row{margin:10px 0}.kit button{font-size:13px;padding:5px 10px}.examplebox{padding:12px 0 0;font-size:14px}.tool[hidden]{display:none}@media print{.tool[hidden]{display:block}.tool{break-inside:avoid}.kit a{overflow-wrap:anywhere}.kit a:after{content:" (" attr(href) ")";font-size:11px}}
-.welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#linkbox,#notice{display:none}}
+.welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#notice{display:none}}
 /*MAP_CSS*/
 .questionEnd{white-space:nowrap}
 sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
@@ -23,6 +23,9 @@ sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
 #footnotes a.back{font-size:13px;margin-top:8px}
 @media print{#footnotes .back{display:none}#footnotes ol{display:block}}
 .methodSummary{margin:16px 0 0}.notes h3{margin:17px 0 4px}.notes p{margin:4px 0}.steps>details{border-top:1px solid #dfe7ea;padding-top:12px}.steps>details>summary{font-weight:600}
+.analysis p{margin:8px 0 12px;line-height:1.55}.analysis details{margin:0 0 0 8px;padding:7px 0;border:0;border-bottom:1px solid #dfe9ea}.analysis details summary{font-weight:500;color:#194e58}
+#footnotes a.back[hidden]{display:none}
+@media print{#linkbox button{display:none}}
 </style>
 <header><div><img alt="" src="data:image/svg+xml;base64,__LOGO__"><b>DAIMS</b><span>Datasheets for Artificial Intelligence and Medical Datasets</span></div></header>
 <main>
@@ -89,23 +92,39 @@ function linked(){
  const flagText=failed.length?failed.length+" flagged ·":"No failed items ·";
  const unknown=[...codes].filter(x=>x==="U").length;
  const detail=["R","N"].map((x,i)=>[...codes].filter(v=>v===x).length+" "+["require review","not applicable"][i]).join(" · ");
- let suggestions=[];
- if(imported){
-  if(imported.ids==="repeated")suggestions.push("At least one identifier repeats.");
-  else if(codes[1]==="F")suggestions.push("Verify identifiers before deciding how to split patients.");
-  if(imported.target==="two_levels")suggestions.push("Two outcome categories were observed.");
-  else if(imported.target==="many_levels")suggestions.push("Several outcome categories were observed. Check whether they are ordered.");
-  else if(imported.target==="numeric")suggestions.push("The dictionary lists a numeric outcome. Check whether it is a measurement, count or event time.");
+ const z=activeProfile(),suggestions=[];
+ let routes="";
+ if(!state.goal){
+  const options=possibleTargets(z);
+  if(options.length){
+   const names={binary:"Binary prediction",class:"Unordered categories",ordinal:"Ordered categories",continuous:"Continuous measurement",count:"Event count",survival:"Time to event"};
+   const reason=z.eventRows>0?"An event indicator":z.classes?z.classes+" observed outcome categories":z.numericOutcome?"A numeric outcome":"An event indicator";
+   suggestions.push(reason+". Choose a prediction task only if it matches your research question.");
+   routes='<div class="row">'+options.map(k=>button("proposal",k,names[k])).join("")+'</div>';
+  }else if(z && (z.outcomes===0 || z.missingOutcomes===z.rows || z.classes===1)){
+   suggestions.push("The report shows no usable outcome variation for classification. You can still explore distributions and missing data.");
+   routes=button("proposal","describe","Explore distributions");
+  }
+  if(options.includes("survival"))suggestions.push("Time-to-event analysis also requires follow-up duration and a defined time origin.");
  }
+ if(last?.hold && z?.uniqueIDs>1 && z?.repeatedIDs && selections(state,"unitSplit").includes("new")){
+  suggestions.push("If identifiers denote patients and rows are separate visits, assess generalisation to new patients with grouped validation.");
+  routes=button("accept","repeat","Confirm repeated visits per patient");
+ }
+ if(!last && (z?.repeatedIDs || imported?.ids==="repeated"))
+  suggestions.push("At least one identifier repeats. If these are visits, distinguish prediction for new patients from prediction at later visits.");
  const stats=observations(activeProfile());
  const findings=failed.length?'<details><summary>Flagged checks</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
  const panel=stats.length?'<details><summary>Dataset profile · '+activeProfile().rows+' rows · '+activeProfile().predictors+' predictors</summary>'+stats.map(t=>'<p class="guidehelp">'+t+'</p>').join("")+'</details>':'<small>Checklist only. No dataset profile in this report.</small>';
- $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div><p>'+flagText+' '+unknown+' unreviewed · '+detail+'.</p>'+(suggestions.length?'<p class="muted">'+suggestions.join(" ")+'</p>':"")+findings+panel+'</section>';
+ const message=suggestions.length?'<p>'+suggestions.join(" ")+'</p>':"";
+ const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong> · '+action+'</p>');
+ const impact=first+(others.length?'<details><summary>Other relevant findings</summary>'+others.join("")+'</details>':"");
+ $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unreviewed · '+detail+'.</p>'+findings+panel+'</details></section>';
 }
 function attach(info,type){
  if(example||imported){state={};example=""}
  imported=info;source=type;
- $("notice").textContent="Report attached. Confirm suggestions before using them.";
+ $("notice").textContent="";
  draw()
 }
 $("pick").onclick=()=>$("upload").click();
@@ -144,25 +163,26 @@ $("cases").onchange=e=>exampleLoad(e.target.value);
 function hintFor(k){
  if(!imported)return "";
  const z=activeProfile();
- if(z?.classes&&k==="rare")return '<p class="hint">Smallest observed class · '+z.smallestClass+' rows out of '+(z.rows-z.missingOutcomes)+' labelled rows. Review per split.</p>';
+ if(z?.classes && z.smallestClass!==undefined && k==="rare")return '<p class="hint">Smallest observed class · '+z.smallestClass+' rows out of '+(z.rows-z.missingOutcomes)+' labelled rows. Review per split.</p>';
  if(z?.missingOutcomes&&k==="labels")return '<p class="hint">'+z.missingOutcomes+' rows have no recorded outcome. Check whether they are part of the training sample.</p>';
- if(z&&"eventRows" in z&&k==="target")return '<p class="hint">An event indicator was specified. Verify the time origin and duration before selecting time to event.</p>';
- if(k==="target"){
+ if(z&&"eventRows" in z&&k==="target")return '<p class="hint">Verify event coding, time origin and duration before selecting time to event.</p>';
+ if(k==="target" && (!z || z.missingOutcomes!==z.rows)){
   if(imported.target==="two_levels")return button("accept","binary","Confirm binary outcome at the intended time");
   if(imported.target==="numeric")return button("accept","continuous","Confirm continuous measurement");
   if(imported.target==="many_levels")return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
  }
- if(k==="inputs"&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
- if(k==="unitSplit"&&imported.ids==="repeated"&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
+ if(k==="inputs"&&z?.predictors!==0&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
+ if(k==="unitSplit"&&z?.uniqueIDs!==1&&imported.ids==="repeated"&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
  return ""
 }
-function feedback(c){
- if(!c)return "";
- const effects=last.implications;
- if(!effects.length)return "";
- const heading="How the findings affect your study design";
- const rows=effects.map(([title,text])=>'<p><strong>'+title+'</strong><br>'+text+'</p>').join("");
- return '<section class="kit"><h3>'+heading+'</h3><small>'+c.source+' · '+c.passed+'/24 passed</small>'+rows+'</section>';
+function analysisDetails(p){
+ if(!p.options.length)return "";
+ const rows=p.options.map(({name,text,keys},idx)=>{
+  const numbers=[...new Set(keys.map(key=>bibliography.get(refs[key][1]).number))].sort((a,b)=>a-b);
+  const links=numbers.map(i=>'<a id="option-'+i+'-'+idx+'" href="#note-'+i+'">'+i+'</a>');
+  return '<details><summary>'+name+'</summary><p>'+text+(links.length?'<sup class="cite">['+links.join(", ")+']</sup>':"")+'</p></details>';
+ }).join("");
+ return '<details class="analysis"><summary>Analysis and validation options</summary>'+rows+'</details>';
 }
 function change(k,v){
  if(k==="goal"){state={};example="";if(!imported)source=""}
@@ -231,22 +251,27 @@ function indexReferences(shown,p){
  }
  return [...bibliography.values()].map(item=>{
   const back=item.first?'<a class="back" href="#cite-'+item.first+'-'+item.number+'">↑ Back to question</a>':"";
-  return '<li id="note-'+item.number+'" tabindex="-1">'+paperLink(item)+back+'</li>';
+  return '<li id="note-'+item.number+'" tabindex="-1">'+paperLink(item)+(back||'<a class="back" hidden>↑ Back to analysis</a>')+'</li>';
  }).join("");
 }
 function jumpToNote(e){
- const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"]');
+ const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"],a[href^="#option-"]');
  if(!link)return;
  const target=$(link.hash.slice(1));
  if(!target)return;
  e.preventDefault();
- if(link.id.startsWith("cite-"))target.querySelector(".back").href="#"+link.id;
- const section=target.closest("details");
- if(section)section.open=true;
+ if(link.id.startsWith("cite-")||link.id.startsWith("option-")){
+  const back=target.querySelector(".back");
+  back.hidden=false;
+  back.textContent=link.id.startsWith("option-")?"↑ Back to analysis":"↑ Back to question";
+  back.setAttribute("href","#"+link.id);
+ }
+ for(let section=target.closest("details");section;section=section.parentElement?.closest("details"))section.open=true;
  target.focus({preventScroll:true});
  target.scrollIntoView({block:"center"});
 }
 $("fields").onclick=jumpToNote;
+$("results").onclick=jumpToNote;
 $("footnotes").onclick=jumpToNote;
 function renderQuestion({k,label,choices},n,optional=false){
  const links=(questionNumbers.get(k)||[]).map(i=>'<a id="cite-'+k+'-'+i+'" href="#note-'+i+'" aria-label="Reference '+i+' for question '+n+'">'+i+'</a>');
@@ -345,7 +370,7 @@ function renderResult(p){
    return '<p class="methodSummary">'+(text.startsWith(prefix)?text.slice(prefix.length):text)+'</p>';
  }).join("");
  const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
- return '<div class="banner"><div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
+ return '<div class="banner"><div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+analysisDetails(p)+software+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
  if(!last)return;
@@ -359,6 +384,7 @@ function download(format){
  const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
   ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),
+  ...(p.options.length?["## Analysis and validation options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
   "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
   ...(p.tools.length?["## Models and software",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
   "## References",...p.references.map(({number,label,url})=>number+". ["+label+"]("+url+")")].join("\n\n");
@@ -380,6 +406,14 @@ document.addEventListener("click",e=>{
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
   document.querySelectorAll("[data-language]").forEach(x=>x.hidden=d.lang!=="All"&&!x.dataset.language.includes(d.lang));
  }
+ if(d.proposal && !state.goal && imported){
+  if(d.proposal==="describe" && activeProfile() && (activeProfile().outcomes===0 || activeProfile().classes===1 || activeProfile().missingOutcomes===activeProfile().rows))state={goal:"patterns",explore:"describe"};
+  else if(possibleTargets(activeProfile()).includes(d.proposal))state={goal:"predict",target:d.proposal};
+  else return;
+  draw();
+  const next=questions(state).find(q=>!q.optional&&!state[q.k]);
+  if(next)focusField(next.k);
+ }
  if(d.unlink){clearReport();example="";draw()}
  if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";if(k==="unitSplit")toggleChoice(k,d.accept);else change(k,d.accept)}
  if(d.case)exampleLoad(d.case);
@@ -398,7 +432,7 @@ document.addEventListener("click",e=>{
 
  if(d.save)download(d.save);
  if(d.print){
- const panels=[...document.querySelectorAll("#results details:not([open]),#footnotes:not([open])")];
+ const panels=[...document.querySelectorAll("#linkbox details:not([open]),#results details:not([open]),#footnotes:not([open])")];
  panels.forEach(x=>x.open=true);
  window.addEventListener("afterprint",()=>panels.forEach(x=>x.open=false),{once:true});
  window.print()

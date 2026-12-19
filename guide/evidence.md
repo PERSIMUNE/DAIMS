@@ -73,6 +73,13 @@ Source identifiers refer to the passages below. An implementation entry describe
 | 23 | Exclude unavailable or leaking predictors. Preserve identifiers needed for grouping separately. | leakage |
 | 24 | Review disclosure risk and data permissions. A checklist cannot establish anonymity or legal compliance. | Implementation |
 
+## Analysis and validation options
+
+- The report suggests candidate prediction tasks from outcome metadata. Confirmation supplies intent. Category counts refer to rows, which may include multiple observations per patient. No prevalence cutoff selects a model.
+- The one-row category check follows directly from disjoint partitioning. The pause is a local design choice for training and evaluation on the linked sample.
+- The external validation paper by Riley and colleagues discusses subgroup assessment under “Checking subgroups and algorithmic fairness”. The interpretation of disparities depends on use, consequences and uncertainty.
+- The software links for GroupKFold, group_vfold_cv and TimeSeriesSplit describe split construction. Users must confirm the grouping unit, time scale and forecast horizon.
+
 ## Published examples
 
 | Answer | Illustration | Source |
@@ -88,6 +95,10 @@ The location identifies the part of the article or textbook used. Each statement
 
 | Source key | Publication | Location | Supported point |
 | --- | --- | --- | --- |
+| `rudin` | [Rudin](https://pmc.ncbi.nlm.nih.gov/articles/PMC9122117/) | Accuracy and interpretability discussion | Test the performance difference instead of assuming complex models are more accurate. This is a perspective. |
+| `pipeline` | [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html) | Technical documentation | Data leakage during preprocessing. |
+| `scaling` | [Importance of feature scaling](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html) | Technical documentation | Effects of rescaling on tree and distance models. |
+| `encoding` | [OneHotEncoder](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html) | Technical documentation | Handling unknown categories. |
 | `adoption` | [Difference-in-differences for health policy and practice](https://pmc.ncbi.nlm.nih.gov/articles/PMC13358929/) | Staggered treatment timing, recommendation 3 | Use appropriate comparison groups when adoption dates differ. Estimate group and period contrasts. |
 | `anomaly` | [Chandola et al. · Anomaly detection survey](https://doi.org/10.1145/1541880.1541882) | Section 2, anomaly types and data labels | The survey distinguishes point, contextual and collective anomalies and separates learning settings by label availability. |
 | `bal` | [Austin · Balance diagnostics after matching](https://doi.org/10.1002/sim.3697) | Standardised differences for continuous variables | Balance measures compare measured covariates after matching. |
