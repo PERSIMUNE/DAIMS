@@ -26,6 +26,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pandas>=2.1", "numpy>=1.24"]
 
+[project.optional-dependencies]
+screening = ['presidio-analyzer>=2.2.363,<2.3', 'lingua-language-detector>=2.1.1,<3', 'python-stdnum>=2.1,<3', 'email-validator>=2.2,<3', 'Pint>=0.24,<0.26']
+
 [project.urls]
 Repository = "https://github.com/PERSIMUNE/DAIMS"
 Documentation = "https://github.com/PERSIMUNE/DAIMS#readme"
@@ -33,4 +36,4 @@ Issues = "https://github.com/PERSIMUNE/DAIMS/issues"
 "Research paper" = "https://arxiv.org/abs/2501.14094"
 
 [tool.setuptools]
-py-modules = ["daims", "daims_review", "daims_profile"]
+py-modules = ["daims", "daims_review", "daims_profile", "daims_screening"]

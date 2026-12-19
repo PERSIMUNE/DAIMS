@@ -5,6 +5,7 @@ import math
 import re
 import unicodedata
 import pandas as pd
+import daims_screening as detectors
 
 from daims import NA_VALUES, validate_dataset
 
@@ -13,7 +14,7 @@ STATUSES = ("Pass", "Fail", "Review required", "Unknown", "Not applicable")
 GUIDANCE = {
     16: "Confirm the expected date format and time zone before ordering observations.",
     17: "Grouping and decimal separators can be ambiguous. Check the source convention. See also check 7.",
-    18: "Review the language required for the analysis. Script alone cannot establish language or translation quality.",
+    18: "Short labels, mixed languages and ambiguous text need review. No automatic check establishes translation quality.",
     19: "List membership cannot verify a terminology standard. Confirm the system, version and completeness.",
     20: "Check units, coding and definitions across sites and periods, including undocumented changes.",
     21: "Only specified constraints and statistical extremes are checked. Verify flags at source before editing records.",
@@ -64,12 +65,38 @@ def _supported(fmt):
     )
 
 
-def review_dataset(data, dictionary, *, original_text=False):
+def review_dataset(
+    data, dictionary, *, original_text=False, enhanced=None, english_entities=False
+):
     """Return a ValidationReport with evidence in notes and statuses in checklist.
 
     The screens table records automatic findings separately from scored decisions.
     Only opt into format decisions when source strings have been preserved.
     """
+    if enhanced is None:
+        enhanced = detectors.available()
+    if enhanced and not detectors.available():
+        raise ImportError(
+            "Install the DAIMS screening extra to run package-based screens."
+        )
+    if english_entities and not enhanced:
+        raise ValueError("English entity recognition requires enhanced screening.")
+    if english_entities:
+        detectors._english_model()
+    scope = SCOPE.copy()
+    if enhanced:
+        scope[18] = (
+            "Unicode script and Lingua language estimates for entries with at least 50 letters"
+        )
+        scope[20] += ". Pint compares supported suffixes with declared units"
+        scope[24] = (
+            "Selected field names, Presidio phone, payment card, bank account and network address recognizers, email syntax and Danish CPR format"
+            + (
+                ". English person and place recognition enabled"
+                if english_entities
+                else ". Person and place recognition off"
+            )
+        )
     report = validate_dataset(data, dictionary)
     sheet = report.checklist
     d = (
@@ -87,6 +114,12 @@ def review_dataset(data, dictionary, *, original_text=False):
     screened = set()
     partial = set()
     alerts = set()
+    if not enhanced:
+        for n in (18, 20, 24):
+            partial.add(n)
+            evidence[n].append(
+                "Basic rules only. Package-based checks disabled or unavailable."
+            )
     if (
         names.keys() != fields.keys()
         or len(fields) != len(d)
@@ -207,6 +240,18 @@ def review_dataset(data, dictionary, *, original_text=False):
         if count:
             alerts.add(18)
             flag(18, col, f"{count} entries contain non-Latin letters.")
+        if enhanced:
+            language = detectors.languages(values)
+            if language["other"]:
+                alerts.add(18)
+            if language["short"] or language["uncertain"]:
+                partial.add(18)
+            if language:
+                flag(
+                    18,
+                    col,
+                    f"Lingua estimates: {language['English']} English, {language['other']} other, {language['uncertain']} uncertain, {language['short']} too short.",
+                )
         codes = row.get("approved codes", "").strip()
         if codes or (kind == "categorical" and role != "identifier"):
             allowed = {c.strip() for c in codes.split(";") if c.strip()}
@@ -236,6 +281,19 @@ def review_dataset(data, dictionary, *, original_text=False):
         ):
             alerts.add(20)
             flag(20, col, "Mixed or unexpected unit suffixes.")
+        if enhanced and declared:
+            for symbol in units:
+                comparison = detectors.unit_difference(symbol, declared)
+                if comparison == "unresolved":
+                    partial.add(20)
+                if comparison != "same":
+                    flag(
+                        20,
+                        col,
+                        "Pint · "
+                        + comparison
+                        + ". Confirm measurement scale and units.",
+                    )
         if kind == "continuous" and not declared:
             partial.add(20)
             flag(20, col, "Units unspecified.")
@@ -244,6 +302,18 @@ def review_dataset(data, dictionary, *, original_text=False):
             flag(20, col, "Labels differ only by case.")
         missing = len(data) - len(values)
         labels = int(values.str.lower().str.fullmatch(LABEL).sum())
+        reasons = {
+            x.strip().casefold()
+            for x in row.get("missing reasons", "").split(";")
+            if x.strip()
+        }
+        if reasons:
+            reason_count = int(text.str.casefold().isin(reasons).sum())
+            flag(
+                22, col, f"{reason_count} entries match declared missing-reason labels."
+            )
+            if reason_count:
+                alerts.add(22)
         if missing or labels:
             alerts.add(22)
             flag(
@@ -275,6 +345,16 @@ def review_dataset(data, dictionary, *, original_text=False):
                 col,
                 "Possible identifier, administrative field or post-index measurement.",
             )
+        if (
+            role in ("feature", "predictor")
+            and row.get("available at prediction", "").strip().casefold() == "no"
+        ):
+            alerts.add(23)
+            flag(
+                23,
+                col,
+                "Dictionary declares this predictor unavailable at prediction time.",
+            )
         if SENSITIVE.search(name):
             alerts.add(24)
             flag(24, col, "Potential identifying field name.")
@@ -285,6 +365,21 @@ def review_dataset(data, dictionary, *, original_text=False):
             contact_values = values[
                 ~values.isin({v for v, dt in parsed.items() if dt is not None})
             ]
+        if enhanced:
+            categories = detectors.identifiers(contact_values, names=english_entities)
+            if categories:
+                alerts.add(24)
+                flag(
+                    24,
+                    col,
+                    "Possible identifiers (cells per type): "
+                    + ", ".join(
+                        f"{count} possible {key}"
+                        for key, count in sorted(categories.items())
+                    )
+                    + ".",
+                )
+            continue
         hits = int(contact_values.str.contains(CONTACT).sum())
         if hits:
             alerts.add(24)
@@ -352,9 +447,9 @@ def review_dataset(data, dictionary, *, original_text=False):
             if n not in screened
             else "Partial" if n in partial else "Rule applied"
         )
-        automatic_rows[n] = [result, coverage, SCOPE[n], help_text]
+        automatic_rows[n] = [result, coverage, scope[n], help_text]
         report.notes[n] = "\n".join(
-            [f"{result} · {coverage} · {SCOPE[n]}", *evidence[n], help_text]
+            [f"{result} · {coverage} · {scope[n]}", *evidence[n], help_text]
         )
         sheet.at[n, "Notification"] = report.notes[n]
     report.screens = pd.DataFrame.from_dict(
@@ -393,6 +488,89 @@ def export_review(writer, report, comments=None, profile=None):
     else:
         sheet.to_excel(writer, sheet_name="Sheet1")
     detail.to_excel(writer, sheet_name="Review")
+    # Preserve the ordinal positions and schema consumed by older importers.
+    # Open on a human-readable report instead of the legacy interchange tab.
+    results = report.checklist[["Item", "Mark if true", "Automatically checked"]].copy()
+    results.columns = ["Checklist item", "Decision", "Automatic decision"]
+    results["Automatic screen"] = results["Decision"].map(
+        {"Pass": "Pass", "Fail": "Fail"}
+    )
+    results["Coverage"] = "Original checklist"
+    if report.screens is not None:
+        results.loc[16:, "Automatic screen"] = report.screens["Screen result"]
+        results.loc[16:, "Coverage"] = report.screens["Coverage"]
+    results = results[
+        [
+            "Checklist item",
+            "Automatic screen",
+            "Coverage",
+            "Decision",
+            "Automatic decision",
+        ]
+    ]
+    results.to_excel(writer, sheet_name="Results", startrow=4)
+    front = writer.sheets["Results"]
+    front.activate()
+    writer.sheets["Sheet1"].hide()
+    title = writer.book.add_format(
+        {
+            "bold": True,
+            "font_size": 15,
+            "bg_color": "#193952",
+            "font_color": "white",
+            "valign": "vcenter",
+        }
+    )
+    subtitle = writer.book.add_format(
+        {
+            "text_wrap": True,
+            "bg_color": "#E8F4F2",
+            "font_color": "#173C43",
+            "valign": "vcenter",
+        }
+    )
+    total = int((results["Decision"] == "Pass").sum())
+    front.merge_range("A1:F1", f"DAIMS  |  {total}/24 checks passed", title)
+    front.merge_range(
+        "A2:F2",
+        "Checks 1–15 use the original rules. Checks 16–24 show automatic screens. See Review for the rule, coverage and limitations.",
+        subtitle,
+    )
+    front.merge_range(
+        "A3:F3",
+        "Only Pass earns a point. No flag detected does not confirm the full criterion. Review required means a decision is still open.",
+        subtitle,
+    )
+    front.set_row(0, 32)
+    front.set_row(1, 30)
+    front.set_row(2, 30)
+    front.freeze_panes(5, 1)
+    front.set_column("A:A", 6)
+    front.set_column(
+        "B:B", 56, writer.book.add_format({"text_wrap": True, "valign": "vcenter"})
+    )
+    front.set_column("C:F", 22)
+    front.set_tab_color("#226A63")
+    front.set_landscape()
+    front.fit_to_pages(1, 0)
+    front.repeat_rows(0, 4)
+    for idx, item in enumerate(results["Checklist item"], 5):
+        front.set_row(idx, 18 * (1 + len(item) // 46))
+    for label, colour in [
+        ("Flagged", "#FFE4CC"),
+        ("Fail", "#FFDFDA"),
+        ("Pass", "#CEF0E4"),
+        ("Not assessed", "#E4EBF3"),
+    ]:
+        front.conditional_format(
+            "C6:E29",
+            {
+                "type": "cell",
+                "criteria": "==",
+                "value": f'"{label}"',
+                "format": writer.book.add_format({"bg_color": colour}),
+            },
+        )
     for name in ("Sheet1", "Review"):
         ws = writer.sheets[name]
         ws.freeze_panes(1, 1)

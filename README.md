@@ -79,11 +79,15 @@ The report contains all 24 checklist items and any informational notes. With `va
 
 ### Automatic screening and optional review
 
+Install the screening packages with `python -m pip install ".[screening]"` from this checkout. The Streamlit requirements include these packages. The Python example below requires them explicitly. With the default `enhanced=None`, missing extras select the basic rules and report partial coverage. Use `enhanced=False` for the basic rules only.
+
+Checks 8–15 use pandas and NumPy for missing markers, empty records, dictionary coverage, ranges, categories, rare levels, pairwise correlations and extreme values. The 5% category threshold, absolute correlation above 0.999 and three-interquartile-range fences are DAIMS conventions. Investigate flags in context before grouping categories or excluding observations. Checks 16–17 use Python date parsing and source-text decimal rules.
+
 The Streamlit app uses the following optional Python workflow. Install from this checkout for these features. The published v1.0.2 software and Python preview predate assisted review.
 
 ```python
 from daims_review import review_dataset
-report = review_dataset(data, dictionary, original_text=True)
+report = review_dataset(data, dictionary, original_text=True, enhanced=True)
 print(report.screens)
 print(report.checklist.loc[16:24, "Mark if true"])
 print(report.notes[22])
@@ -95,13 +99,17 @@ Set `original_text=True` only for preserved source strings, as in the CSV exampl
 | --- | --- |
 | 16 | Add **Date format** to the dictionary for each date column. Use fixed-width numeric dates such as `%Y-%m-%d` or `%d-%m-%Y %H:%M%z` (offset such as +0100). Values must round-trip exactly after trimming. Named zones and ambiguous formats need review. |
 | 17 | Check continuous variables for decimal points. A decimal comma such as 1,25 fails. Ambiguous grouping such as 1,234, nonnumeric tokens and datasets with integers alone need review. Check 7 independently imposes stricter formatting and can reject scientific notation. |
-| 18 | Non-Latin letters prompt language review. Translation depends on the research use. |
+| 18 | Unicode script and offline Lingua estimates. The compact model considers entries with at least 50 letters and a minimum relative distance of 0.25. These local heuristics skip short labels and abstain on uncertain predictions. They cannot establish translation quality or reliably separate mixed languages. |
 | 19 | Optionally provide **Approved codes** as a case-sensitive semicolon-separated list per variable. Verify the source and version separately. No terminology service is queried. |
-| 20 | Review possible unit suffix changes, case variants and missing units. Confirm definitions across sites and periods separately. |
+| 20 | Review possible unit suffix changes, case variants and missing units. Pint compares simple unit symbols and ratios against the declared units. It does not convert values or verify terminology. Confirm definitions across sites and periods separately. |
 | 21 | Review check 11 and 15 flags, numeric parsing and date order. Optionally add **Not before** to an end-date dictionary row with the start column name. Both need supported formats. |
-| 22 | Counts of missing markers and selected English labels prompt investigation of missingness. The mechanism cannot be inferred from those counts. |
-| 23 | Review repeated identifiers and potentially administrative or post-index predictor names against the study protocol. |
-| 24 | Selected column names and email, telephone and identity-number patterns prompt review. Values verified against a declared date format are skipped by the contact pattern. Date field names are still screened. Dates and combinations of fields can identify people. False positives and omissions are possible. |
+| 22 | Counts of missing markers, selected English labels and optional semicolon-separated **Missing reasons** in the dictionary prompt investigation. The mechanism cannot be inferred from those counts. |
+| 23 | Review repeated identifiers and potentially administrative or post-index predictors. Set **Available at prediction** to **no** for known late features. |
+| 24 | Selected field names, local Microsoft Presidio recognizers for phone numbers (Denmark, US, UK and explicit international prefixes), payment cards, international bank account numbers and network addresses, email-validator with DNS lookups disabled and python-stdnum for Danish CPR numbers. A format match does not establish identity. Values verified against a declared date format are skipped by the contact pattern. Date field names are still screened. Dates and combinations of fields can identify people. False positives and omissions are possible. |
+
+Optional English free-text screening uses a locally installed, spaCy-compatible `en_core_web_sm` model. Install it separately in the approved environment with `python -m spacy download en_core_web_sm` before using data. Enable the app checkbox or pass `english_entities=True` to flag possible people and places. DAIMS never downloads a model during screening. This general English model can miss clinical names, non-English text and indirect identifiers. Screening is not de-identification.
+
+See the [synthetic detector evaluation](evaluation/screening.md) for observed misses and false alarms.
 
 All nine screens run without manual input. **Flagged** identifies a possible issue. **No flag detected** applies only to the stated rule. **Not assessed** means the required data or specification was unavailable. Coverage refers to the rule. **Partial** indicates gaps in its inputs. Rule application cannot establish clinical correctness, relevance or anonymity.
 
@@ -109,7 +117,7 @@ Screening and scoring are separate. Checks 16 and 17 can fail on a definite viol
 
 Use synthetic or approved de-identified data on a hosted server. Upload occurs before screening. For sensitive data use an authorised local environment. Existing notifications can contain original values. Review all sheets, field names, notes and small counts before sharing.
 
-The **Review** worksheet records decisions, evidence and comments. Columns F–I give the automatic result, coverage, rule and limitations even if a reviewer changes a decision. For older readers **Sheet1** preserves the original item classifications and maps **Review required** and **Not applicable** to **Unknown**. The optional profile adds aggregate counts and hints for study design review. No overall score selects a model.
+The **Results** sheet opens first and separates screen findings from scored decisions. The **Review** worksheet records decisions, evidence and comments. Columns F–I give the automatic result, coverage, rule and limitations even if a reviewer changes a decision. For older readers the hidden **Sheet1** preserves the original item classifications and maps **Review required** and **Not applicable** to **Unknown**. The optional profile adds aggregate counts and hints for study design review. No overall score selects a model.
 
 ## DAIMS in research
 

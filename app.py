@@ -4,6 +4,7 @@ Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 """
 
 import streamlit as st
+from importlib.util import find_spec
 import pandas as pd
 import hashlib
 import io
@@ -42,7 +43,9 @@ st.markdown("[Try a sample dataset](https://github.com/PERSIMUNE/DAIMS/tree/main
 st.warning("Use synthetic or approved de-identified data here. Files reach the server before screening. For sensitive data, run DAIMS locally in an authorised environment.")
 with st.expander("What the automatic screens cover"):
     st.write("Use CSV to preserve original text. For dates, add a Date format column to the dictionary, e.g. %Y-%m-%d or %Y-%m-%d %H:%M%z. For an end date, optionally enter the start column name under Not before.")
+    st.write("Lingua screens longer text. Local recognizers check selected identifiers. Names and places need an installed English model. No negative result certifies anonymity.")
     st.write("Approved codes accepts a semicolon-separated list per variable. Verify the terminology and version yourself. Excel cell display formats require review.")
+enable_names = st.checkbox("Screen English names and places locally", value=False, help="Requires the locally installed en_core_web_sm model.") if find_spec("en_core_web_sm") and find_spec("presidio_analyzer") else False
 #upload widgets for data and dd
 st.subheader("Upload your Data file:")
 csv_file = st.file_uploader("Choose a .csv or .xlsx data file")
@@ -87,7 +90,7 @@ if dict_file is not None:
 st.subheader("Performing tests:")
 if flag_data == 1 and flag_dd == 2:
     try:
-        report = review_dataset(data, dd, original_text=csv_file.name.lower().endswith(".csv"))
+        report = review_dataset(data, dd, english_entities=enable_names, original_text=csv_file.name.lower().endswith(".csv"))
         scope = hashlib.sha256(csv_file.getbuffer()).hexdigest() + hashlib.sha256(dict_file.getbuffer()).hexdigest()
         comments = {}
     except ValueError as error:
@@ -146,7 +149,7 @@ else:
 #download check sheet
 st.subheader("Download Checklist (.xlsx)")
 if flag_data == 1 and flag_dd == 1:
-    st.caption("Review records the detailed decisions, evidence and comments. Sheet1 uses the older checklist format for the guide. It groups unresolved and inapplicable items under Unknown and retains the original manual classification for 16–24. Check all sheets for sensitive information before sharing.")
+    st.caption("Results separates automatic screens from scored decisions. Review explains each screen. Hidden Sheet1 contains the original import codes. Check every sheet before sharing.")
     include = st.checkbox("Include an aggregate dataset profile for study design support")
     if include:
         st.caption("Includes counts of observations, identifiers, missing values and outcome groups. Small counts can be sensitive.")
