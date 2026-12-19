@@ -1,6 +1,7 @@
-"""Optional assistance for DAIMS items 16–24. Never edit observations."""
+"""Automatic screening for DAIMS items 16–24. Never edit observations."""
 
 from datetime import datetime
+import math
 import re
 import unicodedata
 import pandas as pd
@@ -11,14 +12,25 @@ MISSING = {x.lower() for x in NA_VALUES} | {"", "missing"}
 STATUSES = ("Pass", "Fail", "Review required", "Unknown", "Not applicable")
 GUIDANCE = {
     16: "Confirm the expected date format and time zone before ordering observations.",
-    17: "Confirm decimal and grouping conventions before converting values. See also check 7.",
+    17: "Grouping and decimal separators can be ambiguous. Check the source convention. See also check 7.",
     18: "Review the language required for the analysis. Script alone cannot establish language or translation quality.",
-    19: "Confirm the code system, version and completeness of the approved code list.",
+    19: "List membership cannot verify a terminology standard. Confirm the system, version and completeness.",
     20: "Check units, coding and definitions across sites and periods, including undocumented changes.",
-    21: "Verify suspicious records against the source. Retain genuine extreme observations.",
-    22: "Distinguish unmeasured, unavailable and inapplicable values before planning imputation.",
-    23: "Confirm relevance and availability at prediction time. Keep grouping identifiers outside model inputs.",
-    24: "Review free text and direct and indirect identifiers. This screen cannot certify de-identification.",
+    21: "Only specified constraints and statistical extremes are checked. Verify flags at source before editing records.",
+    22: "Markers do not establish why data are missing. Check whether reasons were recorded correctly.",
+    23: "Names cannot establish relevance or timing. Check the study protocol and intended use.",
+    24: "Patterns can miss names, free text and identifying combinations. A negative screen cannot certify de-identification.",
+}
+SCOPE = {
+    16: "Preserved date strings against supported dictionary formats",
+    17: "Decimal notation in preserved continuous values",
+    18: "Unicode script of nonmissing text values",
+    19: "Membership in supplied approved code lists",
+    20: "Mixed unit suffixes, declared units and label case variants",
+    21: "Numeric parsing, supplied ranges, outlier alerts and declared date order",
+    22: "Missing markers and selected English reason labels",
+    23: "Repeated identifiers and selected predictor name patterns",
+    24: "Selected field names, email, phone and identity number patterns",
 }
 SENSITIVE = re.compile(
     r"\b(?:name|first ?name|last ?name|full ?name|address|phone|mobile|e ?mail|cpr|ssn|passport|dob|date of birth|postcode|mrn|national id)\b"
@@ -55,6 +67,7 @@ def _supported(fmt):
 def review_dataset(data, dictionary, *, original_text=False):
     """Return a ValidationReport with evidence in notes and statuses in checklist.
 
+    The screens table records automatic findings separately from scored decisions.
     Only opt into format decisions when source strings have been preserved.
     """
     report = validate_dataset(data, dictionary)
@@ -71,9 +84,21 @@ def review_dataset(data, dictionary, *, original_text=False):
     decimal_seen = False
     failed = set()
     dates = {}
+    screened = set()
+    partial = set()
+    alerts = set()
+    if (
+        names.keys() != fields.keys()
+        or len(fields) != len(d)
+        or len(names) != len(data.columns)
+    ):
+        partial.update([16, 17, 19, 20, 21, 23])
+        for item in partial:
+            evidence[item].append("Column mapping is incomplete or ambiguous.")
+        complete = {16: False, 17: False}
 
     def flag(n, field, reason):
-        evidence[n].append(f"{field} — {reason}")
+        evidence[n].append(f"{field} · {reason}")
 
     for n, kind in [(16, "date and time"), (17, "continuous")]:
         expected = {
@@ -89,7 +114,9 @@ def review_dataset(data, dictionary, *, original_text=False):
         raw = data[col].dropna()
         text = raw.astype("string[python]").str.strip()
         values = text[~text.str.lower().isin(MISSING)]
-        name = re.sub(r"[^a-z0-9]+", " ", key)
+        name = re.sub(
+            r"[^a-z0-9]+", " ", re.sub(r"([a-z])([A-Z])", r"\1 \2", str(col)).lower()
+        )
         if kind in ("date and time", "continuous"):
             n = 16 if kind == "date and time" else 17
             fmt = row.get("date format", "").strip()
@@ -107,6 +134,7 @@ def review_dataset(data, dictionary, *, original_text=False):
                         n, col, "Supply Date format, e.g. %Y-%m-%d or %Y-%m-%d %H:%M%z."
                     )
                 else:
+                    screened.add(n)
                     parsed = {v: _date(v, fmt) for v in values.unique()}
                     invalid = sum(parsed[v] is None for v in values)
                     dates[key] = {
@@ -123,7 +151,11 @@ def review_dataset(data, dictionary, *, original_text=False):
                     )
                     if invalid:
                         failed.add(n)
+                        alerts.add(21)
+                        screened.add(21)
+                        flag(21, col, "Date parsing or format violation. See check 16.")
             else:
+                screened.add(n)
                 number = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
                 decimal_seen |= bool(values.str.contains(".", regex=False).any())
                 bad = values[~values.str.fullmatch(number)]
@@ -139,44 +171,92 @@ def review_dataset(data, dictionary, *, original_text=False):
                     col,
                     f"{errors} decimal commas, {len(bad)-errors} ambiguous or unparsed among {len(values)} values.",
                 )
-                if len(bad):
-                    flag(21, col, f"{len(bad)} entries require numeric verification.")
+        if kind == "continuous" and len(values):
+            screened.add(21)
+            numeric = pd.to_numeric(values, errors="coerce")
+            valid = numeric.map(lambda x: pd.notna(x) and math.isfinite(x))
+            if not valid.all():
+                alerts.add(21)
+                flag(
+                    21,
+                    col,
+                    f"{int((~valid).sum())} entries require numeric verification.",
+                )
+            try:
+                lo, hi = map(float, row.get("categories or range", "").split(";"))
+                if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
+                    raise ValueError
+            except ValueError:
+                partial.add(21)
+                flag(21, col, "No usable numeric range supplied.")
+            else:
+                outside = int((~numeric[valid].between(lo, hi)).sum())
+                if outside:
+                    alerts.add(21)
+                    flag(21, col, f"{outside} values outside the declared range.")
+        if kind == "continuous" and values.empty:
+            partial.add(21)
+        if kind == "date and time" and key not in dates:
+            partial.add(21)
+        if len(values):
+            screened.add(18)
+        if len(data):
+            screened.add(22)
+        screened.add(24)
         count = sum(_non_latin(v) for v in values)
         if count:
+            alerts.add(18)
             flag(18, col, f"{count} entries contain non-Latin letters.")
         codes = row.get("approved codes", "").strip()
-        if codes:
+        if codes or (kind == "categorical" and role != "identifier"):
             allowed = {c.strip() for c in codes.split(";") if c.strip()}
-            flag(
-                19,
-                col,
-                f"{int((~values.isin(allowed)).sum())} entries outside the supplied list. Verify its source.",
-            )
-        elif kind == "categorical" and role != "identifier":
-            flag(
-                19,
-                col,
-                "No approved code list supplied. Confirm whether a standard applies.",
-            )
+            if not allowed or values.empty:
+                partial.add(19)
+                flag(19, col, "No usable approved code list or no observed codes.")
+            else:
+                screened.add(19)
+                outside = int((~values.isin(allowed)).sum())
+                if outside:
+                    alerts.add(19)
+                flag(
+                    19,
+                    col,
+                    f"{outside} entries outside the supplied list. Verify its source.",
+                )
+        if values.empty and kind in ("categorical", "continuous"):
+            partial.add(20)
+        if len(values) and kind in ("categorical", "continuous"):
+            screened.add(20)
         units = values.str.extract(UNIT, expand=False).dropna().unique()
         declared = row.get("units", "").strip()
+        if len(units):
+            screened.add(20)
         if len(units) > 1 or (
             len(units) and declared and any(u != declared for u in units)
         ):
+            alerts.add(20)
             flag(20, col, "Mixed or unexpected unit suffixes.")
         if kind == "continuous" and not declared:
+            partial.add(20)
             flag(20, col, "Units unspecified.")
         if kind == "categorical" and values.nunique() > values.str.casefold().nunique():
+            alerts.add(20)
             flag(20, col, "Labels differ only by case.")
         missing = len(data) - len(values)
         labels = int(values.str.lower().str.fullmatch(LABEL).sum())
         if missing or labels:
+            alerts.add(22)
             flag(
                 22,
                 col,
                 f"{missing} missing markers and {labels} possible reason labels in {len(data)} rows.",
             )
+        if role in ("feature", "predictor") or (role == "identifier" and len(values)):
+            screened.add(23)
+        if role == "identifier" and values.empty:
+            partial.add(23)
         if role == "identifier" and values.duplicated().any():
+            alerts.add(23)
             flag(
                 23,
                 col,
@@ -189,15 +269,18 @@ def review_dataset(data, dictionary, *, original_text=False):
                 name,
             )
         ):
+            alerts.add(23)
             flag(
                 23,
                 col,
                 "Possible identifier, administrative field or post-index measurement.",
             )
         if SENSITIVE.search(name):
+            alerts.add(24)
             flag(24, col, "Potential identifying field name.")
         hits = int(values.str.contains(CONTACT).sum())
         if hits:
+            alerts.add(24)
             flag(
                 24, col, f"{hits} possible email, telephone or identity number matches."
             )
@@ -209,6 +292,7 @@ def review_dataset(data, dictionary, *, original_text=False):
         if not prior:
             continue
         if key not in dates or prior not in dates:
+            partial.add(21)
             flag(21, key, "Date order cannot be checked without both declared formats.")
             continue
         reversals = compared = 0
@@ -221,6 +305,12 @@ def review_dataset(data, dictionary, *, original_text=False):
             except TypeError:
                 continue
             compared += 1
+        if compared:
+            screened.add(21)
+        if compared < len(data):
+            partial.add(21)
+        if reversals:
+            alerts.add(21)
         flag(
             21,
             key,
@@ -229,6 +319,13 @@ def review_dataset(data, dictionary, *, original_text=False):
     for other, n in [(10, 20), (11, 21), (12, 19), (15, 21)]:
         if sheet.at[other, "Mark if true"] == "Fail":
             flag(n, "Checklist", f"Review check {other}.")
+            if other == 15:
+                alerts.add(21)
+                screened.add(21)
+    # A proxy flag is separate from the broader checklist decision.
+    automatic_rows = {}
+    alerts.update(failed)
+    partial.update(n for n, ok in complete.items() if not ok)
     for n, help_text in GUIDANCE.items():
         status = "Review required"
         if n in failed:
@@ -238,8 +335,27 @@ def review_dataset(data, dictionary, *, original_text=False):
         automatic = status in ("Pass", "Fail")
         sheet.at[n, "Mark if true"] = status
         sheet.at[n, "Automatically checked"] = "Yes" if automatic else "No"
-        report.notes[n] = "\n".join(evidence[n] + [help_text])
+        result = (
+            "Flagged"
+            if n in alerts
+            else "Not assessed" if n not in screened else "No flag detected"
+        )
+        coverage = (
+            "None"
+            if n not in screened
+            else "Partial" if n in partial else "Rule applied"
+        )
+        automatic_rows[n] = [result, coverage, SCOPE[n], help_text]
+        report.notes[n] = "\n".join(
+            [f"{result} · {coverage} · {SCOPE[n]}", *evidence[n], help_text]
+        )
         sheet.at[n, "Notification"] = report.notes[n]
+    report.screens = pd.DataFrame.from_dict(
+        automatic_rows,
+        orient="index",
+        columns=["Screen result", "Coverage", "Rule", "Limitations"],
+    )
+    report.screens.index.name = "Check"
     return report
 
 
@@ -251,6 +367,8 @@ def export_review(writer, report, comments=None, profile=None):
     detail = sheet.loc[16:].copy()
     detail["Evidence"] = [report.notes[n] for n in detail.index]
     detail["Reviewer comment"] = [(comments or {}).get(n, "") for n in detail.index]
+    if report.screens is not None:
+        detail = detail.join(report.screens)
     detail = detail.drop(columns=["Notification", "Item"])
     for n in (16, 17):
         if sheet.at[n, "Automatically checked"] == "Yes":
@@ -272,6 +390,14 @@ def export_review(writer, report, comments=None, profile=None):
         ws = writer.sheets[name]
         ws.freeze_panes(1, 1)
         ws.set_column("B:C", 24)
+        if name == "Review":
+            ws.write("C1", "Automatic decision")
+            ws.set_column("F:G", 22)
+            ws.set_column(
+                "H:I", 50, writer.book.add_format({"text_wrap": True, "valign": "top"})
+            )
+            for idx in range(1, 10):
+                ws.set_row(idx, 105)
         ws.set_column(
             "D:E", 65, writer.book.add_format({"text_wrap": True, "valign": "top"})
         )

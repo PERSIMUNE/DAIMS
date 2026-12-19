@@ -46,7 +46,7 @@ with checklist_tab:
     st.markdown("[Try a sample dataset](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic)")
 
     st.warning("Use synthetic or approved de-identified data here. Files reach the server before screening. For sensitive data, run DAIMS locally in an authorised environment.")
-    with st.expander("How to enable checks 16–24"):
+    with st.expander("What the automatic screens cover"):
         st.write("Use CSV to preserve original text. For dates, add a Date format column to the dictionary, e.g. %Y-%m-%d or %Y-%m-%d %H:%M%z. For an end date, optionally enter the start column name under Not before.")
         st.write("Approved codes accepts a semicolon-separated list per variable. Verify the terminology and version yourself. Excel cell display formats require review.")
     #upload widgets for data and dd
@@ -76,12 +76,12 @@ with checklist_tab:
     if dict_file is not None:
         #check file format and import accordingly
         if dict_file.name.split(".")[-1].lower() == "csv":
-            dd = pd.read_csv(dict_file)
+            dd = pd.read_csv(dict_file, dtype=str, keep_default_na=False)
             st.subheader("Here's the data dictionary:")
             st.write(dd)
             flag_dd = 2
         elif dict_file.name.split(".")[-1].lower() == "xlsx":
-            dd = pd.read_excel(dict_file)
+            dd = pd.read_excel(dict_file, dtype=str, keep_default_na=False)
             st.subheader("Here's the data dictionary:")
             st.write(dd)
             flag_dd = 2
@@ -114,25 +114,28 @@ with checklist_tab:
                 if number in report.notes:
                     st.caption(f"NB: {report.notes[number]}")
 
-            st.subheader("Format checks and investigator review")
-            st.caption("Check 17 focuses on decimal notation and overlaps with check 7. A flag is a prompt to investigate. No records are changed.")
+            st.subheader("Automatic screening · checks 16–24")
+            st.caption("Flagged means a rule found a possible issue. No flag detected applies only to the rule shown. Not assessed means the required information was unavailable. Partial coverage means some inputs could not be checked.")
+            st.dataframe(report.screens, hide_index=False)
+            st.caption("Only conclusive format checks 16 and 17 can score automatically here. Check 17 overlaps with check 7. Further review is optional. No records are changed.")
             for n in range(16, 25):
                 auto = sheet_out.at[n, "Automatically checked"] == "Yes"
                 status = sheet_out.at[n, "Mark if true"]
-                st.markdown(f"**{n} · {sheet_out.at[n, 'Item']}**")
-                if auto:
-                    st.write(f"Automatic result — {status}")
-                st.text(report.notes[n])
-                if not auto:
-                    key = f"{scope}-{n}"
-                    choice = st.selectbox(f"Decision for check {n}", STATUSES, index=2, key=key)
-                    comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
-                    if choice == "Not applicable" and not comment:
-                        st.warning("Add a reason to record Not applicable. This item remains under review.")
-                        choice = "Review required"
-                    comments[n] = comment
-                    sheet_out.at[n, "Mark if true"] = choice
-                    sheet_out.at[n, "Notification"] = comment or report.notes[n]
+                with st.expander(f"{n} · {report.screens.at[n, 'Screen result']} · Evidence and optional review"):
+                    st.write(sheet_out.at[n, "Item"])
+                    if auto:
+                        st.write(f"Automatic decision · {status}")
+                    st.text(report.notes[n])
+                    if not auto:
+                        key = f"{scope}-{n}"
+                        choice = st.selectbox(f"Decision for check {n}", STATUSES, index=2, key=key)
+                        comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
+                        if choice == "Not applicable" and not comment:
+                            st.warning("Add a reason to record Not applicable. This item remains under review.")
+                            choice = "Review required"
+                        comments[n] = comment
+                        sheet_out.at[n, "Mark if true"] = choice
+                        sheet_out.at[n, "Notification"] = comment or report.notes[n]
     else:
         st.write("Upload data and data dictionary to begin.")
 
@@ -141,7 +144,7 @@ with checklist_tab:
     if flag_data == 1 and flag_dd == 1:
         results = sheet_out["Mark if true"]
         st.write(" · ".join(f"{status} {int((results == status).sum())}" for status in STATUSES))
-        st.write(f"Checklist items passed — {int((results == 'Pass').sum())}/24")
+        st.write(f"Checklist items passed · {int((results == 'Pass').sum())}/24")
         st.caption("Only Pass adds a point. The denominator includes unresolved and inapplicable items. Automatic decisions can change the initial count compared with earlier versions. This count does not measure model suitability.")
     else:
         st.write("Upload data and data dictionary to begin.")
@@ -149,7 +152,7 @@ with checklist_tab:
     #download check sheet
     st.subheader("Download Checklist (.xlsx)")
     if flag_data == 1 and flag_dd == 1:
-        st.caption("Review records the detailed decisions, evidence and comments. Sheet1 uses the older checklist format for the guide. It groups unresolved and inapplicable items under Unknown and retains the original manual classification for 16–24. Check all sheets for sensitive information before sharing.")
+        st.caption("Review records automatic screening results, coverage, limitations and separate checklist decisions. Sheet1 uses the older checklist format for the guide. It groups unresolved and inapplicable items under Unknown and retains the original manual classification for 16–24. Check all sheets for sensitive information before sharing.")
         summary = profile(data, dd)
         include = st.checkbox("Include an aggregate dataset profile in the Excel file")
         if include:

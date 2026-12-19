@@ -101,13 +101,14 @@ The [evidence map](guide/evidence.md) links questions, checklist findings and su
 
 Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Both files work offline and differ only in which view opens first. See the [reading guide](guide/references.md) for the search scope and source selection criteria. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
 
-### Assisted review in this branch
+### Automatic screening and optional review
 
 The Streamlit app uses the following optional Python workflow. Install from this checkout for these features. The published v1.0.2 software and Python preview predate assisted review.
 
 ```python
 from daims_review import review_dataset
 report = review_dataset(data, dictionary, original_text=True)
+print(report.screens)
 print(report.checklist.loc[16:24, "Mark if true"])
 print(report.notes[22])
 ```
@@ -126,11 +127,13 @@ Set `original_text=True` only for preserved source strings, as in the CSV exampl
 | 23 | Review repeated identifiers and potentially administrative or post-index predictor names against the study protocol. |
 | 24 | Selected column names and email, telephone and identity-number patterns prompt review. False positives and omissions are possible. |
 
-Checks 16 and 17 can fail on a definite violation even with incomplete coverage. A pass requires coverage and observed evidence. The other seven always require investigator decisions. Record a reason for **Not applicable** in the app. Only **Pass** contributes to the count out of 24. New automatic results may change the count without any change in data quality. Compare reports using the same workflow and review stage.
+All nine screens run without manual input. **Flagged** identifies a possible issue. **No flag detected** applies only to the stated rule. **Not assessed** means the required data or specification was unavailable. Coverage refers to the rule. **Partial** indicates gaps in its inputs. Rule application cannot establish clinical correctness, relevance or anonymity.
+
+Screening and scoring are separate. Checks 16 and 17 can fail on a definite violation even with incomplete coverage. A pass requires coverage and observed evidence. For 18–24, an optional reviewer decision can change the score. Screen results are preserved independently. Record a reason for **Not applicable** in the app. Only **Pass** contributes to the count out of 24. New automatic results may change the count without any change in data quality. Compare reports using the same workflow and review stage.
 
 Use synthetic or approved de-identified data on a hosted server. Upload occurs before screening. For sensitive data use an authorised local environment. Existing notifications can contain original values. Review all sheets, field names, notes and small counts before sharing.
 
-The **Review** worksheet records decisions, automation status, evidence and comments. For older readers **Sheet1** preserves the original item classifications and maps **Review required** and **Not applicable** to **Unknown**. The optional profile adds aggregate counts and hints for study design review. No overall score selects a model.
+The **Review** worksheet records decisions, evidence and comments. Columns F–I give the automatic result, coverage, rule and limitations even if a reviewer changes a decision. For older readers **Sheet1** preserves the original item classifications and maps **Review required** and **Not applicable** to **Unknown**. The optional profile adds aggregate counts and hints for study design review. No overall score selects a model.
 
 ## DAIMS in research
 
