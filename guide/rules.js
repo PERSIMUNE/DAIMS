@@ -1217,7 +1217,7 @@ function softwareOption(id) {
   const [scope, key] = literature.tools[id];
   return { name, language, url: "https://" + path, why, reading: { scope, ...paper(key) } };
 }
-// Compare branches in isolation. Other answers or a profile conflict can block a plan.
+// Explain individual choices. Other answers or a profile conflict can block a plan.
 function contrast(q, value) {
   const id = q.k + "." + value;
   const entry = literature.contrasts[id];

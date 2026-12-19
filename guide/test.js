@@ -170,7 +170,20 @@ for (const k in r.examples) {
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
   const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
-  assert(result.includes("Evidence for these decisions"));
+  assert(!/Why does this matter|Compare branches|data-contrast|compareTopic/.test(html));
+  const cites = [...elements.fields.innerHTML.matchAll(/href="#note-([^"]+)"/g)];
+  assert(cites.length > 0);
+  for (const [i, [, key]] of cites.entries()) {
+    assert(
+      elements.fields.innerHTML.includes(
+        'aria-label="References for question ' + (i + 1) + '">' + (i + 1) + "</a>",
+      ),
+    );
+    assert(elements.sources.innerHTML.includes('id="note-' + key + '"'));
+    assert(elements.sources.innerHTML.includes('href="#cite-' + key + '"'));
+  }
+  for (const item of r.report(sample(k)).answerReasons)
+    for (const source of item.papers) assert(elements.sources.innerHTML.includes(source.url), item.id);
   for (const t of r.report(sample(k)).tools) assert(result.includes(t.reading.url), t.name);
   assert(
     !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(

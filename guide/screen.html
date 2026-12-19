@@ -5,23 +5,22 @@
 header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;padding:18px 3%;display:flex;align-items:center;gap:12px}header b{font-size:21px;letter-spacing:1.6px}svg{width:33px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,37px);letter-spacing:-1.1px;line-height:1.18;margin:28px 0 8px}p{color:#40586b}button,select{font:inherit;color:inherit;background:white;border:1px solid #bdcdd6;border-radius:8px;cursor:pointer;padding:9px 13px}button:hover,select:hover{border-color:#007b80;color:#00656a}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #df6084;outline-offset:3px}button{font-weight:600;font-size:14px}button[aria-pressed=true],.primary{background:#036d71;color:white;border-color:#036d71}.primary:hover{color:white;background:#07535b}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.examples{margin:22px 0}.examples button{border-radius:24px;padding:7px 13px}.eyebrow{font-size:11px;letter-spacing:1.55px;color:#076b70;font-weight:750;text-transform:uppercase}.layout{display:grid;grid-template-columns:minmax(310px,38fr) minmax(0,62fr);gap:22px;align-items:start}.panel{background:white;border:1px solid #d5e0e6;border-radius:15px;overflow:hidden;box-shadow:0 5px 16px #0e324505}.pad{padding:22px}h2{font-size:22px;letter-spacing:-.4px;line-height:1.25}h3{font-size:16px;line-height:1.35;margin-bottom:5px}.between{justify-content:space-between}#reset{border:0;color:#00666a}select{width:100%;margin-top:7px;font-size:15px;text-overflow:ellipsis;min-height:43px}label,legend{font-weight:600;font-size:14px}fieldset{border:0;margin:0;padding:0}legend{margin-bottom:8px}.question{margin-top:19px}.muted,small{font-size:13px;color:#536879}.hint{margin-top:13px;font-size:13px;color:#52687a}.bar{height:5px;background:#e8eff3;border-radius:6px;margin:12px 0 6px}.bar div{height:100%;background:#008287;border-radius:inherit}.banner{background:#e2f4f1;padding:20px 24px;border-bottom:1px solid #cce4e0}.banner h2{margin:5px 0}.warning{background:#fff5e3;border-left:4px solid #b67713;padding:12px 14px;margin:12px 0;color:#694709}.step{display:grid;grid-template-columns:31px 1fr;gap:13px;padding:17px 0;border-bottom:1px solid #e4ebef}.num{height:29px;width:29px;border-radius:50%;background:#e2f4f1;display:grid;place-items:center;color:#07676a;font-size:13px;font-weight:750}.tools{margin:16px 0 0}.steps{padding-top:2px}summary,a{color:#00696e;cursor:pointer}details{margin-top:16px}a{display:block;margin:7px 0}footer{margin-top:20px}.tag{border-left:3px solid #cd1261;padding-left:9px}.exampleNote{color:#933254;margin-bottom:9px;font-weight:600;font-size:13px}.empty{padding:25px}.empty p{margin:7px 0 18px}.empty button{display:block;text-align:left;width:100%;margin-top:10px;padding:13px}.empty button span{font-weight:400;display:block;font-size:13px;color:#546a7a}.empty button:hover{background:#f2fbfb}.empty button b{float:right;color:#087579}.foot{margin-top:18px;font-size:13px}
 @media(max-width:820px){.layout{grid-template-columns:1fr}.pad,.banner,.empty{padding:17px}header span{display:none}.examples{gap:6px}main{padding:0 14px 28px}}
-@media print{body{background:white;font-size:11pt}button,.examples,header,#intro,.form{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;overflow:visible}.step,.warning{break-inside:avoid}details a:after{content:" (" attr(href) ")"}#printanswers{display:block!important}}
+@media print{body{background:white;font-size:11pt}button,.examples,header,#intro,.form{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;overflow:visible}.step,.warning{break-inside:avoid}details a[href^="https"]:after{content:" (" attr(href) ")"}#printanswers{display:block!important}}
 .kit{border:1px solid #c9dee2;background:#f6fafb;border-radius:12px;padding:15px;margin-top:18px}.kit a{font-weight:650;margin:0;display:inline}.tool{padding:10px 0;border-top:1px solid #dce8eb;font-size:14px}.tool small{float:right;color:#13586a;background:#e1f1f3;border-radius:6px;padding:2px 6px}.tool p{margin-top:4px;clear:both}.guidehelp{font-size:13px;margin:6px 0;color:#516976}.kit .row{margin:10px 0}.kit button{font-size:13px;padding:5px 10px}.examplebox{padding:12px 0 0;font-size:14px}.tool[hidden]{display:none}@media print{.tool[hidden]{display:block}.tool{break-inside:avoid}.kit a{overflow-wrap:anywhere}.kit a:after{content:" (" attr(href) ")";font-size:11px}}
 .welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#linkbox,#notice{display:none}}
 /*MAP_CSS*/
-.why{margin:7px 0 0;padding:0;border:0;background:transparent}
-.why summary{font-size:13px;font-weight:600;color:#146365;cursor:pointer}
-.why[open]{margin-bottom:12px}
-.why .comparisonHelp{font-size:13px;margin:6px 0;color:#465c69}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,258px),1fr));gap:10px;margin:8px 0}
-.pair section{background:#f2f7fa;padding:12px;border-top:3px solid #275677;min-width:0}
-.pair section:first-child{background:#eff8f5;border-color:#20746c}
-.pair select,#compareTopic{margin:0;width:100%;font-size:14px}
-.ruleText{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-.ruleText small{display:block;color:#12615e;font-weight:700;margin:10px 0 4px;letter-spacing:.04em}
-.ruleText p{margin:5px 0}.ruleText a{display:block;font-size:13px;margin:6px 0;text-decoration:underline}
-#compareTopic{max-width:620px}
-
+sup.cite{font-size:.77em;line-height:0;vertical-align:super}
+.cite a{color:#006563;font-weight:700;padding:4px 5px;text-decoration:none}
+.cite a:hover,.cite a:focus-visible{text-decoration:underline;background:#d6eeeb}
+#footnotes{border-top:1px solid #cbd9df;margin:22px auto;padding:12px 0;font-size:14px}
+#footnotes summary{font-weight:600;color:#194e58;cursor:pointer}
+#footnotes ol{padding-left:28px}
+#footnotes li{padding:10px 12px;scroll-margin-block:28px;break-inside:avoid}
+#footnotes li:focus{background:#e8f4f3;outline:2px solid #26746c;border-radius:6px}
+#footnotes p{margin:4px 0;color:#435968}
+#footnotes a{color:#065e78;display:block;width:fit-content;margin:4px 0}
+#footnotes a.back{font-size:13px;margin-top:8px}
+@media print{#footnotes .back{display:none}#footnotes ol{display:block}}
 .methodSummary{margin:16px 0 0}.notes h3{margin:17px 0 4px}.notes p{margin:4px 0}.steps>details{border-top:1px solid #dfe7ea;padding-top:12px}.steps>details>summary{font-weight:600}
 </style>
 <header><div><img alt="" src="data:image/svg+xml;base64,__LOGO__"><b>DAIMS</b><span>Datasheets for Artificial Intelligence and Medical Datasets</span></div></header>
@@ -31,7 +30,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <p>It does not cover general hypothesis testing, trial design, sample size calculation, generative model training, autonomous agents or deployment. Its rules suggest candidates for research. They cannot establish clinical suitability or identify the best model for your data.</p></details>
 <section id="mapView" hidden aria-labelledby="mapHeading">
 <div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><div class="row"><button class="primary" data-map="close">Open guide</button></div></div>
-<div id="overview"><p class="sub" id="mapHint"></p><details class="why" id="chartWhy"><summary>Compare branches and see the evidence</summary><p class="comparisonHelp">Choose a question to compare two answers. This preview leaves your plan unchanged.</p><select id="compareTopic" aria-label="Flowchart question"></select><div id="compareContent"></div></details><div id="diagram" tabindex="0"></div></div>
+<div id="overview"><p class="sub" id="mapHint"></p><div id="diagram" tabindex="0"></div></div>
 
 </section>
 <div id="guideView">
@@ -49,7 +48,7 @@ header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;pa
 <section class="panel pad form" id="study"><h2>Study design</h2><div id="fields"></div></section>
 <section class="panel" id="results" tabindex="-1"></section>
 </div>
-
+<details id="footnotes" hidden><summary>Question references</summary><ol id="sources"></ol></details>
 </div>
 </main>
 <script>
@@ -199,45 +198,30 @@ function toggleChoice(k,v){
  if(!refinements.has(k))delete state.state;
  state=visible(state);draw();
 }
-function evidenceCard(q,value){
- const item=contrast(q,value);
- if(!item)return "";
- return '<div class="ruleText" aria-live="polite">'+(item.answer.length>28?'<p><b>'+item.answer+'</b></p>':"")+'<small>'+item.scope+'</small><strong>'+item.action+'</strong><p>'+item.why+'</p>'+item.papers.map(paperLink).join("")+'</div>';
+function questionNote(q,n){
+ const values=q.k==="inputs"?state.inputs||[]:selections(state,q.k);
+ const chosen=values.map(value=>contrast(q,value)).filter(Boolean);
+ const [topic,reason,keys]=literature.rules[q.k];
+ const links=chosen.length?chosen.flatMap(x=>x.papers):keys.map(paper);
+ const distinct=Array.from(new Map(links.map(p=>[p.url,p])).values());
+ const explanation=chosen.length?chosen.map(x=>'<p><b>'+x.answer+'</b> · '+x.why+'</p>').join(""):'<p>'+reason+'</p>';
+ return '<li id="note-'+q.k+'" tabindex="-1"><strong>'+q.label+'</strong>'+explanation+distinct.map(paperLink).join("")+'<a class="back" href="#cite-'+q.k+'" aria-label="Back to question '+n+'">↑ Back to question</a></li>';
 }
-function comparison(q,preferred){
- const values=Object.keys(q.choices).filter(v=>literature.contrasts[q.k+"."+v]);
- if(values.length<2)return "";
- const first=values.includes(preferred)?preferred:values[0];
- const second=values.find(v=>v!==first);
- const column=(v,n)=>'<section><select aria-label="Compare answer '+n+'" data-contrast="'+q.k+'" data-prior="'+v+'">'+values.map(key=>'<option value="'+key+'" '+(v===key?'selected':'')+'>'+q.choices[key]+'</option>').join("")+'</select>'+evidenceCard(q,v)+'</section>';
- return '<div class="pair">'+column(first,"A")+column(second,"B")+'</div>';
+function jumpToNote(e){
+ const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"]');
+ if(!link)return;
+ const target=$(link.hash.slice(1));
+ if(!target)return;
+ e.preventDefault();
+ const section=target.closest("details");
+ if(section)section.open=true;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:"center"});
 }
-function whyChoice(q){
- const preferred=q.k==="inputs"?state.inputs?.at(-1):selections(state,q.k).at(-1);
- const id="why-"+q.k;
- return '<details class="why" id="'+id+'" '+($(id)?.open?"open":"")+'><summary>Why does this matter?</summary><p class="comparisonHelp">Compare answers without changing your plan. Papers support the reasoning. DAIMS sets the stopping rules and software shortlist.</p>'+comparison(q,preferred)+'</details>';
-}
-function chartComparison(){
- const options=[questions({})[0],...objectives.map(([goal])=>questions({goal})[1])];
- const chosen=$("compareTopic").value;
- const q=options.find(item=>item.k===chosen)||options[0];
- $("compareTopic").innerHTML=options.map(item=>'<option value="'+item.k+'" '+(q.k===item.k?"selected":"")+'>'+item.label+'</option>').join("");
- $("compareContent").innerHTML=comparison(q,state[q.k]);
-}
-function compareChange(el){
- if(!el.dataset?.contrast)return false;
- const k=el.dataset.contrast;
- const q={k,choices:Object.fromEntries(Array.from(el.options,o=>[o.value,o.textContent]))};
- const pair=el.closest(".pair"),other=Array.from(pair.querySelectorAll("select")).find(x=>x!==el);
- if(el.value===other.value)other.value=el.dataset.prior||Array.from(other.options).find(o=>o.value!==el.value).value;
- for(const select of [el,other])select.dataset.prior=select.value;
- for(const select of [el,other])select.nextElementSibling.outerHTML=evidenceCard(q,select.value);
- return true;
-}
-$("compareTopic").onchange=chartComparison;
-$("compareContent").onchange=e=>compareChange(e.target);
-
-function renderQuestion({k,label,choices},optional=false){
+$("fields").onclick=jumpToNote;
+$("footnotes").onclick=jumpToNote;
+function renderQuestion({k,label,choices},n,optional=false){
+ const citation='<sup class="cite"><a id="cite-'+k+'" href="#note-'+k+'" aria-label="References for question '+n+'">'+n+'</a></sup>';
  const value=state[k];
  const multi=k==="imaging"||k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
  const short=["follow","compete","labels","quality","protocol","feedback","instrument"].includes(k);
@@ -251,27 +235,32 @@ function renderQuestion({k,label,choices},optional=false){
  };
  const items=Object.entries(choices);
  const group=list=>'<div class="row">'+list.map(option).join("")+'</div>';
- body='<fieldset><legend>'+label+'</legend>';
+ body='<fieldset><legend>'+label+citation+'</legend>';
  if(k==="inputs"){
  body+=group(items.filter(([id])=>!omicsKeys.includes(id)))+'<details id="molecular" '+(state.inputs?.some(id=>omicsKeys.includes(id))||$("molecular")?.open?'open':'')+'><summary>Genetic, protein and other molecular data</summary><p class="guidehelp">Choose the measurements you will analyse, such as genetic variants or protein concentrations.</p>'+group(items.filter(([id])=>omicsKeys.includes(id)))+'</details>';
  }else body+=group(items);
  body+='</fieldset>';
  }else{
- body='<label for="'+k+'">'+label+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
+ body='<label for="'+k+'">'+label+'</label>'+citation+'<select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
  const help=!value&&questionTip(state,k);
- return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+whyChoice({k,label,choices})+'</div>';
+ return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
 }
 function renderPlanFields(qs){
  const core=qs.filter(q=>!q.optional),first=core.findIndex(q=>!state[q.k]);
  const visibleCore=first<0?core:core.slice(0,first+1);
  const optional=qs.filter(q=>q.optional);
+ const showOptional=first<0&&optional.length&&!last?.hold;
+ const shown=showOptional?[...visibleCore,...optional]:visibleCore;
+ $("footnotes").hidden=!state.goal;
+ $("footnotes").open=false;
+ $("sources").innerHTML=state.goal?shown.map((q,i)=>questionNote(q,i+1)).join(""):"";
  const progress=core.filter(q=>state[q.k]).length;
  const open=$("refine")?.open;
  const sections={predict:"Prediction goals and validation",forecast:"Forecast horizons, predictors and validation",detect:"Alert review and validation",patterns:"Internal validation",vision:"Internal validation"};
  const heading=state.goal==="predict"&&state.target==="binary"?"Sampling, prediction goals and validation":sections[state.goal];
- return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' core questions answered</div>'+visibleCore.map(q=>renderQuestion(q)).join("")+
- (first<0&&optional.length&&!last?.hold?'<details id="refine" '+(open?'open':'')+'><summary>'+heading+' (optional)</summary>'+optional.map(q=>renderQuestion(q,true)).join("")+'</details>':'');
+ return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' core questions answered</div>'+visibleCore.map((q,i)=>renderQuestion(q,i+1)).join("")+
+ (showOptional?'<details id="refine" '+(open?'open':'')+'><summary>'+heading+' (optional)</summary>'+optional.map((q,i)=>renderQuestion(q,core.length+i+1,true)).join("")+'</details>':'');
 }
 function draw(){
  $("cases").innerHTML='<option value="">Try an example…</option>'+Object.entries(examples).map(([k,v])=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+v[0]+'</option>').join("");
@@ -319,8 +308,9 @@ function renderResult(p,note){
  }).join("");
  const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
  const notes='<details class="notes"><summary>Methodological notes</summary><p class="examplebox"><strong>Example</strong> · '+p.illustration+'</p>'+additional.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join("")+'</details>';
- const basis='<details><summary>Why these answers matter</summary>'+(p.hold?'<p>These are conditional explanations. Resolve the study design issue before selecting a model.</p>':"")+p.answerReasons.map(r=>'<h3>'+r.question+'</h3><div class="ruleText"><small>'+r.answer+' · '+r.scope+'</small><strong>'+r.action+'</strong><p>'+r.why+'</p>'+r.papers.map(paperLink).join("")+'</div>').join("")+'</details><details><summary>Evidence for these decisions</summary>'+p.decisionReading.map(r=>'<h3>'+r.topic+'</h3><p>'+r.reason+'</p>'+r.papers.map(paperLink).join("")).join("")+'</details>';
- const refsPanel=p.sources.length?'<details><summary>References</summary>'+basis+p.evidence.map(g=>'<h3>'+g.topic+'</h3>'+g.keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")).join("")+'</details>':"";
+ const checks=p.decisionReading.filter(r=>r.id.startsWith("check."));
+ const basis=checks.length?'<details><summary>Checklist evidence</summary>'+checks.map(r=>'<h3>'+r.topic+'</h3><p>'+r.reason+'</p>'+r.papers.map(paperLink).join("")).join("")+'</details>':"";
+ const refsPanel=p.sources.length?'<details><summary>Further reading</summary>'+basis+p.evidence.map(g=>'<h3>'+g.topic+'</h3>'+g.keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+refs[k][0]+' ↗</a>').join("")).join("")+'</details>':"";
  return '<div class="banner">'+note+'<div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b])=>'<p>'+a+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+feedback(p.checklist)+software+notes+refsPanel+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
@@ -330,7 +320,7 @@ function download(format){
  const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
-$("fields").onchange=e=>{if(compareChange(e.target))return;const k=e.target.id,done=!!last;
+$("fields").onchange=e=>{const k=e.target.id,done=!!last;
  change(k,e.target.value);
  if(last&&!done){
    $("results").focus({preventScroll:true});
@@ -363,7 +353,7 @@ document.addEventListener("click",e=>{
 
  if(d.save)download(d.save);
  if(d.print){
- const panels=[...document.querySelectorAll("#results details:not([open])")];
+ const panels=[...document.querySelectorAll("#results details:not([open]),#footnotes:not([open])")];
  panels.forEach(x=>x.open=true);
  window.addEventListener("afterprint",()=>panels.forEach(x=>x.open=false),{once:true});
  window.print()

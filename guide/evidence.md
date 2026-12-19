@@ -4,7 +4,7 @@ The expanded guide collection contains a targeted set of articles, software docu
 
 ## How to defend a branch
 
-Select **Compare branches and see the evidence** above the flowchart or **Why does this matter?** under a question. The comparison controls leave the saved answers unchanged. Each answer has an expected consequence, the reasoning behind it and the papers supporting that reasoning. **References** in a completed plan includes the selected answers. For a question that allows multiple selections, the choices can apply together.
+Select the superscript number after a question to open its footnote. Before an answer is selected, the note cites the general principle. Once answered, the note shows the rationale and papers for the selected answer or answers. **Back to question** restores focus without changing the plan. To compare alternatives together, use the separate evidence map.
 
 For example, consider readmission within 30 days. An event-free patient followed for all 30 days has a known negative outcome. A patient last observed without readmission on day 10 has unknown status at day 30 unless another source establishes it. [Vock et al. (2016)](https://pubmed.ncbi.nlm.nih.gov/26992568/) describe how censoring affects fixed-time prediction and an approach using inverse probability of censoring weights. DAIMS pauses ordinary binary prediction to prompt review. The paper does not require that software behaviour, and a censoring-aware analysis may still estimate 30-day risk.
 
@@ -12,7 +12,7 @@ A second example is the distinction between new patients and later visits. For n
 
 ## Decision and software citations
 
-The [literature registry](literature.json) maps each question, additional answer-specific decisions, the 24 checklist findings and all software entries to research papers. Run `node guide/reading.cjs > DAIMS-evidence-map.html` from the repository root for the searchable index. The guide embeds the same registry in the standalone file and in Streamlit. Open **References** and then **Evidence for these decisions** to review the selected path. Expand **Models and software** for the source attached to each suggestion.
+The [literature registry](literature.json) maps each question, additional answer-specific decisions, the 24 checklist findings and all software entries to research papers. Run `node guide/reading.cjs > DAIMS-evidence-map.html` from the repository root for the searchable index. The guide embeds the same registry in the standalone file and in Streamlit. Open **Question references** at the bottom of the guide to review the numbered notes. Expand **Models and software** for the source attached to each suggestion.
 
 The registry uses short source labels. A method paper discusses the analysis. It does not evaluate the named implementation. For example, the gfoRmula article describes the R package and supplies methodological context for the separate Python implementation. Model family papers may concern different checkpoints. Preprints and technical reports are identified separately. Check the linked software documentation for current features and version-specific limits.
 
