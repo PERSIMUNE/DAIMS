@@ -16,7 +16,7 @@ We supplied the guide with the resulting decisions and aggregate counts. We star
 | --- | ---: | ---: | ---: | --- |
 | Wisconsin, source order | 569 | 11 | 12 | Logistic regression as a baseline |
 | Wisconsin, outcome last | 569 | 12 | 13 | Same baseline |
-| Parkinson's, recording ID | 195 | 10 | 11 | Baseline with warning to verify the unit |
+| Parkinson's, recording ID | 195 | 10 | 11 | Baseline with no detected identifier conflict |
 | Parkinson's, subject prefix, independent rows selected | 195 | 9 | 10 | Pause to reconcile repeated identifiers |
 | Parkinson's, subject prefix, grouped evaluation selected | 195 | 9 | 10 | Baseline with patient-level resampling |
 | Heart failure, incomplete 90-day outcome | 299 | 10 | 11 | Pause to resolve incomplete follow-up |

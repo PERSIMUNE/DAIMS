@@ -1690,7 +1690,7 @@ function plan(s) {
           "Clarify competing events",
           "Specify the endpoint and any events that make it impossible before selecting an estimator or evaluation metric.",
         );
-    } else add("Fit a reference model", base + ". " + alt);
+    } else add("Fit a reference model", s.support === "limited" ? base : base + ". " + alt);
     if (s.rare === "yes")
       add(
         "Preserve prevalence",
@@ -2195,7 +2195,7 @@ const presets = {
   starter: "PPPPPPPFPFPFPPPUUUUUUUUU",
   reviewed: "PPPPPPPPPPPPPPPUUUUUUUUU",
 };
-function checklist(code, s, p) {
+function checklist(code, s) {
   if (!/^[PFU]{15}[PFURN]{9}$/.test(code)) return null;
   const result = { passed: 0, failed: [], unknown: [], review: [], na: [], actions: [] };
   for (let i = 0; i < 24; i++) {
@@ -2239,11 +2239,6 @@ function checklist(code, s, p) {
       c === "U" ? "Unreviewed" : c === "R" ? "Review required" : "Flagged",
       body,
     ]);
-  }
-  if (!p.hold && result.failed.includes(8) && s.inputs?.includes("table") && s.goal === "predict") {
-    for (const id of ["mice", "impute"]) {
-      p.tools.push(softwareOption(id));
-    }
   }
   return result;
 }
@@ -2307,12 +2302,13 @@ function extend(s, p) {
     s.inputs.includes("table") &&
     ["binary", "class", "continuous"].includes(s.target)
   ) {
-    offer(
+    if (s.support === "limited") {
+      if (!p.tools.some((t) => t.url === softwareOption("glmnet").url)) p.tools.push(softwareOption("glmnet"));
+    } else offer(
       "Compare structured-data models",
       "Use a regularised linear or logistic baseline. If supported by the sample size, compare a tree ensemble on the same splits. Select one or two implementations in advance to limit tuning bias.",
       "glmnet",
-      "ranger",
-      ...(s.support === "reviewed" ? ["xgb", "lgb", "cat"] : []),
+      ...(s.support === "reviewed" ? ["ranger", "xgb", "lgb", "cat"] : []),
     );
     if (s.rare === "yes")
       offer(
@@ -2461,113 +2457,63 @@ function observations(z) {
     );
   return lines;
 }
+// Only report observed findings. Check 8 concerns coding, while the
+// optional profile separately counts missing values among predictors.
 function implications(s, z, c) {
-  const lines = [],
-    failed = (n) => c?.failed.includes(n);
-  const add = (a, b) => lines.push([a, b]);
-  if (descriptive(s)) {
-    if (failed(2) || failed(4) || z?.repeatedIDs)
-      add(
-        "Repeated observations",
-        "Distinguish repeated visits from duplicate records. Check whether patients with more visits contribute disproportionately to the summaries.",
-      );
-    if (failed(8) || failed(22) || z?.missingCells || z?.missingOutcomes)
-      add(
-        "Missing data",
-        "Show the number of observations available for each summary or plot and compare missingness across groups.",
-      );
-    if (failed(10) || failed(11) || failed(12) || failed(15))
-      add(
-        "Values and units",
-        "Check units, codes and extreme values before combining groups or summarising distributions.",
-      );
-    return lines;
+  if (!c) return [];
+  const lines = [];
+  const failed = (n) => c.failed.includes(n);
+  const split = selections(s, "unitSplit");
+  const count = (n, term) => n + " " + term + (n === 1 ? "" : "s");
+  const heading = (ids, text) => {
+    const flags = ids.filter(failed);
+    return flags.length ? (flags.length === 1 ? "Check " : "Checks ") + flags.join(", ") + " · " + text : text;
+  };
+
+  if (z?.repeatedIDs || failed(2) || failed(4)) {
+    const title = z?.repeatedIDs
+      ? count(z.repeatedIDs, "repeated identifier")
+      : failed(2) ? "Identifier quality" : "Duplicates";
+    const action = [];
+    if (failed(4)) action.push("Check for duplicate rows or columns.");
+    if (z?.repeatedIDs) {
+      if (descriptive(s)) action.push("Decide whether each visit or each person contributes to the summary.");
+      else if (split.includes("repeat")) action.push("Keep each patient’s visits together when evaluating new patients.");
+      else if (split.includes("later")) action.push("For later visits, use only information recorded before the prediction time.");
+      else if (!split.includes("new")) action.push("Distinguish repeat observations from duplicate records.");
+    } else if (failed(2)) action.push("Check which records belong to the same person before grouping them.");
+    if (action.length) lines.push([heading([2, 4], title), action.join(" ")]);
   }
-  if (failed(2) || failed(4) || z?.repeatedIDs) {
-    const reason = [
-      failed(2) ? "Check 2" : "",
-      failed(4) ? "Check 4" : "",
-      z?.repeatedIDs ? z.rows + " rows across " + z.uniqueIDs + " observed identifiers" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    add(
-      reason,
-      (selections(s, "unitSplit").includes("new") ? "Reconsider the one-row-per-case assumption. " : "") +
-        (failed(4) ? "Inspect duplicate rows or columns before splitting. " : "") +
-        "Confirm what an identifier represents. " +
-        (selections(s, "unitSplit").includes("later") && !selections(s, "unitSplit").includes("repeat")
-          ? "For future visits, split by time and use only earlier history."
-          : "For new patients, keep all visits from each patient together."),
-    );
+  if (z?.missingIDs) lines.push([count(z.missingIDs,"missing identifier"), "Resolve missing identifiers before grouping records."]);
+
+  if (z?.missingCells) {
+    const name = count(z.missingCells, "missing predictor value");
+    let action = "Identify the affected variables before analysis.";
+    if (descriptive(s)) action = "Report the available observations for each summary.";
+    else if (s.goal === "effect") action = "Assess whether missing covariates affect the planned adjustment.";
+    else if (s.goal === "forecast") action = "Avoid using future values to fill earlier gaps.";
+    else if (s.goal === "predict" && s.inputs?.includes("table"))
+      action = "If you impute predictors, fit the imputer on training data only.";
+    lines.push([heading([8], name), (failed(8) ? "Check missing-value codes. " : "") + action]);
+  } else if (failed(8)) {
+    lines.push(["Check 8 · Missing-value codes", "Check that missing values are coded consistently."]);
   }
-  if (failed(8) || failed(22) || z?.missingCells) {
-    add(
-      [
-        failed(8) ? "Check 8" : "",
-        failed(22) ? "Check 22" : "",
-        z?.missingCells ? z.missingCells + " missing predictor cells" : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      s.goal === "effect"
-        ? "Review the missingness mechanism for treatment, confounders and endpoints before estimating effects."
-        : "Verify missing codes and why measurements are absent. If imputing predictors, fit the imputer inside each training fold.",
-    );
+  if (failed(22)) lines.push(["Check 22 · Reasons for missing values", "Distinguish measurements that were never ordered from missing results."]);
+  if (z?.missingOutcomes && z.missingOutcomes < z.rows && ["predict","effect"].includes(s.goal))
+    lines.push([count(z.missingOutcomes, "missing outcome"), "Determine which records have an observed outcome."]);
+
+  if (failed(10) || failed(11) || failed(12)) {
+    const fields = [failed(10) && "variable definitions or units", failed(11) && "numeric ranges", failed(12) && "category codes"].filter(Boolean);
+    const list = fields.length > 1 ? fields.slice(0, -1).join(", ") + " and " + fields.at(-1) : fields[0];
+    lines.push([heading([10, 11, 12], "Data dictionary"), "Review " + list + "."]);
   }
-  if (z?.missingOutcomes)
-    add(
-      z.missingOutcomes + " missing outcomes",
-      "Revisit outcome availability and selection bias. Do not treat unknown outcomes as observed negatives.",
-    );
-  if (z?.classes && s.goal === "predict" && ["class", "binary", "ordinal"].includes(s.target)) {
-    add(
-      "Outcome profile · " + z.classes + " observed classes",
-      (s.target === "binary" && z.classes > 2
-        ? "Resolve the conflict with the selected binary outcome. "
-        : "") +
-        "The smallest class has " +
-        z.smallestClass +
-        " rows before exclusions. Check class counts after grouping and splitting. Row counts do not establish adequate sample size.",
-    );
+  if (s.goal === "forecast" || split.includes("later") || s.target === "survival" || s.endpoint === "time") {
+    if (failed(16) || z?.unusableDates)
+      lines.push([heading([16], "Dates and times"), "Verify dates used to order observations or calculate follow-up."]);
+    if (s.goal === "forecast" && s.sampling === "regular" && z?.gaps && z.maxHours !== z.minHours)
+      lines.push(["Unequal recorded intervals", "Check the proposed forecast interval against the time series."]);
   }
-  if (z?.predictors && s.goal === "predict")
-    add(
-      "Model complexity · " + z.predictors + " predictor columns",
-      (z.predictors >= z.rows
-        ? "There are at least as many predictor columns as rows. Consider dimension reduction within training folds. "
-        : "") +
-        "Count candidate parameters after encoding categories, interactions and nonlinear effects. Plan sample size using independent units and outcome frequency. With many predictors, compare regularisation and fit feature selection inside training folds.",
-    );
-  if (failed(10) || failed(11) || failed(12))
-    add(
-      "Checks " + [10, 11, 12].filter(failed).join(", "),
-      "Resolve flagged units, ranges or category definitions against the dictionary before transformation. Learn encodings within training folds.",
-    );
-  if (failed(16) || (z && "unusableDates" in z))
-    add(
-      (failed(16) ? "Check 16 · " : "") + "Timing",
-      (z?.unusableDates ? "Resolve missing or unreadable timestamps first. " : "") +
-        (z?.gaps && z.maxHours !== z.minHours
-          ? "Observed gaps vary. Check whether a fixed time grid is justified. "
-          : "") +
-        "Verify measurement availability at the index time. For forecasting, validate in chronological order.",
-    );
-  if (z && "eventRows" in z && (s.target === "survival" || s.endpoint === "time"))
-    add(
-      "Event profile · " + z.eventRows + " event rows",
-      "Confirm the event definition, time origin and censoring rules. Repeated rows may overcount events. Verify the number of independent events before assessing model complexity.",
-    );
-  if (failed(5) || failed(6))
-    add(
-      "Check " + [5, 6].filter(failed).join(" / "),
-      "Verify identifier and outcome roles. Changing column order alone does not justify changing the method.",
-    );
-  if (failed(24))
-    add(
-      "Check 24 · Privacy",
-      "Resolve sensitive fields and permissions before sharing data or using external services.",
-    );
+  if (failed(24)) lines.push(["Check 24 · Sensitive information", "Resolve access restrictions before sharing data."]);
   return lines;
 }
 
@@ -2582,13 +2528,14 @@ function evidenceFor(v, p) {
     }
     if (keys.length) groups.push({ topic, keys });
   }
-  const choices = p.answerReasons.map((a) => a.id);
-  add("Study methods", choices.flatMap((id) => literature.contrasts[id].papers));
+  add("References", p.answerReasons.flatMap((a) => [
+    ...literature.contrasts[a.id].papers,
+    ...(a.example ? [literature.examples[a.id][0]] : []),
+  ]));
   if (v.goal === "predict" && v.trace === "vitals") add("Evaluation over time", ["sepsisWindows"]);
   if (v.goal === "effect" && ["observed", "long"].includes(v.design)) add("Reporting", ["targetReport"]);
   if (p.profile?.repeatedIDs) add("Repeated measurements", ["identity"]);
   if (p.profile || p.checklist) add("Data quality", ["dataQuality"]);
-  add("Published examples", p.answerReasons.filter((a) => a.example).map((a) => literature.examples[a.id][0]));
   return groups;
 }
 function report(s, code = "", profile = null) {
@@ -2603,7 +2550,7 @@ function report(s, code = "", profile = null) {
     const issues = [];
     if (selections(v, "unitSplit").includes("new") && z.repeatedIDs > 0) {
       issues.push(
-        "The selected evaluation assumes one row per independent case, but identifiers repeat. Check duplicates and the meaning of the identifier. For multiple recordings per person and a new-patient target, select multiple rows per patient.",
+        "You selected one row per case, but identifiers repeat. Check for duplicates or select repeated observations if these are separate visits.",
       );
       example =
         "With six recordings per person, record-level splitting can put the same person in training and evaluation.";
@@ -2667,13 +2614,15 @@ function report(s, code = "", profile = null) {
     illustration: example || illustrative(v, p),
   };
   extend(v, final);
-  final.checklist = checklist(code, v, final);
+  final.checklist = checklist(code, v);
   if (z) final.profile = z;
-  final.implications = implications(v, z, final.checklist);
-  if (!final.hold && v.goal === "predict" && selections(v, "unitSplit").includes("new") && z?.uniqueIDs)
-    final.warnings.unshift(
-      "Confirm that identifiers refer to people rather than records. Unique record identifiers cannot rule out patient overlap.",
-    );
+  final.implications = final.hold ? [] : implications(v, z, final.checklist);
+  if (final.checklist && !final.hold && z?.missingCells > 0 && v.goal === "predict" && v.inputs?.includes("table")) {
+    for (const id of ["mice", "impute"]) {
+      const option = softwareOption(id);
+      if (!final.tools.some((t) => t.url === option.url)) final.tools.push(option);
+    }
+  }
   final.answerReasons = selectedReasons(v);
   final.decisionReading = decisionReading(v, final.checklist);
   final.evidence = evidenceFor(v, final);

@@ -173,6 +173,8 @@ vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], context);
 function click(dataset, id = "") {
   events.click({ target: { closest: () => ({ dataset, id }) } });
 }
+assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || []).length, 2);
+assert.equal((elements.cases.innerHTML.match(/<option/g) || []).length, 8);
 for (const k in r.examples) {
   click({ case: k });
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
@@ -198,7 +200,7 @@ for (const k in r.examples) {
     for (const source of item.papers) assert(elements.sources.innerHTML.includes(source.url), item.id);
   for (const t of r.report(sample(k)).tools) {
     assert(result.includes(t.url), t.name);
-    if (t.reading) assert(result.includes(t.reading.url), t.name);
+    if (t.reading && t.reading.url !== r.refs.relapseStudy[1]) assert((result + elements.sources.innerHTML).includes(t.reading.url), t.name);
   }
   assert(
     !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(
@@ -207,13 +209,22 @@ for (const k in r.examples) {
   );
   assert(!/undefined|\u2014/.test(result + elements.fields.innerHTML));
   assert(!result.includes("Assess sample size requirements before tuning"));
-  assert(result.includes('<details class="notes">'));
-  assert(result.includes('class="methodSummary"'), k);
+  assert(!result.includes("Methodological notes"));
+  assert(!elements.sources.innerHTML.includes("Published example"));
+  assert(!elements.sources.innerHTML.includes("<p>"));
+  assert(!result.includes("Unique record identifiers"));
+  assert(!result.includes("Blood culture example"));
+  assert(!result.includes("Published use"));
+  if (["clinic", "repeat"].includes(k)) {
+    assert(!result.includes("gradient-boosted trees"));
+    assert(!result.includes("ranger ↗"));
+    assert(result.includes("How the findings affect your study design"));
+  }
   if (k === "culture") {
     const main = result.split("<details")[0];
     assert(main.includes("Logistic regression"));
     assert(!main.includes("Partition before preprocessing"));
-    assert(result.includes("Partition before preprocessing"));
+    assert(!result.includes("Partition before preprocessing"));
     assert(!r.report(sample(k)).warnings.length);
   }
   click({ save: "json" });
@@ -323,7 +334,7 @@ for (let i = 0; i < 24; i++) {
   assert.equal(p.checklist.actions[0][0], i + 1);
   if ([4, 5].includes(i)) assert.deepEqual(p.tools, baseline.tools);
 }
-const starter = r.report(sample("clinic"), r.presets.starter);
+const starter = r.report(sample("clinic"), r.presets.starter, require("./profiles.json").starter);
 assert.deepEqual(starter.checklist.failed, [8, 10, 12]);
 assert.equal(starter.checklist.unknown.length, 9);
 assert(starter.tools.some((t) => t.name === "mice"));
@@ -392,7 +403,7 @@ async function checkImport() {
   choose("support", "limited");
   choose("state", "start");
   assert(elements.results.innerHTML.includes("12/24 passed"));
-  assert(elements.results.innerHTML.includes("Keep all records from one patient"));
+  assert(elements.results.innerHTML.includes("Keep each patient’s visits together"));
   click({ map: "open" });
   assert.equal(elements.guideView.hidden, true);
   click({ map: "close" });
@@ -452,7 +463,7 @@ async function profileChecks() {
     vm.runInNewContext(js, env);
     assert(el.linkbox.innerHTML.includes("Dataset profile"));
     vm.runInNewContext("state=" + JSON.stringify(s) + ";draw()", env);
-    assert(el.results.innerHTML.includes("How the findings affect"));
+    assert.equal(el.results.innerHTML.includes("How the findings affect"), p.implications.length > 0);
     assert.deepEqual(
       JSON.parse(vm.runInNewContext("JSON.stringify(last.implications)", env)),
       p.implications,
@@ -467,7 +478,7 @@ async function profileChecks() {
   assert.equal(a.title, b.title);
   assert.equal(a.checklist.passed, b.checklist.passed);
   assert(a.implications.some((x) => x[0].includes("Check 8")));
-  assert(b.implications.some((x) => x[0].includes("Check 2")));
+  assert(b.implications.some((x) => x[0].includes("repeated identifier")));
   assert.equal(r.report(sample("clinic"), "P".repeat(24), profiles.starter).title, a.title);
   console.log("Automatic handoff and Excel profiles match for all three examples");
 }
@@ -682,7 +693,7 @@ function mapTest() {
     r.presets.repeated,
     require("./profiles.json").repeated,
   );
-  assert(linkedSummary.implications.some(([name]) => name === "Repeated observations"));
+  assert(linkedSummary.implications.some(([name]) => name.includes("repeated identifier")));
   assert(!JSON.stringify(linkedSummary.implications).includes("training fold"));
   assert.equal((elements.diagram.innerHTML.match(/data-branch=/g) || []).length, 32);
   assert(!html.includes("data-aim="));
@@ -744,9 +755,9 @@ function mapTest() {
     assert(r.report({ ...sample("clinic"), target, compete: "no" }).sources.includes(key));
   }
   click({ case: "culture" });
-  assert(elements.results.innerHTML.includes(r.refs.cultureStudy[1]));
+  assert(elements.sources.innerHTML.includes(r.refs.cultureStudy[1]));
   click({ case: "rareReview" });
-  assert(elements.results.innerHTML.includes(r.refs.labAnomaly[1]));
+  assert(elements.sources.innerHTML.includes(r.refs.labAnomaly[1]));
   click({}, "reset");
   console.log(leaves, "map branches and", Object.keys(r.examples).length, "example paths covered");
 }
@@ -832,3 +843,30 @@ assert(!r.literature.contrasts["estimand.subgroup"].papers.includes("rmst"));
 assert(r.literature.contrasts["estimand.subgroup"].papers.includes("benefit"));
 assert(r.literature.contrasts["overlap.poor"].papers.includes("causalML"));
 assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
+
+// Test checklist logic independently of any preset labels or text.
+{
+  const flags = (...ids) => Array.from({ length: 24 }, (_, i) => ids.includes(i + 1) ? "F" : "P").join("");
+  const profile = require("./profiles.json");
+  const clinic = sample("clinic");
+  const hasImputation = (p) => p.tools.some((t) => t.name === "mice");
+  const legacy = r.report(clinic, flags(8));
+  assert(!hasImputation(legacy));
+  assert(!JSON.stringify(legacy.implications).includes("predictor value"));
+  assert(!hasImputation(r.report(clinic, flags(8), profile.reviewed)));
+  assert(!r.report(clinic, flags(5, 6), profile.reviewed).implications.length);
+  assert(!r.report(clinic, flags(), profile.reviewed).warnings.length);
+  const two = { ...profile.starter, missingCells: 2, mostMissing: 2 };
+  const counted = r.report(clinic, flags(12), two);
+  assert(hasImputation(counted));
+  assert(counted.implications[0][0] === "2 missing predictor values");
+  assert(counted.implications[1][0].startsWith("Check 12"));
+  assert(!JSON.stringify(counted.implications).includes("Check 8"));
+  assert(starter.implications[0][0] === "Check 8 · 1 missing predictor value");
+  for (const k of ["effects", "beds", "phenotype"]) {
+    const p = r.report(sample(k), flags(8, 22), two);
+    assert(!hasImputation(p));
+    assert(!JSON.stringify(p.implications).includes("imputer"));
+  }
+  assert(!JSON.stringify(r.report(clinic, flags(4)).implications).includes("patient"));
+}

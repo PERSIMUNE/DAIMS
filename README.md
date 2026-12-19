@@ -87,7 +87,7 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
-Results highlight the suggested method and relevant checklist findings. Expand **Models and software** for tools or **Methodological notes** for the example and additional guidance. The downloadable plan includes the full guidance.
+Results show a candidate method and any relevant checklist findings. The seven examples cover all six aims. **Clinic visits** and **Repeat visits** include synthetic DAIMS reports. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Models and software** for tools or select a superscript for the references.
 
 Choose one primary objective and endpoint per plan. Combine input types, prediction priorities and evaluation settings where applicable. Use separate evaluations for distinct settings. Optional questions refine the guidance. Unanswered questions are omitted from the plan and its exports.
 

@@ -89,8 +89,7 @@ for (const [id, entry] of Object.entries(literature.contrasts)) {
   const label = Array.from(labels.get(id) || []).join(" / ");
   if (!label) throw Error("No option for " + id);
   const example = literature.examples[id];
-  const links = entry.papers.map(citation).join("") + (example ?
-    "<li><b>Published example</b> · " + escape(example[1]) + " " + sourceLink(example[0]) + "</li>" : "");
+  const links = [...entry.papers, ...(example ? [example[0]] : [])].map(citation).join("");
   data.push(
     '<tr data-group="4" data-key="' +
       key +
