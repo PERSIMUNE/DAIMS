@@ -132,7 +132,7 @@ function linked(){
  if(flagged.some(r=>r.check===24))suggestions.push("Possible identifying information detected. Review the source locally before sharing.");
  const screens=rows.length?'<details><summary>Automatic screens · '+flagged.length+' flagged · '+rows.filter(r=>r.result==="Not assessed").length+' not assessed</summary>'+
  rows.map(r=>'<p class="guidehelp">'+r.check+' · '+r.label+' · '+r.result+(r.coverage==="Partial"?" (partial coverage)":"")+'</p>').join("")+
- '<small>See Review in the report for the rules and limitations. A screen flag is separate from the checklist decision.</small></details>':"";
+ '<small>See Review in the report for the rules and limitations. The original finding remains visible after a reviewer changes a decision.</small></details>':"";
  const stats=observations(activeProfile());
  const findings=failed.length?'<details><summary>Failed checklist items</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
  const panel=stats.length?'<details><summary>Dataset profile · '+activeProfile().rows+' rows · '+activeProfile().predictors+' predictors</summary>'+stats.map(t=>'<p class="guidehelp">'+t+'</p>').join("")+'</details>':'<small>Checklist only. No dataset profile in this report.</small>';

@@ -43,6 +43,9 @@ def check(folder):
         assert any("reason" in x.value for x in app.warning)
         app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
+        revised = review_dataset(data, dd, original_text=True)
+        revised.checklist.at[17, "Mark if true"] = "Not applicable"
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(revised.checklist, summary, revised.screens)
         app.selectbox[1].select("Unknown").run()
         html = app.get("iframe")[0].proto.srcdoc
         assert "Private review note 918237" not in html and "systolic_bp" not in html
