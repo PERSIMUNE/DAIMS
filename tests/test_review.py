@@ -129,6 +129,10 @@ class AssistedChecks(unittest.TestCase):
             with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
                 export_review(writer, report, {16: "No dates"}, summary)
             book = load_workbook(out)
+            self.assertEqual(book.active.title, "Results")
+            self.assertEqual(book["Sheet1"].sheet_state, "hidden")
+            self.assertEqual(book.active["C29"].value, "No flag detected")
+            self.assertEqual(book.active["E29"].value, "Pass")
             self.assertEqual(book["Sheet1"]["B17"].value, "Unknown")
             self.assertEqual(book["Sheet1"]["C18"].value, "No")
             self.assertEqual(book["Review"]["B2"].value, "Not applicable")
@@ -202,3 +206,20 @@ class AssistedChecks(unittest.TestCase):
             "dateOfBirth", "2000-01-02", "date and time", **{"Date format": "%Y-%m-%d"}
         )
         self.assertEqual(self.run_checks().screens.at[24, "Screen result"], "Flagged")
+
+    def test_dictionary_rules(self):
+        self.data.loc[0, "visit_type"] = "not collected"
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = (
+            "not collected;patient declined"
+        )
+        self.dd.loc[
+            self.dd["Variable Name"] == "systolic_bp", "Available at prediction"
+        ] = "no"
+        report = self.run_checks()
+        self.assertIn("1 entries match declared", report.notes[22])
+        self.assertIn("unavailable at prediction", report.notes[23])
+
+    def test_basic_screening_identified(self):
+        report = review_dataset(self.data, self.dd, enhanced=False)
+        self.assertIn("Basic rules only", report.notes[24])
+        self.assertEqual(report.screens.at[24, "Coverage"], "Partial")
