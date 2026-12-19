@@ -77,6 +77,30 @@ The dictionary accepts `Predictor` as an alias for `feature`. Check 6 evaluates 
 
 The report contains all 24 checklist items and any informational notes. With `validate_dataset`, checks 16–24 start as `Unknown`. Use `dtype=str` when reading the dataset to preserve formatting that the checks can inspect.
 
+### Clinical machine learning guide
+
+Run `python -m pip install -r requirements.txt` and `streamlit run app.py` from this checkout. Open **Clinical machine learning guide** to start with a research question, try a synthetic example or import an Excel report. If the checklist is active, the guide receives the 24 decisions and aggregate profile directly. You can remove or reconnect the checklist. Save the plan before changing inputs.
+
+The guide follows DAIMS release versioning. Its scope is clinical artificial intelligence and machine learning, including statistical benchmarks and selected causal designs. It does not cover general hypothesis testing, trial planning, generative model development or deployment.
+
+The guide uses explicit rules to suggest preparation steps, candidate methods, software and validation strategies. Confirm the unit of analysis, intended use and outcome. For example, repeated identifiers can reflect separate visits or duplicated observations. The repeated clinic example contains both and deliberately places the outcome before the predictors. Check the source before deciding how to split patients. The checklist total does not determine the suggested model.
+
+The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
+
+The report panel offers possible prediction tasks based on the observed outcome or a descriptive route when classification lacks usable labels. Selecting a suggestion sets only the research aim and target. Confirm the outcome time, sampling, unit of analysis and validation setting. A repeated identifier can indicate visits or duplicate records. The total score never selects a model.
+
+Expand **Analysis and validation options** for preparation, model assumptions, comparisons and evaluation. Grouped validation requires a confirmed grouping unit. A category represented by one row cannot appear in both parts of a disjoint split. DAIMS pauses that classification plan for review. These rules support planning and do not assess clinical performance or fairness.
+
+Results show a candidate method and any relevant checklist findings. The 14 examples cover all six aims and all six prediction outcome types. **Clinic visits** and **Repeat visits** include synthetic DAIMS reports. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Models and software** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
+
+Choose one primary objective and endpoint per plan. Combine input types, prediction priorities and evaluation settings where applicable. Use separate evaluations for distinct settings. Optional questions refine the guidance. Unanswered questions are omitted from the plan and its exports.
+
+Select **Study design flowchart** and choose one of six objectives. Select a task to open the next relevant question directly. Descriptive analyses cover distributions, missing data and relationships between variables without requiring a model. Use outcome prediction for one label per image. Choose image localisation and segmentation for points, boxes or masks. For image inputs, specify the acquisition modality. Under **Genetic, protein and other molecular data**, select the representation available for analysis. Genomic sequence and variant inputs also prompt for the data source. For forecasting, record the number of target time series separately from their observation intervals. One target time series can have many predictors. You can start before splitting the data into training and evaluation sets. **Open guide** keeps existing answers. Selecting a branch starts a new plan and retains any imported report. The worked examples include blood culture positivity and chart review for possible rare disease. An unusual observation warrants investigation and does not establish a diagnosis.
+
+The [evidence map](guide/evidence.md) links questions, checklist findings and suggested tools to the literature. Select a superscript number after any question to read its references. **Back to question** returns to the same field. Software entries link to project pages. Where verified, a separate citation identifies a method, software paper or published use. The [comparative evaluation](evaluation/comparison.md) describes the software checks, their limits and a proposed independent assessment.
+
+Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Both files work offline and differ only in which view opens first. See the [reading guide](guide/references.md) for the search scope and source selection criteria. Run `python check_guide.py` with the app dependencies and Node.js 22 or later to compare the live guide and Excel imports against synthetic examples.
+
 ### Assisted review in this branch
 
 The Streamlit app uses the following optional Python workflow. Install from this checkout for these features. The published v1.0.2 software and Python preview predate assisted review.
