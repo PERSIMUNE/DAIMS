@@ -49,7 +49,7 @@ sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
 <section class="panel pad form" id="study"><h2>Study design</h2><div id="fields"></div></section>
 <section class="panel" id="results" tabindex="-1"></section>
 </div>
-<details id="footnotes" hidden><summary>Question references</summary><ol id="sources"></ol></details>
+<details id="footnotes" hidden><summary>Relevant references</summary><ol id="sources"></ol></details>
 </div>
 </main>
 <script>
@@ -70,7 +70,12 @@ const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse(
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
 const demoReports={clinic:"starter",repeat:"repeated"};
-const menuExamples=["clinic","repeat","beds","monitor","phenotype","scan","effects"];
+const exampleGroups=[
+ ["With a DAIMS checklist",Object.keys(demoReports)],
+ ["Prediction by outcome type",["bp","visits","severity","rhythm","relapse"]],
+ ["Prediction with different data sources",["combined","gut"]],
+ ["Other research aims",["beds","monitor","phenotype","scan","effects"]]
+];
 const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
@@ -205,7 +210,7 @@ function questionNote(q,n){
  const chosen=values.map(value=>contrast(q,value,state)).filter(Boolean);
  const links=chosen.length?chosen.flatMap(x=>x.example?[...x.papers,x.example]:x.papers):literature.rules[q.k][2].map(paper);
  const distinct=Array.from(new Map(links.map(p=>[p.url,p])).values());
- return '<li id="note-'+q.k+'" tabindex="-1"><strong>'+q.label+'</strong>'+distinct.map(paperLink).join("")+'<a class="back" href="#cite-'+q.k+'" aria-label="Back to question '+n+'">↑ Back to question</a></li>';
+ return '<li id="note-'+q.k+'" tabindex="-1" aria-label="References for question '+n+'">'+distinct.map(paperLink).join("")+'<a class="back" href="#cite-'+q.k+'" aria-label="Back to question '+n+'">↑ Back to question</a></li>';
 }
 function jumpToNote(e){
  const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"]');
@@ -265,7 +270,11 @@ function renderPlanFields(qs){
  (showOptional?'<details id="refine" '+(open?'open':'')+'><summary>'+heading+' (optional)</summary>'+optional.map((q,i)=>renderQuestion(q,core.length+i+1,true)).join("")+'</details>':'');
 }
 function draw(){
- $("cases").innerHTML='<option value="">Try an example…</option>'+menuExamples.map(k=>'<option value="'+k+'" '+(k===example?'selected':'')+'>'+examples[k][0]+(demoReports[k]?' · includes DAIMS checklist':'')+'</option>').join("");
+ $("cases").innerHTML='<option value="">Try an example…</option>'+exampleGroups.map(([group,keys])=>
+  '<optgroup label="'+group+'">'+keys.map(k=>
+   '<option value="'+k+'" '+(k===example?'selected':'')+'>'+examples[k][0]+(demoReports[k]?' · includes DAIMS checklist':'')+'</option>'
+  ).join("")+'</optgroup>'
+ ).join("");
  $("study").hidden=!state.goal;
  $("workspace").className=state.goal?"layout":"welcome";
  $("reset").hidden=!state.goal&&!source;

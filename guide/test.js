@@ -174,7 +174,14 @@ function click(dataset, id = "") {
   events.click({ target: { closest: () => ({ dataset, id }) } });
 }
 assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || []).length, 2);
-assert.equal((elements.cases.innerHTML.match(/<option/g) || []).length, 8);
+const menuKeys = [...elements.cases.innerHTML.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+assert.equal(new Set(menuKeys).size, 14);
+assert.equal(menuKeys.length, 14);
+assert.deepEqual(menuKeys.slice(0, 2), ["clinic", "repeat"]);
+const menuStates = menuKeys.map(sample);
+assert.deepEqual(new Set(menuStates.map((s) => s.goal)), new Set(Object.keys(r.goals)));
+assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(Object.keys(r.targets)));
+assert(html.includes("<summary>Relevant references</summary>"));
 for (const k in r.examples) {
   click({ case: k });
   assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
@@ -211,6 +218,7 @@ for (const k in r.examples) {
   assert(!result.includes("Assess sample size requirements before tuning"));
   assert(!result.includes("Methodological notes"));
   assert(!elements.sources.innerHTML.includes("Published example"));
+  for (const q of r.questions(sample(k))) assert(!elements.sources.innerHTML.includes(q.label));
   assert(!elements.sources.innerHTML.includes("<p>"));
   assert(!result.includes("Unique record identifiers"));
   assert(!result.includes("Blood culture example"));
