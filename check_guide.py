@@ -48,7 +48,7 @@ def check(folder):
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")
         report = review_dataset(data, dd, original_text=True)
         report.checklist.at[16, "Mark if true"] = "Not applicable"
-        assert html == render_guide(report.checklist, summary)
+        assert html == render_guide(report.checklist, summary, report.screens)
         with pd.ExcelWriter(
             folder / f"{stage}-assisted.xlsx", engine="xlsxwriter"
         ) as writer:

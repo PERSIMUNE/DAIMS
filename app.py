@@ -178,7 +178,7 @@ with checklist_tab:
 
 with guide_tab:
     st.caption("Save your plan before changing the checklist, as changes can reset the guide.")
-    st.iframe(render_guide(sheet_out, summary), height=960, alt="Clinical machine learning guide")
+    st.iframe(render_guide(sheet_out, summary, report.screens if sheet_out is not None else None), height=960, alt="Clinical machine learning guide")
 
 citation = "@article{marandi2025daims,\n" \
 + "\t title={Datasheets for AI and medical datasets (DAIMS): a data validation and documentation framework before machine learning analysis in medical research}, \n" \

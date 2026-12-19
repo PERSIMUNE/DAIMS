@@ -82,7 +82,7 @@ async function readReport(buffer) {
     const tab = await xml("xl/worksheets/sheet" + num + ".xml"),
       rows = new Map();
     for (const [, attrs, content] of tab.matchAll(/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const address = /\br="([A-E])(\d+)"/.exec(attrs);
+      const address = /\br="([A-G])(\d+)"/.exec(attrs);
       if (!address || !content) continue;
       let [, col, r] = address;
       if (+r > 500) bad();
@@ -144,12 +144,17 @@ async function readReport(buffer) {
         ids = t.get(3).B;
     }
   }
-  // Assisted exports put Review after the optional profile. Read decisions only.
+  // Keep only fixed decision and screen codes. Discard text and comments.
+  let screens = "";
   const index = entries.has("xl/worksheets/sheet4.xml") ? 4 : 2;
   if (entries.has("xl/worksheets/sheet" + index + ".xml")) {
     const t = await sheet(index);
     if (t.get(1)?.D === "Evidence") {
       if (t.size !== 10 || t.get(1)?.E !== "Reviewer comment") bad();
+      const hasScreens = t.get(1).F === "Screen result";
+      if (hasScreens && t.get(1).G !== "Coverage") bad();
+      const status = new Map([["Flagged","F"],["No flag detected","C"],["Not assessed","U"]]);
+      const coverage = new Map([["Rule applied","A"],["Partial","P"],["None","N"]]);
       const codes = new Map([
         ["Pass", "P"],
         ["Fail", "F"],
@@ -161,6 +166,11 @@ async function readReport(buffer) {
         const row = t.get(n - 14),
           value = codes.get(row?.B);
         if (!value || Number(row.A) !== n || code[n - 1] !== ("RN".includes(value) ? "U" : value)) bad();
+        if (hasScreens) {
+          const result = status.get(row.F), scope = coverage.get(row.G);
+          if (!result || !scope || (scope==="N") !== (result==="U")) bad();
+          screens += result + scope;
+        }
         code[n - 1] = value;
       }
     }
@@ -179,6 +189,6 @@ async function readReport(buffer) {
       if (!profile) bad();
     }
   }
-  return { code: code.join(""), ids, target, profile };
+  return { code: code.join(""), ids, target, profile, screens };
 }
 if (typeof module !== "undefined") module.exports = readReport;

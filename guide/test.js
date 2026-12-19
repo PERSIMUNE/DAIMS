@@ -511,6 +511,11 @@ async function assisted() {
     const summary = await context.readReport(fixture(stage + "-assisted.xlsx"));
     const minimal = await context.readReport(fixture(stage + "-minimal.xlsx"));
     assert.equal(minimal.code, summary.code);
+    assert.equal(minimal.screens,summary.screens);
+    if(stage!=="reviewed") assert.equal(vm.runInNewContext("demoScreens."+stage,context),summary.screens);
+    assert.match(summary.screens,/^(?:UN|[FC][AP]){9}$/);
+    if(stage==="starter") assert.equal(summary.screens[12],"F");
+    if(stage==="repeated") assert.equal(summary.screens[14],"F");
     assert.equal(minimal.profile, null);
     const c = r.report(sample("clinic"), summary.code, summary.profile).checklist;
     assert.equal(c.passed, stage === "reviewed" ? 15 : 12);
@@ -536,6 +541,8 @@ async function assisted() {
     vm.runInNewContext(js, env);
     assert(el.linkbox.innerHTML.includes("Current checklist"));
     assert(el.linkbox.innerHTML.includes("1 not applicable"));
+    assert(el.linkbox.innerHTML.includes("Automatic screens"));
+    assert(!el.linkbox.innerHTML.includes("Private review note"));
     const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
     assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(summary)));
     const state = sample(stage === "repeated" ? "repeat" : "clinic");

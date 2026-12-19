@@ -70,6 +70,9 @@ const hints={
 let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
+// Snapshots checked against fresh exports in guide/test.js.
+const demoScreens={starter:"UNCPCAUNCPCAFACACA",repeated:"UNCPCAUNCACACAFACA"};
+const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
 const demoReports={clinic:"starter",repeat:"repeated"};
@@ -83,13 +86,23 @@ const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checkli
 $("current").hidden=!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
 function codeNow(){return imported?.code||presets[source]||""}
+function screeningRows(){
+ const codes=imported?.screens||demoScreens[source];
+ if(!/^(?:UN|[FC][AP]){9}$/.test(codes))return [];
+ const labels=["Date format","Decimal notation","Non-Latin letters","Approved codes","Units and label case","Numeric values and dates","Missing markers or reason labels","Identifier or predictor patterns","Potential identifiers"];
+ return labels.map((label,i)=>({
+  check:i+16,label,
+  result:({F:"Flagged",C:"No flag detected",U:"Not assessed"})[codes[i*2]],
+  coverage:({A:"Rule applied",P:"Partial",N:"None"})[codes[i*2+1]]
+ }));
+}
 function linked(){
  const codes=codeNow();
  $("current").hidden=source==="live"||!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
  if(!codes){$("linkbox").innerHTML="";return}
  const failed=checks.filter((x,i)=>codes[i]==="F").map(x=>x[0]);
  const summary=choices[source]+" · "+[...codes].filter(x=>x==="P").length+"/24 passed";
- const flagText=failed.length?failed.length+" flagged ·":"No failed items ·";
+ const flagText=failed.length?failed.length+" failed ·":"No failed items ·";
  const unknown=[...codes].filter(x=>x==="U").length;
  const detail=["R","N"].map((x,i)=>[...codes].filter(v=>v===x).length+" "+["require review","not applicable"][i]).join(" · ");
  const z=activeProfile(),suggestions=[];
@@ -113,13 +126,19 @@ function linked(){
  }
  if(!last && (z?.repeatedIDs || imported?.ids==="repeated"))
   suggestions.push("At least one identifier repeats. If these are visits, distinguish prediction for new patients from prediction at later visits.");
+ const rows=screeningRows();
+ const flagged=rows.filter(r=>r.result==="Flagged");
+ if(flagged.some(r=>r.check===24))suggestions.push("Possible identifying information detected. Review the source locally before sharing.");
+ const screens=rows.length?'<details><summary>Automatic screens · '+flagged.length+' flagged · '+rows.filter(r=>r.result==="Not assessed").length+' not assessed</summary>'+
+ rows.map(r=>'<p class="guidehelp">'+r.check+' · '+r.label+' · '+r.result+(r.coverage==="Partial"?" (partial coverage)":"")+'</p>').join("")+
+ '<small>See Review in the report for the rules and limitations. A screen flag is separate from the checklist decision.</small></details>':"";
  const stats=observations(activeProfile());
- const findings=failed.length?'<details><summary>Flagged checks</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
+ const findings=failed.length?'<details><summary>Failed checklist items</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
  const panel=stats.length?'<details><summary>Dataset profile · '+activeProfile().rows+' rows · '+activeProfile().predictors+' predictors</summary>'+stats.map(t=>'<p class="guidehelp">'+t+'</p>').join("")+'</details>':'<small>Checklist only. No dataset profile in this report.</small>';
  const message=suggestions.length?'<p>'+suggestions.join(" ")+'</p>':"";
  const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong> · '+action+'</p>');
  const impact=first+(others.length?'<details><summary>Other relevant findings</summary>'+others.join("")+'</details>':"");
- $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unreviewed · '+detail+'.</p>'+findings+panel+'</details></section>';
+ $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+screens+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unreviewed · '+detail+'.</p>'+findings+panel+'</details></section>';
 }
 function attach(info,type){
  if(example||imported){state={};example=""}
@@ -143,11 +162,11 @@ $("upload").onchange=async e=>{
 $("current").onclick=()=>{
  if(!/^[PFU]{15}[PFURN]{9}$/.test(liveCode))return;
  const [target,ids]=liveHints.split(",");
- serial++;attach({code:liveCode,target,ids,profile:liveProfile},"live")
+ serial++;attach({code:liveCode,target,ids,profile:liveProfile,screens:liveScreens},"live")
 };
 if(/^[PFU]{15}[PFURN]{9}$/.test(liveCode)){
  const [target,ids]=liveHints.split(",");
- imported={code:liveCode,target,ids,profile:liveProfile};source="live"
+ imported={code:liveCode,target,ids,profile:liveProfile,screens:liveScreens};source="live"
 }
 function activeProfile(){return imported?.profile||demoProfiles[source]||null}
 function clearReport(){
@@ -380,10 +399,12 @@ function download(format){
   sources:sources.map(k=>refs[k]),
   decisionReading:decisionReading.map(({id,topic,papers})=>({id,topic,papers})),
   answerReasons:answerReasons.map(({id,question,answer,papers,example})=>({id,question,answer,papers:example?[...papers,{label:example.label,url:example.url}]:papers}))};
+ if(p.checklist && screeningRows().length)p.checklist.screens=screeningRows();
  p.references=Array.from(bibliography.values(),({number,label,url})=>({number,label,url}));
  const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
   ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),
+  ...(p.checklist?.screens?["## Automatic screening (separate from scoring)",...p.checklist.screens.map(r=>"- "+r.check+" · "+r.label+" · "+r.result+" · "+r.coverage)]:[]),
   ...(p.options.length?["## Analysis and validation options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
   "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
   ...(p.tools.length?["## Models and software",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
