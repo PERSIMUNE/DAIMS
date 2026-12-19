@@ -101,7 +101,7 @@ Set `original_text=True` only for preserved source strings, as in the CSV exampl
 | 21 | Review check 11 and 15 flags, numeric parsing and date order. Optionally add **Not before** to an end-date dictionary row with the start column name. Both need supported formats. |
 | 22 | Counts of missing markers and selected English labels prompt investigation of missingness. The mechanism cannot be inferred from those counts. |
 | 23 | Review repeated identifiers and potentially administrative or post-index predictor names against the study protocol. |
-| 24 | Selected column names and email, telephone and identity-number patterns prompt review. False positives and omissions are possible. |
+| 24 | Selected column names and email, telephone and identity-number patterns prompt review. Values verified against a declared date format are skipped by the contact pattern. Date field names are still screened. Dates and combinations of fields can identify people. False positives and omissions are possible. |
 
 All nine screens run without manual input. **Flagged** identifies a possible issue. **No flag detected** applies only to the stated rule. **Not assessed** means the required data or specification was unavailable. Coverage refers to the rule. **Partial** indicates gaps in its inputs. Rule application cannot establish clinical correctness, relevance or anonymity.
 

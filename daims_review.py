@@ -19,7 +19,7 @@ GUIDANCE = {
     21: "Only specified constraints and statistical extremes are checked. Verify flags at source before editing records.",
     22: "Markers do not establish why data are missing. Check whether reasons were recorded correctly.",
     23: "Names cannot establish relevance or timing. Check the study protocol and intended use.",
-    24: "Patterns can miss names, free text and identifying combinations. A negative screen cannot certify de-identification.",
+    24: "Patterns can miss names, dates, free text and identifying combinations. A negative screen cannot certify de-identification.",
 }
 SCOPE = {
     16: "Preserved date strings against supported dictionary formats",
@@ -278,7 +278,14 @@ def review_dataset(data, dictionary, *, original_text=False):
         if SENSITIVE.search(name):
             alerts.add(24)
             flag(24, col, "Potential identifying field name.")
-        hits = int(values.str.contains(CONTACT).sum())
+        # A verified date such as 2025-02-20 also matches an eight-digit
+        # phone pattern. Still screen the field name and any unparsed values.
+        contact_values = values
+        if key in dates:
+            contact_values = values[
+                ~values.isin({v for v, dt in parsed.items() if dt is not None})
+            ]
+        hits = int(contact_values.str.contains(CONTACT).sum())
         if hits:
             alerts.add(24)
             flag(
