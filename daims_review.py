@@ -164,6 +164,8 @@ def review_dataset(
         expected = {
             k for k, r in fields.items() if r["variable type"].strip().lower() == kind
         }
+        if not expected and names.keys() == fields.keys():
+            continue
         if not expected or expected - names.keys() or names.keys() - fields.keys():
             complete[n] = False
             flag(n, "Coverage", "No applicable columns or incomplete column mapping.")
@@ -416,7 +418,7 @@ def review_dataset(
             flag(
                 24, col, f"{hits} possible email, telephone or identity number matches."
             )
-    if complete[17] and not decimal_seen and 17 not in failed:
+    if complete[17] and 17 in screened and not decimal_seen and 17 not in failed:
         complete[17] = False
         flag(17, "Coverage", "No decimal separator observed. Confirm applicability.")
     for key, row in fields.items():
@@ -476,9 +478,9 @@ def review_dataset(
     if not len(data):
         partial.update(GUIDANCE)
     # A violation is sufficient to fail. Passing requires observed evidence.
-    screened.update(alerts)
     automatic_rows = {}
     alerts.update(failed)
+    screened.update(alerts)
     partial.update(n for n, ok in complete.items() if not ok)
     for n, help_text in GUIDANCE.items():
         if n in alerts:
@@ -505,7 +507,7 @@ def review_dataset(
         )
         automatic_rows[n] = [result, coverage, scope[n], help_text]
         report.notes[n] = "\n".join(
-            [f"{result} · {coverage} · {scope[n]}", *evidence[n], help_text]
+            [f"Initial decision: {status}", f"{result} · {coverage} · {scope[n]}", *evidence[n], help_text]
         )
         sheet.at[n, "Notification"] = report.notes[n]
     report.screens = pd.DataFrame.from_dict(

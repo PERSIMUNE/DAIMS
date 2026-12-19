@@ -15,7 +15,7 @@ Use the [online app](https://daims-app.streamlit.app/) to run the automated chec
 ## Key Features  
 
 1. **Comprehensive Checklist**  
-   A 24-point checklist that covers common data standardization requirements. A subset of these checks is automated by the DAIMS software tool to validate dataset readiness.  
+   A 24-point checklist that covers common data standardization requirements. The app and `review_dataset` screen all 24 items. The original `validate_dataset` interface scores the first 15.
 
 2. **Data Documentation Form**  
    An extended documentation form designed to capture essential metadata, pose relevant research questions, and ensure datasets are well-prepared for ML analysis.  
