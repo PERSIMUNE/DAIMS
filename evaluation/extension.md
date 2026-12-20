@@ -43,10 +43,18 @@ The table describes the final run on macOS arm64 with Python 3.12.16, pandas 3.1
 
 Select **Try an example** and choose a study under **Public data**. The report supplies the aggregate characteristics and check results. The example supplies the research question and design choices. To see the difference, reset the guide and import the corresponding workbook without selecting an example.
 
-* **Hospital readmissions.** Change the evaluation setting from repeated observations per patient to one observation per patient. The guide pauses because the report contains repeated patient identifiers. [Strack et al. (2014)](https://doi.org/10.1155/2014/781670) also addressed dependence, keeping the first encounter per patient and modelling early readmission as a binary outcome. Our illustration retains all encounters, groups by patient for evaluation and treats the three labels as unordered. Grouping during evaluation alone does not account for dependence during estimation.
-* **Weekly influenza detections.** The example uses the latest observation as a one-week baseline. Change the calendar pattern answer to compare a seasonal baseline. [Newman et al. (2018)](https://doi.org/10.1371/journal.pone.0193263) studied seasonality including Denmark using monthly summaries of earlier weekly FluNet data. [Kramer and Shaman (2019)](https://doi.org/10.1371/journal.pcbi.1006742) combined FluNet positivity with syndromic data to forecast peak timing and intensity. Neither evaluated this Danish one-week baseline.
+* **Hospital readmissions.** Change the evaluation setting from repeated observations per patient to one observation per patient. The guide pauses because the report contains repeated patient identifiers.
+* **Weekly influenza detections.** The example uses the latest observation as a baseline for the following week. Change the calendar pattern answer to see the seasonal baseline. The guide does not fit or evaluate either forecast.
 
-These are methodological comparisons. The published results do not validate the guide.
+### Published studies and scope of the comparison
+
+**Repeated hospital encounters.** [Strack et al. (2014), Methods](https://doi.org/10.1155/2014/781670) addressed dependence by retaining the first encounter per patient. After excluding deaths and discharges to hospice, they analysed 69,984 encounters using binary logistic regression for 30-day readmission. The DAIMS example retains all 101,766 encounters and treats the three recorded readmission categories as unordered. It suggests multinomial logistic regression and grouping by patient during evaluation. This grouping prevents overlap between patients in training and evaluation sets. Dependence during model fitting requires separate consideration.
+
+**Influenza forecasting.** [Kramer and Shaman (2019), Methods](https://doi.org/10.1371/journal.pcbi.1006742) combined weekly FluNet test positivity with FluID syndromic counts to forecast epidemic peak timing and intensity across 64 countries. The DAIMS example instead asks how many influenza detections the Danish non-sentinel system will report next week, using 365 weekly observations from 2018 to 2024.
+
+**Background on seasonality.** [Newman et al. (2018), Table 1, p. 4](https://doi.org/10.1371/journal.pone.0193263) included Denmark among 118 countries in a global analysis of FluNet data from 2011 to 2016. They summarised weekly reports as monthly proportions to describe seasonal patterns. Their observation period does not overlap with the Danish example. They did not evaluate forecasts.
+
+These studies provide context for the examples. None independently validated the DAIMS recommendations.
 
 ## Reproduction
 
