@@ -108,6 +108,14 @@ def assessment_title(status):
     c = assessment_counts(status)
     if c["unknown"]:
         raise ValueError("Expected automatic results for every item.")
+    if not c["assessed"]:
+        return "DAIMS score: unavailable (no applicable checks)"
+    passed, total = c["passed"], c["assessed"]
+    return f"DAIMS score: {passed / total:.1%} ({passed}/{total} applicable checks passed)"
+
+
+def assessment_summary(status):
+    c = assessment_counts(status)
     return f"{len(status)} checks · {c['passed']} passed · {c['failed']} failed · {c['inapplicable']} not applicable"
 
 
@@ -811,19 +819,13 @@ def export_review(writer, report, comments=None, profile=None):
             "valign": "vcenter",
         }
     )
-    front.merge_range(
-        "A1:D1",
-        "DAIMS  |  " + assessment_title(results["Automatic screening result"]),
-        title,
-    )
-    front.merge_range(
-        "A2:D2",
-        "Fail indicates a detected issue or missing evidence required by the rule. See Notification for the reason.",
-        subtitle,
-    )
+    status = results["Automatic screening result"]
+    front.merge_range("A1:D1", assessment_title(status), title)
+    front.merge_range("A2:D2", assessment_summary(status), subtitle)
     front.merge_range(
         "A3:D3",
-        "Pass applies to the stated rule only. Not applicable means the rule does not apply to these data.",
+        "Pass applies only to the stated rule. Fail indicates an issue or missing evidence. "
+        "Not applicable checks are excluded from the score.",
         subtitle,
     )
     front.set_row(0, 32)

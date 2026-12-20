@@ -11,7 +11,7 @@ import io
 
 from daims import NA_VALUES
 from daims_profile import profile
-from daims_review import review_dataset, export_review, results_table, assessment_title
+from daims_review import review_dataset, export_review, results_table, assessment_title, assessment_summary
 
 #for downloading excel sheet
 buffer = io.BytesIO()
@@ -112,7 +112,8 @@ else:
 st.subheader("Checklist results")
 if flag_data == 1 and flag_dd == 1:
     results = sheet_out["Mark if true"]
-    st.write(assessment_title(results))
+    st.markdown(f"**{assessment_title(results)}**")
+    st.write(assessment_summary(results))
 else:
     st.write("Upload data and data dictionary to begin.")
 
