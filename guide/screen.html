@@ -72,7 +72,7 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={starter:"NNNNCPUNCPCAFACACA",repeated:"NNNNNNUNCACANNCACA"};
+const demoScreens={starter:"NNNNNNUNCPCAFACACA",repeated:"NNNNNNUNCACANNCACA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
@@ -86,7 +86,7 @@ const exampleGroups=[
 const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-const demoDecisions={starter:"PPPPPPPFPFPFPNPNNUUUPFPP",repeated:"PFPFPFPPPPPPPNPNNNUPPNPP"};
+const demoDecisions={starter:"PPPPPPPFPFPFPNPNNNFFPFPP",repeated:"PFPFPFPPPPPPPNPNNNFPPNPP"};
 function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];

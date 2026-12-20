@@ -6,21 +6,21 @@ This descriptive software evaluation tested whether changes in column order, obs
 
 ## Methods
 
-We read source values as strings and constructed data dictionaries in [public_examples.py](public_examples.py). The script checks the SHA-256 digest of each extracted file and of daims.py from tag v1.0.2. We ran that release and the revised workflow with enhanced screening on the same inputs in each scenario. The original count uses a fixed denominator of 24. The revision reports passes among assessed items and coverage among applicable items. Unknowns reduce coverage. We supplied no manual decisions. The dictionaries specify roles, types and selected categorical levels. We supplied days for survival time and left continuous ranges unspecified. Counts depend on the dictionary. They cannot rank datasets or measure improvement across versions.
+We read source values as strings and constructed data dictionaries in [public_examples.py](public_examples.py). The script checks the SHA-256 digest of each extracted file and of daims.py from tag v1.0.2. We ran that release and the revised workflow with enhanced screening on the same inputs in each scenario. The original count uses a fixed denominator of 24. The revision counts passes, failures and inapplicable rules across all 24 checks. A failure includes missing prerequisites as well as detected violations. For example, an absent reference range fails the requirement to verify bounds. It does not establish an out-of-range measurement. We supplied no manual decisions. The dictionaries specify roles, types and selected categorical levels. We supplied days for survival time and left continuous ranges unspecified. Counts depend on the dictionary. They cannot rank datasets or measure improvement across versions.
 
 We supplied the guide with the resulting decisions and aggregate counts. We started from the clinic prediction example, including a tabular input, a limited information setting and a planning-stage analysis. Investigator answers are illustrative assumptions, including the availability of predictors and the outcome definition. We changed the unit of evaluation, completeness of follow-up and outcome type as indicated below. A pause means the guide withheld model candidates pending clarification.
 
 ## Results
 
-| Scenario | Rows | v1.0.2 passes | Revised passes / assessed | Assessed / applicable | Guide response |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Wisconsin source | 569 | 11/24 | 14/18 | 18/21 | Logistic regression |
-| Wisconsin outcome last | 569 | 12/24 | 15/18 | 18/21 | Logistic regression |
-| Parkinson's, Recording ID | 195 | 10/24 | 13/18 | 18/21 | Logistic regression with no detected grouping conflict |
-| Parkinson's, Subject ID, independent rows | 195 | 9/24 | 12/18 | 18/21 | Pause for repeated identifiers |
-| Parkinson's, Subject ID, grouped | 195 | 9/24 | 12/18 | 18/21 | Logistic regression with grouped evaluation |
-| Heart failure, incomplete 90-day labels | 299 | 10/24 | 14/16 | 16/19 | Pause for incomplete follow-up |
-| Heart failure, time to death | 299 | 9/24 | 13/16 | 16/19 | Survival analysis |
+| Scenario | Rows | v1.0.2 passes | Pass | Fail | Not applicable | Guide response |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Wisconsin source | 569 | 11/24 | 14 | 7 | 3 | Logistic regression |
+| Wisconsin outcome last | 569 | 12/24 | 15 | 6 | 3 | Logistic regression |
+| Parkinson's, Recording ID | 195 | 10/24 | 13 | 8 | 3 | Logistic regression with no detected grouping conflict |
+| Parkinson's, Subject ID, independent rows | 195 | 9/24 | 12 | 9 | 3 | Pause for repeated identifiers |
+| Parkinson's, Subject ID, grouped | 195 | 9/24 | 12 | 9 | 3 | Logistic regression with grouped evaluation |
+| Heart failure, incomplete 90-day labels | 299 | 10/24 | 14 | 5 | 5 | Pause for incomplete follow-up |
+| Heart failure, time to death | 299 | 9/24 | 13 | 6 | 5 | Survival analysis |
 
 Within items 1 to 15, item 11 changed in every scenario because no numeric bounds were supplied. Items 2 and 5 also changed for heart failure, where no identifier was specified. Item 7 addresses numeric syntax and item 17 decimal notation. Related checks can flag the same source error. See the [screening controls and remaining false alarms](screening.md).
 

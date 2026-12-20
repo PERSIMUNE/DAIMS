@@ -51,15 +51,12 @@ def check(folder):
         for upload, path in zip(app.get("file_uploader"), paths):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
-        assert not app.exception and app.selectbox[0].value == "Not applicable"
-        app.selectbox[1].select("Unknown").run()
-        assert any("reason" in x.value for x in app.warning)
+        assert not app.exception
+        table = app.dataframe[-1].value
+        assert list(table.columns) == ["Checklist item", "Automatic screening result", "Notification"]
+        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable"}
         app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
-        revised = review_dataset(data, dd, original_text=True)
-        revised.checklist.at[17, "Mark if true"] = "Unknown"
-        assert app.get("iframe")[0].proto.srcdoc == render_guide(revised.checklist, summary, revised.screens)
-        app.selectbox[1].select("Not applicable").run()
         html = app.get("iframe")[0].proto.srcdoc
         assert "Private review note 918237" not in html and "systolic_bp" not in html
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")

@@ -531,7 +531,7 @@ async function assisted() {
   for (const endpoint of ["count", "survival"]) {
     const file = await context.readReport(fixture(endpoint + ".xlsx"));
     assert.deepEqual(r.profileRoutes(file.profile).predict,[endpoint]);
-    assert.equal(file.code[10],"U");
+    assert.equal(file.code[10],"F");
   }
   for (const stage of ["starter", "reviewed", "repeated"]) {
     const summary = await context.readReport(fixture(stage + "-assisted.xlsx"));
@@ -552,10 +552,11 @@ async function assisted() {
     if (enhanced && stage !== "reviewed")
       assert.equal(summary.code,vm.runInNewContext("demoDecisions."+stage,context));
     assert.equal(c.passed, (stage === "reviewed" ? 14 : 11) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
-    assert.deepEqual(c.na, stage === "starter" ? [14,16,17] : [14,16,17,18,22]);
+    assert.deepEqual(c.na, stage === "starter" ? [14,16,17,18] : [14,16,17,18,22]);
     assert.equal(c.review.length, 0);
     assert(!c.actions.some((x) => x[0] === 16));
-    assert.equal(c.unknown.includes(24),!enhanced);
+    assert.equal(c.unknown.length,0);
+    assert.equal(c.passed + c.failed.length + c.na.length,24);
     const el = {},
       doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
     const env = {
