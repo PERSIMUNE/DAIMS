@@ -501,6 +501,11 @@ checkImport().catch((e) => {
   process.exitCode = 1;
 });
 async function profileChecks() {
+  for (const [name, code] of [["reviewed", "P"], ["unreviewed", "F"]]) {
+    const file = await context.readReport(fixture("all-checks/" + name + "-report.xlsx"));
+    assert.equal(file.code, code.repeat(24));
+    assert.equal(file.profile.rows, 100);
+  }
   const profiles = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
   for (const k of Object.keys(profiles)) {
     const file = await context.readReport(fixture(k + "-report.xlsx"));

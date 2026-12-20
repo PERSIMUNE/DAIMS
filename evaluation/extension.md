@@ -39,6 +39,10 @@ Three fresh Python processes per input size, using prefixes of the five-column p
 
 The table describes the final run on macOS arm64 with Python 3.12.16, pandas 3.1.2 and Node.js 25.8.1. Decisions were identical across repetitions for each size. A preceding three-run series gave the same decisions and guide outputs. These timings do not predict performance on wide tables, unstructured text or hosted servers.
 
+## Additional demonstration of all 24 checks
+
+A separate [paired example](../examples/all-checks/) extends the synthetic control with a standard English note and a categorical field with a declared reason for nonresponse. All 24 checks applied and passed. We then introduced simultaneous violations to exercise all 24 failures. Removing the undocumented column alone restored check 1 and left 23 failures. These constructed cases reuse the control records and are excluded from the individual challenge counts.
+
 ## Public examples in the guide
 
 Select **Try an example** and choose a study under **Public data**. The report supplies the aggregate characteristics and check results. The example supplies the research question and design choices. To see the difference, reset the guide and import the corresponding workbook without selecting an example.

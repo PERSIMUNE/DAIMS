@@ -89,6 +89,8 @@ Run `python study_guide.py` to build `DAIMS-guide.html` and `DAIMS-map.html`. Bo
 
 ### Automatic screening and optional review
 
+[Try all 24 checks](examples/all-checks/) with two versions of the same 100 synthetic visits. Every check applies in both versions. The unreviewed copy triggers 24 failures and the reviewed reference passes all 24 checks.
+
 Install the screening packages with `python -m pip install ".[screening]"` from this checkout. The Streamlit requirements include these packages. The Python example below requires them explicitly. With the default `enhanced=None`, missing extras select the basic rules and report partial coverage. Use `enhanced=False` for the basic rules only.
 
 Checks 8–15 use pandas and NumPy for missing markers, empty records, dictionary coverage, ranges, categories, rare levels, pairwise correlations and extreme values. The 5% category threshold, absolute correlation above 0.999 and three-interquartile-range fences are DAIMS conventions. Investigate flags in context before grouping categories or excluding observations. Checks 16–17 use Python date parsing and source-text decimal rules.

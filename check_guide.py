@@ -9,6 +9,7 @@ from daims import validate_dataset
 from daims_profile import profile, write_profile
 from daims_review import review_dataset, export_review
 from study_guide import render_guide
+from evaluation.all_checks import main as generate_all_checks
 
 ROOT = Path(__file__).resolve().parent
 SAMPLE = ROOT / "examples" / "synthetic-clinic"
@@ -96,6 +97,17 @@ def check(folder):
             folder / f"{stage}-minimal.xlsx", engine="xlsxwriter"
         ) as writer:
             export_review(writer, report, {16: "No dates"})
+    paired = folder / "all-checks"
+    generate_all_checks(paired)
+    for name, result, score in [("reviewed", "Pass", "100.0%"), ("unreviewed", "Fail", "0.0%")]:
+        for upload, kind in zip(app.get("file_uploader"), ("data", "dictionary")):
+            path = paired / f"{name}-{kind}.csv"
+            assert path.read_bytes() == (SAMPLE.parent / "all-checks" / path.name).read_bytes()
+            upload.clear().upload(path.name, path.read_bytes(), "text/csv")
+        app.run()
+        assert not app.exception
+        assert app.dataframe[-1].value.iloc[:, 1].tolist() == [result] * 24
+        assert any(f"DAIMS score: {score} (" in el.value for el in app.markdown)
     subprocess.run(["node", "test.js", str(folder)], cwd=ROOT / "guide", check=True)
 
 
