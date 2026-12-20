@@ -11,7 +11,7 @@ import io
 
 from daims import NA_VALUES
 from daims_profile import profile
-from daims_review import review_dataset, export_review, STATUSES
+from daims_review import review_dataset, export_review, STATUSES, assessment_title
 
 #for downloading excel sheet
 buffer = io.BytesIO()
@@ -102,8 +102,8 @@ if flag_data == 1 and flag_dd == 2:
         automated = sheet_out.index <= 15
 
         for number, row in sheet_out.loc[automated].iterrows():
-            passed = row["Mark if true"] == "Pass"
-            status = ":green[Yes]" if passed else ":red[NO]"
+            decision = row["Mark if true"]
+            status = {"Pass":":green[Pass]", "Fail":":red[Fail]"}.get(decision,decision)
             st.write(f'{number}) {row["Item"]}: {status}')
             notification = row["Notification"]
             if notification:
@@ -138,12 +138,12 @@ else:
     st.write("Upload data and data dictionary to begin.")
 
 #scoring
-st.subheader("Checklist Scoring")
+st.subheader("Checklist results")
 if flag_data == 1 and flag_dd == 1:
     results = sheet_out["Mark if true"]
     st.write(" · ".join(f"{status} {int((results == status).sum())}" for status in STATUSES))
-    st.write(f"Checklist items passed · {int((results == 'Pass').sum())}/24")
-    st.caption("Only Pass adds a point. The denominator includes unresolved and inapplicable items. Automatic decisions can change the initial count compared with earlier versions. This count does not measure model suitability.")
+    st.write(assessment_title(results))
+    st.caption("Coverage counts assessed checks among applicable checks. Review failures individually. A high pass count cannot certify privacy or study suitability.")
 else:
     st.write("Upload data and data dictionary to begin.")
 

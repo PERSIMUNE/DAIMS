@@ -68,7 +68,7 @@ def _english_model():
     return en_core_web_sm.load(enable=["tok2vec", "ner"])
 
 
-def identifiers(values, *, names=False):
+def identifiers(values, *, names=False, measurement=False):
     """Count cells per entity type. Do not retain matched spans."""
     from stdnum.dk import cpr
     from email_validator import validate_email, EmailNotValidError
@@ -91,6 +91,12 @@ def identifiers(values, *, names=False):
                 found.add("Danish CPR")
             digits = sum(c.isdigit() for c in text)
             for label, detector in _recognizers().items():
+                if (
+                    label == "phone"
+                    and measurement
+                    and re.fullmatch(r"-?[0-9]+[.,][0-9]+(?:[eE][+-]?[0-9]+)?", text)
+                ):
+                    continue
                 if label == "network address":
                     if text.count(".") < 3 and text.count(":") < 2:
                         continue

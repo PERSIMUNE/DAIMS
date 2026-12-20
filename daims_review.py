@@ -17,21 +17,21 @@ Analysed column names and values use characters in Python's string.printable set
 No duplicate rows or columns after normalisation
 The sole declared identifier is the first column
 The last column is a declared outcome
-Observed continuous values use plain decimal notation without grouping separators
+Continuous values use plain numeric syntax with at most one separator
 No disallowed missing markers or mixture of empty fields and the label “missing” detected
 Each row has a non-identifier value and each analysed column has data
 Analysed columns are listed and dictionary entries specify units
 Continuous values meet the declared numeric ranges
 Observed non-identifier categories occur in the dictionary lists
 No observed non-identifier category has a relative frequency below 5%
-No computed absolute Pearson correlation exceeds 0.999 after category encoding
+No continuous pair has absolute Pearson correlation above 0.999
 No continuous value lies more than three interquartile ranges beyond either quartile
 Observed dates match the declared formats
 Observed decimal separators are points
 No non-Latin letters or non-English passages detected by the language screen
 Observed codes match the supplied approved lists
 No conflicting unit suffixes or case variants of categorical labels detected
-No numeric, range, extreme-value or date inconsistencies detected by the specified rules
+Continuous entries parse as finite numbers and declared date sequences are chronological
 Detected missing entries use declared reason labels
 No predictor flagged by identifier, timing or administrative field rules
 No potential identifiers detected by the enabled screening rules""".splitlines()
@@ -41,10 +41,10 @@ GUIDANCE = {
     18: "Short labels, mixed languages and ambiguous text need review. No automatic check establishes translation quality.",
     19: "List membership cannot verify a terminology standard. Confirm the system, version and completeness.",
     20: "Check units, coding and definitions across sites and periods, including undocumented changes.",
-    21: "Only specified constraints and statistical extremes are checked. Verify flags at source before editing records.",
+    21: "Only numeric parsing and declared date order are checked. Verify flags at source before editing records.",
     22: "Markers do not establish why data are missing. Check whether reasons were recorded correctly.",
     23: "Names cannot establish relevance or timing. Check the study protocol and intended use.",
-    24: "Patterns can miss names, dates, free text and identifying combinations. A negative screen cannot certify de-identification.",
+    24: "Phone detection skips plain decimals in continuous measurement fields. Patterns can miss identifiers, free text and identifying combinations. A negative screen cannot certify de-identification.",
 }
 SCOPE = {
     16: "Preserved date strings against supported dictionary formats",
@@ -52,7 +52,7 @@ SCOPE = {
     18: "Unicode script of nonmissing text values",
     19: "Membership in supplied approved code lists",
     20: "Mixed unit suffixes, declared units and label case variants",
-    21: "Numeric parsing, supplied ranges, outlier alerts and declared date order",
+    21: "Finite numeric values and declared date order",
     22: "Missing markers and selected English reason labels",
     23: "Predictor names and declared availability at prediction",
     24: "Selected field names, email, phone and identity number patterns",
@@ -87,6 +87,177 @@ def _supported(fmt):
         and ("%M" not in fmt or "%H" in fmt)
         and ("%S" not in fmt or "%M" in fmt)
     )
+
+
+def assessment_counts(status):
+    """Descriptive counts. No weighting or imputation of unresolved checks."""
+    passed = int(status.eq("Pass").sum())
+    failed = int(status.eq("Fail").sum())
+    na = int(status.eq("Not applicable").sum())
+    return dict(
+        passed=passed,
+        failed=failed,
+        assessed=passed + failed,
+        applicable=len(status) - na,
+        unknown=len(status) - na - passed - failed,
+        inapplicable=na,
+    )
+
+
+def assessment_title(status):
+    c = assessment_counts(status)
+    if not c["assessed"]:
+        return "No checks assessed"
+    return "{passed}/{assessed} assessed checks passed  |  Coverage {assessed}/{applicable}".format(
+        **c
+    )
+
+
+def assess_fields(report, data, fields, names):
+    """Reassess availability and separate notation, bounds and finite values."""
+    sheet = report.checklist
+
+    def mark(n, status, reason=""):
+        sheet.loc[n, ["Mark if true", "Automatically checked", "Notification"]] = [
+            status,
+            "No" if status == "Unknown" else "Yes",
+            reason,
+        ]
+        report.notes.pop(n, None)
+
+    def role(k):
+        return fields[k]["role"].strip().lower()
+
+    matched = names.keys() & fields.keys()
+    active = [k for k in matched if role(k) != "other"]
+
+    def columns(kind):
+        return [
+            k
+            for k in active
+            if fields[k]["variable type"].strip().lower() == kind
+            and role(k) != "identifier"
+        ]
+
+    cont = columns("continuous")
+    cat = columns("categorical")
+    aligned = names.keys() == fields.keys()
+    absent = "Not applicable" if aligned else "Unknown"
+    if not active:
+        raise ValueError(
+            "The dataset must include at least one matched analysis column."
+        )
+    if not any(role(k) == "outcome" for k in fields):
+        mark(6, absent, "No outcome declared.")
+    if not any(role(k) == "identifier" for k in fields):
+        mark(2, absent, "No identifier declared.")
+        mark(5, absent, "No identifier declared.")
+    if not aligned:
+        for n in (7, 11, 12, 13, 14, 15):
+            if sheet.at[n, "Mark if true"] == "Pass":
+                mark(n, "Unknown", "Incomplete column mapping.")
+
+    def observed(k):
+        v = data[names[k]].astype("string[python]").str.strip()
+        return v.mask(v.str.lower().isin(MISSING))
+
+    if not cat:
+        for n in (12, 13):
+            mark(n, absent, "No categorical measurements.")
+    else:
+        missing_cat = any(observed(k).count() == 0 for k in cat)
+        if missing_cat and sheet.at[13, "Mark if true"] == "Pass":
+            mark(13, "Unknown", "No observations for a categorical variable.")
+        unlisted = False
+        incomplete = not aligned
+        for k in cat:
+            levels = {
+                v.strip().lower()
+                for v in fields[k].get("categories or range", "").split(";")
+                if v.strip()
+            }
+            v = observed(k).dropna().str.lower()
+            if v.empty or not levels:
+                incomplete = True
+            elif not v.isin(levels).all():
+                unlisted = True
+        if unlisted:
+            mark(12, "Fail", "Observed category outside the supplied list.")
+        elif incomplete:
+            mark(12, "Unknown", "Missing categories or reference list.")
+        else:
+            mark(12, "Pass")
+    if len(cont) < 2:
+        mark(14, absent, "Fewer than two continuous measurements.")
+    if not cont:
+        for n in (7, 11, 15):
+            mark(n, absent, "No continuous measurements.")
+        return
+    numbers = {}
+    incomplete = not aligned
+    missing_bounds = not aligned
+    outside = False
+    bad_format = False
+    outlier = False
+    insufficient = False
+    for k in cont:
+        raw = observed(k)
+        v = raw.dropna()
+        # A single comma is left to check 17. Check 7 tests the syntax.
+        bad_format |= not v.str.fullmatch(
+            r"-?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)"
+        ).all()
+        num = pd.to_numeric(raw, errors="coerce").astype(float)
+        num = num.where(num.map(math.isfinite))
+        numbers[k] = num
+        incomplete |= num.count() != len(v) or v.empty
+        try:
+            lo, hi = map(float, fields[k].get("categories or range", "").split(";"))
+            if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
+                raise ValueError
+        except ValueError:
+            missing_bounds = True
+        else:
+            outside |= not num.dropna().between(lo, hi).all()
+        if num.count() < 2:
+            insufficient = True
+        else:
+            low, high = num.quantile([0.25, 0.75])
+            margin = 3 * (high - low)
+            outlier |= not num.dropna().between(low - margin, high + margin).all()
+
+    def decide(n, violation, uncertain, issue):
+        if violation:
+            mark(n, "Fail", issue)
+        elif uncertain:
+            mark(n, "Unknown", "Incomplete measurements or missing rule inputs.")
+        else:
+            mark(n, "Pass")
+
+    decide(
+        7,
+        bad_format,
+        not aligned or any(observed(k).count() == 0 for k in cont),
+        "Invalid numeric syntax.",
+    )
+    decide(
+        11, outside, incomplete or missing_bounds, "Value outside the declared range."
+    )
+    decide(
+        15,
+        outlier,
+        incomplete or insufficient,
+        "Value beyond the three-interquartile-range fences.",
+    )
+    if len(cont) >= 2:
+        corr = pd.DataFrame(numbers).corr(min_periods=3)
+        pairs = [abs(corr.iloc[i, j]) for i in range(len(cont)) for j in range(i)]
+        decide(
+            14,
+            any(x > 0.999 for x in pairs),
+            incomplete or any(pd.isna(x) for x in pairs),
+            "Absolute correlation exceeds 0.999.",
+        )
 
 
 def review_dataset(
@@ -132,6 +303,7 @@ def review_dataset(
     )
     fields = {row["variable name"].strip().lower(): row for _, row in d.iterrows()}
     names = {str(c).strip().lower(): c for c in data}
+    assess_fields(report, data, fields, names)
     evidence = {n: [] for n in GUIDANCE}
     complete = {16: True, 17: True}
     decimal_seen = False
@@ -213,12 +385,8 @@ def review_dataset(
                         col,
                         f"{invalid} of {len(values)} dates invalid or inconsistent with {fmt}.",
                     )
-                    screened.add(21)
                     if invalid:
                         failed.add(n)
-                        alerts.add(21)
-                        screened.add(21)
-                        flag(21, col, "Date parsing or format violation. See check 16.")
             else:
                 screened.add(n)
                 number = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
@@ -247,21 +415,7 @@ def review_dataset(
                     col,
                     f"{int((~valid).sum())} entries require numeric verification.",
                 )
-            try:
-                lo, hi = map(float, row.get("categories or range", "").split(";"))
-                if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
-                    raise ValueError
-            except ValueError:
-                partial.add(21)
-                flag(21, col, "No usable numeric range supplied.")
-            else:
-                outside = int((~numeric[valid].between(lo, hi)).sum())
-                if outside:
-                    alerts.add(21)
-                    flag(21, col, f"{outside} values outside the declared range.")
         if kind == "continuous" and values.empty:
-            partial.add(21)
-        if kind == "date and time" and key not in dates:
             partial.add(21)
         if len(values):
             screened.add(18)
@@ -282,10 +436,17 @@ def review_dataset(
             letters = sum(ch.isalpha() for ch in value)
             if letters >= 50:
                 prose_present = True
-            elif letters and role != "identifier" and not (
-                (kind == "categorical" and value in listed)
-                or (kind == "date and time" and key in dates)
-                or (kind == "continuous" and re.fullmatch(r"[+\-0-9.]+[eE][+\-]?[0-9]+", value))
+            elif (
+                letters
+                and role != "identifier"
+                and not (
+                    (kind == "categorical" and value in listed)
+                    or (kind == "date and time" and key in dates)
+                    or (
+                        kind == "continuous"
+                        and re.fullmatch(r"[+\-0-9.]+[eE][+\-]?[0-9]+", value)
+                    )
+                )
             ):
                 short_unclassified = True
         if enhanced:
@@ -319,7 +480,11 @@ def review_dataset(
                 )
         if values.empty and kind in ("categorical", "continuous"):
             partial.add(20)
-        if len(values) and kind in ("categorical", "continuous"):
+        if (
+            len(values)
+            and kind in ("categorical", "continuous")
+            and role != "identifier"
+        ):
             screened.add(20)
         units = values.str.extract(UNIT, expand=False).dropna().unique()
         declared = row.get("units", "").strip()
@@ -365,8 +530,12 @@ def review_dataset(
         if missing or labels or reason_count:
             screened.add(22)
             declared_reason = text.str.casefold().isin(reasons)
-            candidates = text.str.lower().isin(MISSING) | text.str.lower().str.fullmatch(LABEL)
-            unresolved = len(data) - len(text) + int((candidates & ~declared_reason).sum())
+            candidates = text.str.lower().isin(
+                MISSING
+            ) | text.str.lower().str.fullmatch(LABEL)
+            unresolved = (
+                len(data) - len(text) + int((candidates & ~declared_reason).sum())
+            )
             if unresolved:
                 alerts.add(22)
                 flag(22, col, f"{unresolved} entries lack a declared reason label.")
@@ -416,8 +585,15 @@ def review_dataset(
             contact_values = values[
                 ~values.isin({v for v, dt in parsed.items() if dt is not None})
             ]
+        # Suppress decimal measurement matches only for phone recognition.
+        # Keep other detectors and contact-like field names active.
+        measurement = (
+            kind == "continuous" and role != "identifier" and not SENSITIVE.search(name)
+        )
         if enhanced:
-            categories = detectors.identifiers(contact_values, names=english_entities)
+            categories = detectors.identifiers(
+                contact_values, names=english_entities, measurement=measurement
+            )
             if categories:
                 alerts.add(24)
                 flag(
@@ -466,15 +642,16 @@ def review_dataset(
             key,
             f"{reversals} reversed dates among {compared} comparable pairs out of {len(data)} rows.",
         )
-    for other, n in [(10, 20), (11, 21), (12, 19), (15, 21)]:
+    for other, n in [(10, 20), (12, 19)]:
         if sheet.at[other, "Mark if true"] == "Fail":
             flag(n, "Checklist", f"Review check {other}.")
-            if other == 15:
-                alerts.add(21)
-                screened.add(21)
     if short_unclassified or (prose_present and not language_evaluated):
         partial.add(18)
-        flag(18, "Language", "Some text could not be classified. Short entries receive only the script check.")
+        flag(
+            18,
+            "Language",
+            "Some text could not be classified. Short entries receive only the script check.",
+        )
     # Missing metadata cannot establish that a rule is inapplicable.
     inapplicable = set()
     if names.keys() == fields.keys() and len(data):
@@ -486,12 +663,24 @@ def review_dataset(
         ):
             inapplicable.add(17)
             if 17 in screened:
-                flag(17, "Notation", "All observed numbers parse without decimal separators.")
+                flag(
+                    17,
+                    "Notation",
+                    "All observed numbers parse without decimal separators.",
+                )
         if 18 in screened and not (prose_present or short_unclassified or 18 in alerts):
             inapplicable.add(18)
-            flag(18, "Language", "No prose to classify. Script checked for non-Latin letters.")
-        if not kinds.intersection({"continuous", "date and time"}):
+            flag(
+                18,
+                "Language",
+                "No prose to classify. Script checked for non-Latin letters.",
+            )
+        if "continuous" not in kinds and not any(
+            r.get("not before", "").strip() for r in fields.values()
+        ):
             inapplicable.add(21)
+        if 20 not in screened and 20 not in partial:
+            inapplicable.add(20)
         if 22 not in screened:
             inapplicable.add(22)
         if 23 not in screened:
@@ -522,8 +711,11 @@ def review_dataset(
         result = (
             "Flagged"
             if n in alerts
-            else "Not applicable" if n in inapplicable
-            else "Not assessed" if n not in screened else "No flag detected"
+            else (
+                "Not applicable"
+                if n in inapplicable
+                else "Not assessed" if n not in screened else "No flag detected"
+            )
         )
         coverage = (
             "None"
@@ -532,7 +724,12 @@ def review_dataset(
         )
         automatic_rows[n] = [result, coverage, scope[n], help_text]
         report.notes[n] = "\n".join(
-            [f"Initial decision: {status}", f"{result} · {coverage} · {scope[n]}", *evidence[n], help_text]
+            [
+                f"Initial decision: {status}",
+                f"{result} · {coverage} · {scope[n]}",
+                *evidence[n],
+                help_text,
+            ]
         )
         sheet.at[n, "Notification"] = report.notes[n]
     report.screens = pd.DataFrame.from_dict(
@@ -563,7 +760,7 @@ def export_review(writer, report, comments=None, profile=None):
                 "Automatic screening decision (see Review). " + report.notes[n]
             )
     sheet.loc[16:, "Automatically checked"] = "No"
-    sheet["Mark if true"] = sheet["Mark if true"].replace(
+    sheet.loc[16:, "Mark if true"] = sheet.loc[16:, "Mark if true"].replace(
         {"Review required": "Unknown", "Not applicable": "Unknown"}
     )
     if profile is not None:
@@ -577,10 +774,15 @@ def export_review(writer, report, comments=None, profile=None):
     # Open on a human-readable report instead of the legacy interchange tab.
     results = report.checklist[["Item", "Mark if true", "Automatically checked"]].copy()
     results.columns = ["Checklist item", "Decision", "Automatic decision"]
-    results["Automatic screen"] = results["Decision"].map(
-        {"Pass": "Pass", "Fail": "Fail"}
+    results["Automatic screen"] = results["Decision"]
+    results["Coverage"] = results["Decision"].map(
+        {
+            "Pass": "Rule applied",
+            "Fail": "Rule applied",
+            "Unknown": "Incomplete",
+            "Not applicable": "None",
+        }
     )
-    results["Coverage"] = "Original checklist"
     if report.screens is not None:
         results.loc[16:, "Automatic screen"] = report.screens["Screen result"]
         results.loc[16:, "Coverage"] = report.screens["Coverage"]
@@ -614,16 +816,20 @@ def export_review(writer, report, comments=None, profile=None):
             "valign": "vcenter",
         }
     )
-    total = int((results["Decision"] == "Pass").sum())
-    front.merge_range("A1:F1", f"DAIMS  |  {total}/24 checks passed", title)
+    stats = assessment_counts(results["Decision"])
+    front.merge_range(
+        "A1:F1", "DAIMS  |  " + assessment_title(results["Decision"]), title
+    )
     front.merge_range(
         "A2:F2",
-        "All 24 checks can be scored automatically. Review documents the rules and limitations of checks 16–24.",
+        "{failed} failed  |  {unknown} unresolved  |  {inapplicable} not applicable. Coverage counts assessed checks among applicable checks.".format(
+            **stats
+        ),
         subtitle,
     )
     front.merge_range(
         "A3:F3",
-        "Only Pass earns a point. Unknown means insufficient evidence. A pass applies only to the rule tested and cannot certify anonymity.",
+        "Counts describe rule results. Review individual findings before use. A pass cannot certify anonymity or model suitability.",
         subtitle,
     )
     front.set_row(0, 32)

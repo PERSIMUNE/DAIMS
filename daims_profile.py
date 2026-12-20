@@ -1,5 +1,7 @@
 """Aggregate profile for the DAIMS study design guide. No names or labels in the profile."""
 
+import math
+from decimal import Decimal, InvalidOperation
 import pandas as pd
 from daims import NA_VALUES
 
@@ -33,6 +35,18 @@ def profile(data, dd, time=None, event=None):
             else (None, None)
         )
 
+    def marked(field):
+        if field not in d:
+            return None
+        rows = d.loc[
+            d[field].astype(str).str.strip().str.lower() == "yes", "variable name"
+        ]
+        return cols.get(str(rows.iloc[0]).strip().lower()) if len(rows) == 1 else None
+
+    if time is None:
+        time = marked("time index")
+    if event is None:
+        event = marked("event indicator")
     target, kind = single("outcome")
     key, _ = single("identifier")
     features = [
@@ -70,6 +84,8 @@ def profile(data, dd, time=None, event=None):
         if kind == "categorical":
             sizes = sorted(map(int, y.value_counts()))
             out["classes"] = len(sizes)
+            if y.str.casefold().nunique() < len(sizes):
+                out["caseConflicts"] = 1
             if sizes:
                 out.update(smallestClass=min(sizes), largestClass=max(sizes))
                 if len(sizes) <= 30:
@@ -77,10 +93,54 @@ def profile(data, dd, time=None, event=None):
                         out["class" + str(i)] = size
         if kind == "continuous":
             out["numericOutcome"] = 1
+            numbers = set()
+            invalid = 0
+            integers = True
+            for value in y.dropna():
+                try:
+                    v = Decimal(value)
+                    if not v.is_finite() or not math.isfinite(float(v)) or "_" in value:
+                        raise ValueError
+                except (InvalidOperation, ValueError, OverflowError):
+                    invalid += 1
+                    continue
+                numbers.add(v)
+                integers &= v >= 0 and v == v.to_integral_value()
+            out.update(
+                numericLevels=len(numbers),
+                invalidNumeric=invalid,
+                countCompatible=int(bool(numbers) and not invalid and integers),
+            )
+            if "outcome scale" in d:
+                scale = d.loc[
+                    d.role.astype(str).str.strip().str.lower() == "outcome",
+                    "outcome scale",
+                ]
+                out["declaredCount"] = int(
+                    str(scale.iloc[0]).strip().lower() == "count"
+                )
     if time is not None:
         text = clean(data[time])
         ts = pd.to_datetime(text, format="ISO8601", errors="coerce", utc=True)
         out["unusableDates"] = int(ts.isna().sum())
+        # A series must contain varying numeric measurements at distinct times.
+        # Never combine separate people into one apparent series.
+        by = clean(data[key]) if key is not None else pd.Series(0, index=data.index)
+        measures = [c for c, t in features if t == "continuous" and c != time]
+        if target is not None and kind == "continuous" and target not in (event, time):
+            measures.append(target)
+        longest = 0
+        for c in measures:
+            vals = pd.to_numeric(clean(data[c]), errors="coerce").astype(float)
+            pairs = pd.DataFrame(
+                {"id": by, "t": ts, "v": vals.where(vals.map(math.isfinite))}
+            ).dropna()
+            groups = pairs.groupby("id")
+            distinct = groups.t.nunique()
+            valid = distinct[(distinct == groups.size()) & (groups.v.nunique() > 1)]
+            if len(valid):
+                longest = max(longest, int(valid.max()))
+        out["seriesPoints"] = longest
         if ts.notna().any():
             out["spanDays"] = round(
                 float((ts.max() - ts.min()).total_seconds() / 86400), 5
@@ -124,6 +184,12 @@ LABELS = dict(
     classes="Observed categories",
     smallestClass="Smallest category",
     largestClass="Largest category",
+    numericLevels="Distinct finite outcome values",
+    invalidNumeric="Unparseable or nonfinite outcome entries",
+    countCompatible="Nonnegative integer outcomes observed (1 = yes)",
+    declaredCount="Count outcome declared (1 = yes)",
+    caseConflicts="Outcome labels differ only by case (1 = yes)",
+    seriesPoints="Longest varying numeric series at distinct times",
     numericOutcome="Continuous outcome declared (1 = yes)",
     unusableDates="Missing or invalid ISO timestamps",
     spanDays="Observation span in days",

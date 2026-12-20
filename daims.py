@@ -68,6 +68,8 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     Inputs are copied. Manual checks are returned with the status Unknown.
     Raises ValueError for duplicate columns or an invalid data dictionary.
     """
+    if not len(data.index):
+        raise ValueError("The dataset must contain at least one observation.")
     if not len(data.columns):
         raise ValueError("The dataset must contain at least one column.")
 
@@ -489,6 +491,13 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
 
     sheet_row[1] = "Yes"
     sheet_row[3] = error
+    if sheet_row[0] == "Pass" and any(
+        (data_float[c].isna() & ~missing_values[c]).any() or not data_float[c].notna().any()
+        for c in cont_n
+    ):
+        sheet_row[0] = "Unknown"
+        sheet_row[1] = "No"
+        sheet_row[3] = "A numeric range cannot be verified for missing or unparseable measurements."
     sheet_out.loc[11] = sheet_row
 
     #endregion
