@@ -86,3 +86,9 @@ details.scope {
     display: none;
   }
 }
+
+.aims button:has(.suggestedAim) {
+  border-color: #087366;
+  background: #e6f7f1;
+}
+.aims .suggestedAim { color: #00665c; }

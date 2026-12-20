@@ -402,14 +402,27 @@ async function checkImport() {
   await load(buf("repeated"));
   assertCompact(elements.linkbox.innerHTML);
   assert(elements.linkbox.innerHTML.includes('data-proposal="binary"'));
+  assert.equal((elements.results.innerHTML.match(/class="suggestedAim"/g)||[]).length,2);
+  click({map:"open"});
+  assert(elements.diagram.innerHTML.includes('data-leaf="binary" data-suggested="true"'));
+  click({branch:"predict"});
+  assert.equal(vm.runInNewContext("state.target",context),"binary");
+  click({unlink:"yes"});
+  assert(!vm.runInNewContext("state.target",context));
+  click({},"reset");
+  await load(buf("repeated"));
   click({proposal:"binary"});
   assert(elements.fields.innerHTML.includes('id="follow"'));
   assert.equal(vm.runInNewContext("JSON.stringify(state)",context),'{"goal":"predict","target":"binary"}');
   await load(buf("repeated"));
   assert(!elements.linkbox.innerHTML.includes("p01"));
   click({ goal: "predict" });
-  assert(elements.fields.innerHTML.includes("Confirm binary outcome"));
-  click({ accept: "binary" });
+  assert(elements.fields.innerHTML.includes("Suggested from two observed"));
+  assert.equal(vm.runInNewContext("state.target",context),"binary");
+  choose("target","survival");
+  assert(!elements.fields.innerHTML.includes("Suggested from two observed"));
+  assert.equal(vm.runInNewContext("state.target",context),"survival");
+  choose("target","binary");
   assert(elements.fields.innerHTML.includes('id="follow"'));
   function choose(id, value) {
     elements.fields.onchange({ target: { id, value } });
@@ -573,6 +586,14 @@ const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
 {
   const z = baseProfile.starter,
     flags = r.presets.starter;
+  assert.deepEqual(r.profileRoutes(null),{});
+  assert.deepEqual(r.profileRoutes(z),{patterns:["describe"],predict:["binary"]});
+  assert(!r.profileRoutes(baseProfile.repeated).forecast);
+  assert.deepEqual(r.profileRoutes({...baseProfile.repeated,gaps:4,minHours:5,maxHours:9,medianHours:6}).forecast,[]);
+  assert(!r.profileRoutes({...z,outcomes:0}).predict);
+  assert(!r.profileRoutes({...z,smallestClass:1,largestClass:11,class1:1,class2:11}).predict);
+  assert(!r.profileRoutes({...z,missingCells:24,mostMissing:12}).predict);
+  assert.deepEqual(r.profileRoutes({...z,classes:3,smallestClass:4,largestClass:4,class1:4,class2:4,class3:4}).predict,["class","ordinal"]);
   const suggest = r.possibleTargets;
   assert.deepEqual(suggest(null), []);
   assert.deepEqual(suggest(z), ["binary"]);
@@ -649,6 +670,27 @@ function mapTest() {
   click({}, "reset");
   click({ map: "open" });
   const inspect = (expression) => vm.runInNewContext(expression, context);
+  assert(!elements.diagram.innerHTML.includes("data-suggested"));
+  for (const demo of ["clinic","repeat"]) {
+    click({case:demo});
+    click({map:"open"});
+    const svg=elements.diagram.innerHTML;
+    assert.equal((svg.match(/data-suggested="true"/g)||[]).length,4);
+    for(const g of ["patterns","predict"])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
+    assert(svg.includes('data-leaf="describe" data-suggested="true"'));
+    assert(svg.includes('data-leaf="binary" data-suggested="true"'));
+    assert.equal((svg.match(/data-branch=/g)||[]).length,32);
+    click({branch:"predict"});
+    assert.equal(inspect("state.target"),"binary");
+    assertCompact(elements.linkbox.innerHTML);
+    click({map:"open"});
+    click({branch:"vision",leaf:"mask"});
+    assert.equal(inspect("state.annotations"),"mask");
+    assertCompact(elements.linkbox.innerHTML);
+    click({},"reset");
+    click({map:"open"});
+    assert(!elements.diagram.innerHTML.includes("data-suggested"));
+  }
   assert(!/simpleFlow|Yes \/ No flowchart|data-flow=/.test(html));
   assert(!elements.diagram.innerHTML.includes('data-leaf="unknown"'));
   assert(!elements.diagram.innerHTML.includes('data-leaf="none"'));

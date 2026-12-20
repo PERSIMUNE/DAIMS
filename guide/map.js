@@ -15,7 +15,7 @@ const objectives = [
   ["predict", "Predict an|outcome?"],
   ["patterns", "Explore the|data?"],
 ];
-function diagram() {
+function diagram(routes = {}) {
   const title = "What is the primary objective of this analysis?";
   const blue = "#1176a7",
     pink = "#ad0057",
@@ -104,16 +104,20 @@ function diagram() {
     textAt(x, y, t, 14, ink, 700);
   }
   function choice(x, y, w, h, goal, key, label, style) {
+    const suggested = Object.hasOwn(routes, goal) && (!key || routes[goal].includes(key));
     a.push(
       '<g class="route" tabindex="0" role="button" aria-label="' +
-        label.replaceAll("|", " ") +
+        label.replaceAll("|", " ") + (suggested ? ", suggested by dataset profile" : "") +
         '" data-branch="' +
         goal +
         '"' +
         (key ? ' data-leaf="' + key + '"' : "") +
+        (suggested ? ' data-suggested="true"' : "") +
         ">",
     );
-    box(x, y, w, h, style);
+    box(x, y, w, h, suggested ? "#00665c" : style);
+    if (suggested)
+      a.push('<path fill="#94f4d2" d="M'+(x-w/2)+' '+(y-h/2)+'h18l-18 18Z"/>');
     textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
     a.push("</g>");
   }
@@ -168,6 +172,7 @@ function diagram() {
   };
   objectives.forEach(([g, q], i) => {
     const x = xs[i];
+    if (Object.hasOwn(routes, g)) box(x, 382, 238, 314, "#d5f3e8", 10);
     diamond(x, 139, 196, 118, q);
     if (i < objectives.length - 1) path("M" + (x + 98) + " 139H" + (xs[i + 1] - 98));
     else {
@@ -185,8 +190,11 @@ function diagram() {
   return a.join("") + "</svg>";
 }
 function drawDiagram() {
-  $("diagram").innerHTML = diagram();
-  $("mapHint").textContent = state.goal
+  const routes = profileRoutes(activeProfile());
+  $("diagram").innerHTML = diagram(routes);
+  $("mapHint").textContent = Object.keys(routes).length
+    ? "Green corners mark possible starting points from your dataset profile. All branches remain available."
+    : state.goal
     ? "Select a task to start a new plan, or open the guide to keep your answers."
     : "Select an objective or task to start the guide.";
 }
@@ -208,9 +216,9 @@ function mapClick({ map, branch, leaf }) {
     if (!Object.hasOwn(q.choices, leaf)) return;
     initial[q.k] = leaf;
   }
-  state = initial;
+  state = startObjective(initial);
   example = "";
-  if (!imported) source = "";
+
   draw();
   mapView(false);
   const next = questions(state).find((q) => !state[q.k] && !q.optional);

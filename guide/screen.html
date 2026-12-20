@@ -67,6 +67,7 @@ const hints={
  vision:"Where are the lung lesions on a chest computed tomography scan, and how large are they?",
  effect:"Would an early follow-up programme reduce readmissions after pneumonia?"
 };
+let binaryPrefilled=false;
 let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
@@ -104,7 +105,7 @@ function linked(){
  const z=activeProfile();
  let routes="";
  if(!state.goal){
-  const options=possibleTargets(z);
+  const options=profileRoutes(z).predict||[];
   if(options.length){
    const names={binary:"Binary prediction",class:"Unordered categories",ordinal:"Ordered categories",continuous:"Continuous measurement",count:"Event count",survival:"Time to event"};
    routes='<div class="row"><span>Possible prediction tasks</span>'+options.map(k=>button("proposal",k,names[k])).join("")+'</div>';
@@ -118,8 +119,9 @@ function linked(){
  $("linkbox").innerHTML='<div class="row between reportConnection"><span>'+choices[source]+' connected</span><button data-unlink="yes">Remove report</button></div>'+routes;
 }
 function attach(info,type){
- if(example||imported){state={};example=""}
+ if(example||imported){state={};example="";binaryPrefilled=false}
  imported=info;source=type;
+ if(state.goal==="predict"&&!state.target)state=startObjective(state);
  $("notice").textContent="";
  draw()
 }
@@ -147,7 +149,8 @@ if(/^[PFU]{15}[PFURN]{9}$/.test(liveCode)){
 }
 function activeProfile(){return imported?.profile||demoProfiles[source]||null}
 function clearReport(){
- serial++;imported=null;source="";$("notice").textContent="";
+ if(binaryPrefilled){delete state.target;state=visible(state)}
+ binaryPrefilled=false;serial++;imported=null;source="";$("notice").textContent="";
 }
 function exampleLoad(k){
  if(!Object.hasOwn(examples,k))return;
@@ -157,18 +160,18 @@ function exampleLoad(k){
 }
 $("cases").onchange=e=>exampleLoad(e.target.value);
 function hintFor(k){
- if(!imported)return "";
+ if(!source)return "";
  const z=activeProfile();
  if(z?.classes && z.smallestClass!==undefined && k==="rare")return '<p class="hint">Smallest observed class · '+z.smallestClass+' rows out of '+(z.rows-z.missingOutcomes)+' labelled rows. Review per split.</p>';
  if(z?.missingOutcomes&&k==="labels")return '<p class="hint">'+z.missingOutcomes+' rows have no recorded outcome. Check whether they are part of the training sample.</p>';
  if(z&&"eventRows" in z&&k==="target")return '<p class="hint">Verify event coding, time origin and duration before selecting time to event.</p>';
  if(k==="target" && (!z || z.missingOutcomes!==z.rows)){
-  if(imported.target==="two_levels")return button("accept","binary","Confirm binary outcome at the intended time");
-  if(imported.target==="numeric")return button("accept","continuous","Confirm continuous measurement");
-  if(imported.target==="many_levels")return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
+  if(imported?.target==="two_levels")return button("accept","binary","Confirm binary outcome at the intended time");
+  if(imported?.target==="numeric")return button("accept","continuous","Confirm continuous measurement");
+  if(imported?.target==="many_levels")return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
  }
- if(k==="inputs"&&z?.predictors!==0&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
- if(k==="unitSplit"&&z?.uniqueIDs!==1&&imported.ids==="repeated"&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
+ if(k==="inputs"&&z?.predictors>0&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
+ if(k==="unitSplit"&&z?.uniqueIDs!==1&&(z?.repeatedIDs>0||imported?.ids==="repeated")&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
  return ""
 }
 function analysisDetails(p){
@@ -180,8 +183,16 @@ function analysisDetails(p){
  }).join("");
  return '<details class="analysis"><summary>Analysis and validation options</summary>'+rows+'</details>';
 }
+function startObjective(initial){
+ const z=activeProfile();
+ binaryPrefilled=initial.goal==="predict" && !initial.target &&
+    profileRoutes(z).predict?.includes("binary")===true &&
+    z.missingOutcomes===0 && z.smallestClass>1 && !z.numericOutcome;
+ return binaryPrefilled?{...initial,target:"binary"}:initial;
+}
 function change(k,v){
- if(k==="goal"){state={};example="";if(!imported)source=""}
+ if(k==="goal"){state=startObjective({goal:v});example=""}
+ if(k==="target")binaryPrefilled=false;
  if(k==="inputs"){let a=new Set(state.inputs||[]);if(a.has(v))a.delete(v);else a.add(v);state.inputs=[...a]}
  else state[k]=v;
  if(Object.hasOwn(supplemental,k))delete state[supplemental[k]];
@@ -295,6 +306,7 @@ function renderQuestion({k,label,choices},n,optional=false){
  }else{
  body='<label for="'+k+'">'+heading+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
  }
+ if(k==="target"&&binaryPrefilled)body+='<small class="hint">Suggested from two observed outcome categories. Change if needed.</small>';
  const help=!value&&questionTip(state,k);
  return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]||multi||optional?hintFor(k):"")+'</div>';
 }
@@ -331,7 +343,8 @@ function draw(){
  $("results").hidden=!!state.goal&&!last;
  if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
  if(!state.goal){
- $("results").innerHTML='<div class="empty"><h2>Research question</h2><div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,'<b>→</b>'+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ const routes=profileRoutes(activeProfile());
+ $("results").innerHTML='<div class="empty"><h2>Research question</h2>'+(Object.keys(routes).length?'<small>◆ Possible starting points from your dataset profile</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile">◆</b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
  $("results").innerHTML=renderResult(last);
 }
 function resultSteps(p){
@@ -405,7 +418,7 @@ document.addEventListener("click",e=>{
  }
  if(d.proposal && !state.goal && imported){
   if(d.proposal==="describe" && activeProfile() && (activeProfile().outcomes===0 || activeProfile().classes===1 || activeProfile().missingOutcomes===activeProfile().rows))state={goal:"patterns",explore:"describe"};
-  else if(possibleTargets(activeProfile()).includes(d.proposal))state={goal:"predict",target:d.proposal};
+  else if(profileRoutes(activeProfile()).predict?.includes(d.proposal))state={goal:"predict",target:d.proposal};
   else return;
   draw();
   const next=questions(state).find(q=>!q.optional&&!state[q.k]);

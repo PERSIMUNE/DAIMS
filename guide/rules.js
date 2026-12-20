@@ -2538,6 +2538,28 @@ function possibleTargets(z) {
   return choices;
 }
 
+// These are candidate routes, not evidence that a study is feasible.
+// A checklist total or a repeated identifier alone cannot identify a task.
+function profileRoutes(profile) {
+  const z = validateProfile(profile);
+  const routes = {};
+  if (!z) return routes;
+  const inputs = z.predictors > 0 && z.missingCells < z.rows * z.predictors;
+  const observed = z.outcomes === 1 && z.missingOutcomes < z.rows;
+  if (inputs || observed || z.missingCells > 0) routes.patterns = ["describe"];
+  if (inputs && observed && z.rows - z.missingOutcomes > 1 &&
+      !(z.classes && z.smallestClass === 1) &&
+      !(z.uniqueIDs === 1 && z.missingIDs === 0)) {
+    const targets = possibleTargets(z);
+    if (targets.length) routes.predict = targets;
+  }
+  // Intervals are calculated from an explicitly specified time field.
+  // Neither the number of series nor the forecast horizon follows from IDs.
+  if (z.gaps > 0 && (z.numeric > 0 || (observed && z.numericOutcome)))
+    routes.forecast = [];
+  return routes;
+}
+
 function analysisOptions(p) {
   const s = p.decisions,
     z = p.profile,
@@ -2822,6 +2844,7 @@ function report(s, code = "", profile = null) {
 if (typeof module !== "undefined")
   module.exports = {
     possibleTargets,
+    profileRoutes,
     goals,
     targets,
     modes,
