@@ -64,7 +64,7 @@ The repeated-identifier check is conservative. Repeated keys could represent dup
 
 ### Public dataset context
 
-The [public dataset evaluation](README.md) contains seven configurations from three public datasets. In the Wisconsin example, reordering the outcome changed the original checklist count from 11 to 12 of 24 while logistic regression remained the reference. In the voice dataset, 195 recordings came from 32 people. Patient identifiers exposed a conflict with independent-row evaluation that recording identifiers could not reveal. In the heart failure example, 43 individuals without a recorded death had less than 90 days of follow-up. These observations motivated design checks. Rerunning all seven configurations reproduced the archived results.
+The [public dataset evaluation](README.md) contains seven configurations from three public datasets. In the Wisconsin example, reordering the outcome changed the original checklist count from 11 to 12 of 24 while logistic regression remained the reference. In the voice dataset, 195 recordings came from 32 people. Patient identifiers exposed a conflict with independent-row evaluation that recording identifiers could not reveal. In the heart failure example, 43 individuals without a recorded death had less than 90 days of follow-up. These observations motivated design checks. The updated seven-scenario comparison uses the archived v1.0.2 implementation as its baseline. The time-to-death scenario now specifies duration and event separately.
 
 ## Proposed independent evaluation protocol
 

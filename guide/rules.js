@@ -2161,7 +2161,7 @@ const checks = [
     "Check level frequencies within training folds. Do not merge meaningful subgroups solely to raise a score.",
   ],
   [
-    "Correlated predictors",
+    "Correlated continuous variables",
     "Investigate duplicated measurements or leakage. Consider regularisation and check the stability of explanations.",
   ],
   [
@@ -2199,7 +2199,7 @@ const presets = {
   reviewed: "PPPPPPPPPPPPPPPUUUUUUUUU",
 };
 function checklist(code, s) {
-  if (!/^[PFU]{15}[PFURN]{9}$/.test(code)) return null;
+  if (!/^[PFUN]{15}[PFURN]{9}$/.test(code)) return null;
   const result = { passed: 0, failed: [], unknown: [], review: [], na: [], actions: [] };
   for (let i = 0; i < 24; i++) {
     const n = i + 1,
@@ -2343,7 +2343,7 @@ function extend(s, p) {
 function validateProfile(p) {
   if (!p || typeof p !== "object") return null;
   const fields =
-    "rows predictors outcomes numeric categorical dates missingCells mostMissing uniqueIDs missingIDs repeatedIDs minRows medianRows maxRows missingOutcomes classes smallestClass largestClass numericOutcome unusableDates spanDays timeTies gaps minHours medianHours maxHours eventRows censoredRows unknownEvents".split(
+    "rows predictors outcomes numeric categorical dates missingCells mostMissing uniqueIDs missingIDs repeatedIDs minRows medianRows maxRows missingOutcomes classes smallestClass largestClass numericOutcome numericLevels negativeLevels invalidNumeric countCompatible declaredCount caseConflicts seriesPoints unusableDates spanDays timeTies gaps minHours medianHours maxHours eventRows censoredRows unknownEvents".split(
       " ",
     );
   const z = {};
@@ -2375,6 +2375,11 @@ function validateProfile(p) {
       n - z.missingOutcomes
   )
     return null;
+  for (const key of ["numericOutcome","declaredCount","caseConflicts","countCompatible"])
+    if (key in z && ![0,1].includes(z[key])) return null;
+  if (z.negativeLevels>z.numericLevels || z.numericLevels>n-z.missingOutcomes || z.invalidNumeric>n-z.missingOutcomes ||
+      z.numericLevels+z.invalidNumeric>n-z.missingOutcomes || z.seriesPoints>n ||
+      (z.numericOutcome && "classes" in z)) return null;
   if ("eventRows" in z && z.eventRows + z.censoredRows + z.unknownEvents !== n) return null;
   return z;
 }
@@ -2531,10 +2536,15 @@ function evidenceFor(v, p) {
 function possibleTargets(z) {
   if (!z || z.outcomes !== 1 || z.rows === z.missingOutcomes) return [];
   const choices = [];
-  if (z.eventRows > 0) choices.push("survival");
-  if (z.classes === 2 && !("eventRows" in z)) choices.push("binary");
-  if (z.classes > 2 && !("eventRows" in z)) choices.push("class", "ordinal");
-  if (z.numericOutcome && !("eventRows" in z)) choices.push("continuous", "count");
+  if ("eventRows" in z)
+    return z.eventRows>0 && !z.unknownEvents && !z.missingOutcomes && z.negativeLevels===0 && !z.declaredCount && z.numericOutcome && z.numericLevels>1 && !z.invalidNumeric ? ["survival"] : [];
+  if (z.caseConflicts) return [];
+  if (z.classes === 2) choices.push("binary");
+  if (z.classes > 2) choices.push("class", "ordinal");
+  if (z.numericOutcome && z.numericLevels>1 && z.invalidNumeric===0) {
+    if (z.declaredCount && z.countCompatible) choices.push("count");
+    else if (!z.declaredCount) choices.push("continuous");
+  }
   return choices;
 }
 
@@ -2555,7 +2565,7 @@ function profileRoutes(profile) {
   }
   // Intervals are calculated from an explicitly specified time field.
   // Neither the number of series nor the forecast horizon follows from IDs.
-  if (z.gaps > 0 && (z.numeric > 0 || (observed && z.numericOutcome)))
+  if (z.seriesPoints >= 3 && z.spanDays > 0 && !z.unusableDates && !z.timeTies && !z.missingIDs && (z.numeric > 0 || (observed && z.numericOutcome)))
     routes.forecast = [];
   return routes;
 }
@@ -2747,6 +2757,30 @@ function report(s, code = "", profile = null) {
       example =
         "With six recordings per person, record-level splitting can put the same person in training and evaluation.";
     }
+    if (v.goal==="predict") {
+      const categorical=["binary","class","ordinal"].includes(v.target);
+      const numeric=["continuous","count"].includes(v.target);
+      if (v.inputs?.includes("table") && (z.predictors===0 || z.missingCells===z.rows*z.predictors))
+        issues.push("The linked table has no observed predictors. Verify the input roles or remove the table from this plan.");
+      if (z.outcomes!==1)
+        issues.push("Identify one outcome for this plan or disconnect the report if the outcome is stored separately.");
+      if (z.caseConflicts) issues.push("Outcome labels differ only by case. Verify category coding before selecting a model.");
+      if ((categorical && z.numericOutcome) || (numeric && "classes" in z))
+        issues.push("The outcome type conflicts with the linked dictionary. Verify the outcome or update its coding.");
+      if (z.numericOutcome && (z.numericLevels<2 || z.invalidNumeric>0))
+        issues.push("Verify that the outcome contains distinct finite numeric values.");
+      if (v.target==="count" && z.countCompatible!==1)
+        issues.push("Count regression requires verified nonnegative integer counts. Check the outcome and regenerate the profile.");
+      if (v.target==="continuous" && z.declaredCount)
+        issues.push("The dictionary specifies counts. Confirm the outcome scale before modelling.");
+      if (v.target==="survival" && (z.negativeLevels>0 || z.declaredCount || z.missingOutcomes || z.unknownEvents))
+        issues.push("Verify nonnegative follow-up durations and a known event or censoring status for each included observation.");
+      if (v.target==="survival" && z.outcomes===1 && "classes" in z)
+        issues.push("An event label alone is insufficient. Supply follow-up times and an event indicator or disconnect this report.");
+    }
+    if (v.goal==="forecast" && "seriesPoints" in z &&
+        (z.seriesPoints<3 || !z.spanDays || z.timeTies || z.unusableDates || z.missingIDs))
+      issues.push("Verify the time index, grouping and repeated measurements before planning a forecast.");
     if (v.goal === "predict" && z.outcomes === 1 && z.missingOutcomes === z.rows) {
       issues.push(
         "The linked outcome has no observed values. Verify missing codes and the outcome role. Obtain observed outcomes for development or evaluation, or unlink the report if labels are stored separately.",
@@ -2786,10 +2820,6 @@ function report(s, code = "", profile = null) {
           ? "If three severity grades are collapsed into two, prespecify the threshold and verify the resulting labels."
           : "A training table containing only controls cannot support a conventional two-class comparison.";
     }
-    if (v.target === "survival" && z.unknownEvents > 0 && z.eventRows > 0)
-      p.warnings.push(
-        "Resolve missing or unrecognised event codes before analysis. Document any exclusions and assess selection bias.",
-      );
     if (issues.length) {
       p.hold = true;
       p.title = "Reconcile the study design and dataset";

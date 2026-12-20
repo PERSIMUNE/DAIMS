@@ -23,6 +23,19 @@ def check(folder):
     ]
     assert app.get("iframe")[0].proto.srcdoc == render_guide()
     (folder / "DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
+    for endpoint in ("survival", "count"):
+        data, dd = [pd.read_csv(SAMPLE / f"starter-{k}.csv", dtype=str, keep_default_na=False)
+                    for k in ("data", "dictionary")]
+        data["follow_up"] = [str(i + 1) for i in range(len(data))]
+        dd.loc[3, ["Variable Type", "Units", "Categories or range"]] = ["continuous", "days" if endpoint == "survival" else "visits", ""]
+        if endpoint == "survival":
+            data["event"] = ["0", "1"] * 6
+            dd.loc[4] = ["event", "other", "categorical", "unitless", "0;1", "Event indicator"]
+            dd.loc[4, "Event indicator"] = "yes"
+        else:
+            dd.loc[3, "Outcome scale"] = "count"
+        with pd.ExcelWriter(folder / f"{endpoint}.xlsx", engine="xlsxwriter") as writer:
+            export_review(writer, review_dataset(data, dd, original_text=True), profile=profile(data, dd))
     for stage in ("starter", "reviewed", "repeated"):
         paths = [SAMPLE / f"{stage}-{kind}.csv" for kind in ("data", "dictionary")]
         data = pd.read_csv(paths[0], dtype=str, keep_default_na=False)

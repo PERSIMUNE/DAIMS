@@ -54,27 +54,30 @@ Source identifiers refer to the passages below. An implementation entry describe
 | 4 | Verify whether exact copies are errors. Prevent duplicated samples from crossing evaluation partitions. | kahn |
 | 5 | First-column placement is a DAIMS layout convention. No model selection or performance inference follows. | Implementation |
 | 6 | The outcome column position is a DAIMS layout convention. | Implementation |
-| 7 | Check for unintended conversion of separators and units. Punctuation rules depend on the input format. | Implementation |
+| 7 | Check numeric syntax separately from the decimal separator in item 17. Punctuation rules depend on the input format. | Implementation |
 | 8 | Check that recorded missing values are distinguished from measured values. | kahn |
 | 9 | Check capture and completeness before deciding whether to exclude an observation or field. | kahn |
 | 10 | Verify definitions and units across sources before pooling. | dataQuality, kahn |
-| 11 | Investigate implausible values against source records. Thresholds depend on the measurement and population. | kahn |
+| 11 | Compare finite values with declared bounds. Missing bounds leave this assessment unresolved. Thresholds depend on the measurement and population. | kahn |
 | 12 | Reconcile observed codes with the dictionary. Avoid information leakage when learning an encoding. | kahn |
 | 13 | Check sparse levels and model stability. Pooling categories requires substantive justification. | Implementation |
-| 14 | Investigate redundancy. The absolute correlation cutoff of 0.999 is a DAIMS rule. Do not remove confounders on that basis alone. | Implementation |
+| 14 | Screen continuous pairs with variation and at least three paired observations. This minimum permits calculation beyond a two-point line and says little about precision. The absolute correlation cutoff of 0.999 is a DAIMS rule. Do not remove confounders on that basis alone. | Implementation |
 | 15 | Distinguish measurement errors from genuine clinical extremes. An outlier score alone is insufficient reason for exclusion. | kahn |
 | 16 | Verify date parsing and event order. Check that results were available at the time of prediction. | kahn, leakage |
 | 17 | A decimal point is a parser convention. The scientific concern is faithful numeric conversion. | Implementation |
 | 18 | Check translation accuracy and population coverage. English and Latin script requirements are local conventions. | Implementation |
 | 19 | Record coding systems and versions. Confirm definitions before comparing sources. | kahn |
-| 20 | Inspect shifts in coding or ascertainment and consider evaluation in later periods. | shiftReview, care |
-| 21 | Confirm implausible values at source and document corrections and exclusions. | kahn |
+| 20 | Compare specified units and category letter case. A string match cannot establish equivalence of measurements. | Implementation |
+| 21 | Check finite numeric conversion and declared chronological constraints. Numeric bounds belong to item 11. | kahn |
 | 22 | Testing decisions can carry information about patient state. Assess transfer between care settings. | care |
 | 23 | Exclude unavailable or leaking predictors. Preserve identifiers needed for grouping separately. | leakage |
 | 24 | Review disclosure risk and data permissions. A checklist cannot establish anonymity or legal compliance. | Implementation |
 
 ## Analysis and validation options
 
+- Count highlighting requires an explicit count scale and observed nonnegative integers. The count model reference (count, section 2) addresses the support of the response distribution. The metadata requirement is a DAIMS convention.
+- Forecast highlighting requires at least three distinct observation times with varying values within one series, usable timestamps and no unresolved ties. This is a display rule. It cannot establish adequate history for validation. See [rolling-origin evaluation](https://otexts.com/fpp3/tscv.html) for the distinction between training history and forecast evaluation.
+- Survival highlighting requires nonnegative varying durations and a separate binary event indicator with an observed event. The researcher must establish the time origin and censoring mechanism. These are conservative display criteria, not general eligibility rules for survival analysis.
 - The report suggests candidate prediction tasks from outcome metadata. Confirmation supplies intent. Category counts refer to rows, which may include multiple observations per patient. No prevalence cutoff selects a model.
 - The one-row category check follows directly from disjoint partitioning. The pause is a local design choice for training and evaluation on the linked sample.
 - The external validation paper by Riley and colleagues discusses subgroup assessment under “Checking subgroups and algorithmic fairness”. The interpretation of disparities depends on use, consequences and uncertainty.

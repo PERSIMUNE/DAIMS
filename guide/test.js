@@ -528,6 +528,11 @@ profileChecks().catch((e) => {
   process.exitCode = 1;
 });
 async function assisted() {
+  for (const endpoint of ["count", "survival"]) {
+    const file = await context.readReport(fixture(endpoint + ".xlsx"));
+    assert.deepEqual(r.profileRoutes(file.profile).predict,[endpoint]);
+    assert.equal(file.code[10],"U");
+  }
   for (const stage of ["starter", "reviewed", "repeated"]) {
     const summary = await context.readReport(fixture(stage + "-assisted.xlsx"));
     const minimal = await context.readReport(fixture(stage + "-minimal.xlsx"));
@@ -546,8 +551,8 @@ async function assisted() {
     const enhanced = summary.screens.endsWith("CA");
     if (enhanced && stage !== "reviewed")
       assert.equal(summary.code,vm.runInNewContext("demoDecisions."+stage,context));
-    assert.equal(c.passed, (stage === "reviewed" ? 15 : 12) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
-    assert.deepEqual(c.na, stage === "starter" ? [16,17] : [16,17,18,22]);
+    assert.equal(c.passed, (stage === "reviewed" ? 14 : 11) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
+    assert.deepEqual(c.na, stage === "starter" ? [14,16,17] : [14,16,17,18,22]);
     assert.equal(c.review.length, 0);
     assert(!c.actions.some((x) => x[0] === 16));
     assert.equal(c.unknown.includes(24),!enhanced);
@@ -591,7 +596,8 @@ const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
   assert.deepEqual(r.profileRoutes(null),{});
   assert.deepEqual(r.profileRoutes(z),{patterns:["describe"],predict:["binary"]});
   assert(!r.profileRoutes(baseProfile.repeated).forecast);
-  assert.deepEqual(r.profileRoutes({...baseProfile.repeated,gaps:4,minHours:5,maxHours:9,medianHours:6}).forecast,[]);
+  assert(!r.profileRoutes({...baseProfile.repeated,gaps:4,minHours:5,maxHours:9,medianHours:6}).forecast);
+  assert.deepEqual(r.profileRoutes({...baseProfile.repeated,seriesPoints:4,spanDays:7}).forecast,[]);
   assert(!r.profileRoutes({...z,outcomes:0}).predict);
   assert(!r.profileRoutes({...z,smallestClass:1,largestClass:11,class1:1,class2:11}).predict);
   assert(!r.profileRoutes({...z,missingCells:24,mostMissing:12}).predict);
@@ -602,8 +608,8 @@ const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
   assert.deepEqual(suggest({ ...z, classes: 3 }), ["class", "ordinal"]);
   assert.deepEqual(suggest({ ...z, outcomes: 0 }), []);
   assert.deepEqual(suggest({ ...z, missingOutcomes: z.rows }), []);
-  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1 }), ["continuous", "count"]);
-  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1, eventRows: 5 }), ["survival"]);
+  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1 }), []);
+  assert.deepEqual(suggest({ outcomes: 1, rows: 100, numericOutcome: 1, eventRows: 5, negativeLevels: 0, numericLevels: 10, invalidNumeric: 0 }), ["survival"]);
   const onlyOne = r.report(sample("repeat"), flags, {
     ...z,
     uniqueIDs: 1,
@@ -907,7 +913,8 @@ for (const [recruitment, reference] of [
   );
 }
 const eventProfile = { ...baseProfile.reviewed, eventRows: 2, censoredRows: 8, unknownEvents: 2 };
-assert(r.report(sample("relapse"), "", eventProfile).warnings.some((x) => x.includes("event codes")));
+const unresolvedEvents = r.report(sample("relapse"), "", eventProfile);
+assert(unresolvedEvents.hold && !unresolvedEvents.tools.length && !unresolvedEvents.options.length);
 assert(!r.report(sample("phenotype"), "", baseProfile.repeated).hold);
 assert(!r.report({ ...sample("scan"), unitSplit: "repeat" }, "", baseProfile.repeated).hold);
 assert(
@@ -997,4 +1004,39 @@ assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
     assert(!JSON.stringify(p.implications).includes("imputer"));
   }
   assert(!JSON.stringify(r.report(clinic, flags(4)).implications).includes("patient"));
+}
+
+{
+ const z=baseProfile.starter;
+ const {classes,smallestClass,largestClass,class1,class2,...raw}=z;
+ const measure={...raw,numericOutcome:1,numericLevels:6,invalidNumeric:0,countCompatible:0};
+ const duration={...measure,eventRows:5,censoredRows:7,unknownEvents:0,negativeLevels:0};
+ assert.deepEqual(r.profileRoutes(duration).predict,["survival"]);
+ for(const invalid of [{negativeLevels:1},{missingOutcomes:1},{unknownEvents:1,censoredRows:6}]){
+   const bad={...duration,...invalid};
+   assert(!r.profileRoutes(bad).predict);
+   assert(r.report(sample("relapse"),r.presets.starter,bad).hold);
+ }
+ const count={...measure,countCompatible:1,declaredCount:1};
+ const incompatible=(profile,target)=>{
+   const p=r.report({...sample("clinic"),target},r.presets.starter,profile);
+   assert(p.hold && !p.tools.length && !p.options.length, target);
+ };
+ incompatible(z,"continuous");
+ incompatible(z,"count");
+ incompatible(measure,"binary");
+ incompatible(measure,"count");
+ incompatible(count,"continuous");
+ incompatible({...measure,numericLevels:1},"continuous");
+ incompatible({...measure,invalidNumeric:1},"continuous");
+ incompatible({...z,missingCells:24,mostMissing:12},"binary");
+ incompatible({...z,caseConflicts:1},"binary");
+ assert.deepEqual(r.profileRoutes(measure).predict,["continuous"]);
+ assert.deepEqual(r.profileRoutes(count).predict,["count"]);
+ assert(!r.report({...sample("clinic"),target:"count"},r.presets.starter,count).hold);
+ assert(!r.profileRoutes({...measure,numericLevels:1}).predict);
+ assert(!r.profileRoutes({...z,caseConflicts:1}).predict);
+ assert(!r.profileRoutes({...z,seriesPoints:2,spanDays:2}).forecast);
+ assert(!r.profileRoutes({...z,seriesPoints:5,spanDays:2,timeTies:1}).forecast);
+ assert(r.report(sample("beds"),r.presets.starter,{...z,seriesPoints:1,spanDays:1}).hold);
 }

@@ -127,8 +127,8 @@ async function readReport(buffer) {
       n > 24 ||
       code[n - 1] ||
       norm(r.D) !== norm(expectedItems[n - 1]) ||
-      r.C !== (n <= 15 ? "Yes" : "No") ||
-      !["Pass", "Fail", "Unknown"].includes(r.B)
+      r.C !== (n <= 15 && r.B!=="Unknown" ? "Yes" : "No") ||
+      !(n<=15 ? ["Pass","Fail","Unknown","Not applicable"] : ["Pass","Fail","Unknown"]).includes(r.B)
     )
       bad();
     code[n - 1] = r.B[0];

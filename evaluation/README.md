@@ -6,23 +6,23 @@ This descriptive software evaluation tested whether changes in column order, obs
 
 ## Methods
 
-We read source values as strings and constructed data dictionaries in [public_examples.py](public_examples.py). The script checks a SHA-256 digest for each extracted file and compares the first 15 checklist results between the original and assisted workflows. Only passed items count toward the fixed denominator of 24. We supplied no manual decisions. The dictionaries specify variable roles, types and selected categorical levels. Continuous units and ranges were left unspecified. The resulting counts depend on these choices and cannot rank dataset quality.
+We read source values as strings and constructed data dictionaries in [public_examples.py](public_examples.py). The script checks the SHA-256 digest of each extracted file and of daims.py from tag v1.0.2. We ran that release and the revised workflow with enhanced screening on the same inputs in each scenario. The original count uses a fixed denominator of 24. The revision reports passes among assessed items and coverage among applicable items. Unknowns reduce coverage. We supplied no manual decisions. The dictionaries specify roles, types and selected categorical levels. We supplied days for survival time and left continuous ranges unspecified. Counts depend on the dictionary. They cannot rank datasets or measure improvement across versions.
 
 We supplied the guide with the resulting decisions and aggregate counts. We started from the clinic prediction example, including a tabular input, a limited information setting and a planning-stage analysis. Investigator answers are illustrative assumptions, including the availability of predictors and the outcome definition. We changed the unit of evaluation, completeness of follow-up and outcome type as indicated below. A pause means the guide withheld model candidates pending clarification.
 
 ## Results
 
-| Scenario | Rows | Original passes | Assisted passes | Guide response |
-| --- | ---: | ---: | ---: | --- |
-| Wisconsin, source order | 569 | 11 | 12 | Logistic regression as a baseline |
-| Wisconsin, outcome last | 569 | 12 | 13 | Same baseline |
-| Parkinson's, recording ID | 195 | 10 | 11 | Baseline with no detected identifier conflict |
-| Parkinson's, subject prefix, independent rows selected | 195 | 9 | 10 | Pause to reconcile repeated identifiers |
-| Parkinson's, subject prefix, grouped evaluation selected | 195 | 9 | 10 | Baseline with patient-level resampling |
-| Heart failure, incomplete 90-day outcome | 299 | 10 | 11 | Pause to resolve incomplete follow-up |
-| Heart failure, time to death | 299 | 10 | 11 | Survival analysis |
+| Scenario | Rows | v1.0.2 passes | Revised passes / assessed | Assessed / applicable | Guide response |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Wisconsin source | 569 | 11/24 | 14/18 | 18/21 | Logistic regression |
+| Wisconsin outcome last | 569 | 12/24 | 15/18 | 18/21 | Logistic regression |
+| Parkinson's, Recording ID | 195 | 10/24 | 13/18 | 18/21 | Logistic regression with no detected grouping conflict |
+| Parkinson's, Subject ID, independent rows | 195 | 9/24 | 12/18 | 18/21 | Pause for repeated identifiers |
+| Parkinson's, Subject ID, grouped | 195 | 9/24 | 12/18 | 18/21 | Logistic regression with grouped evaluation |
+| Heart failure, incomplete 90-day labels | 299 | 10/24 | 14/16 | 16/19 | Pause for incomplete follow-up |
+| Heart failure, time to death | 299 | 9/24 | 13/16 | 16/19 | Survival analysis |
 
-In every scenario the first 15 results matched between workflows. Automated recognition of decimal notation (item 17) added one pass, leaving eight items for review. The extra pass reflects a change in assessment, without a change in measurements. Items 7 and 17 overlap. A pass for decimal notation does not guarantee conformance to the stricter formatting rule in item 7.
+Within items 1 to 15, item 11 changed in every scenario because no numeric bounds were supplied. Items 2 and 5 also changed for heart failure, where no identifier was specified. Item 7 addresses numeric syntax and item 17 decimal notation. Related checks can flag the same source error. See the [screening controls and remaining false alarms](screening.md).
 
 ### Wisconsin diagnostic data
 
@@ -34,17 +34,18 @@ The original 195 recording names were unique. Removing the final underscore and 
 
 ### Heart failure clinical records
 
-Follow-up ranged from 4 to 285 days and 96 deaths were recorded. For the illustrative 90-day horizon, 43 individuals had no recorded death and less than 90 days of observation. Their 90-day status could not be established from these fields alone. The evaluator identified this subset and supplied the incomplete follow-up answer. DAIMS did not infer censoring from the event flag. We excluded observed follow-up duration from baseline predictors by assigning it the role other. The second scenario assumed a time-to-death endpoint, with observed follow-up and event indicators available. Any fitted analysis would require confirmation of time origin, event ascertainment, censoring assumptions and predictor timing [3, 4].
+Follow-up ranged from 4 to 285 days and 96 deaths were recorded. For the illustrative 90-day horizon, 43 individuals had no recorded death and less than 90 days of observation. Their 90-day status could not be established from these fields alone. The evaluator identified this subset and supplied the incomplete follow-up answer. DAIMS did not infer censoring from the event flag. We excluded observed follow-up duration from baseline predictors by assigning it the role other. The second scenario used time in days as the continuous outcome and DEATH_EVENT as a separate event indicator with role other. The difference in counts reflects the changed dictionary, including column position. Any fitted analysis would require confirmation of time origin, event ascertainment, censoring assumptions and predictor timing [3, 4].
 
 ## Reproduction
 
 Use Python 3.12 with the repository requirements and Node.js 22 or later. From the repository root, place the three original ZIP archives outside the repository and pass their paths in the order shown. No download occurs in the script. Only aggregate outputs are printed.
 
 ```sh
-python -m evaluation.public_examples /path/to/wisconsin.zip /path/to/parkinsons.zip /path/to/heart.zip
+git show v1.0.2:daims.py > ../daims-102.py
+python -m evaluation.public_examples /path/to/wisconsin.zip /path/to/parkinsons.zip /path/to/heart.zip ../daims-102.py
 ```
 
-The recorded run used Python 3.12.16, pandas 2.2.3, NumPy 2.3.5 and Node.js 25.8.1. See [aggregate results](results.json) and run `python check_guide.py` separately to test the Streamlit and Excel connections.
+The recorded run used Python 3.12.16, pandas 3.1.2, NumPy 2.4.6 and Node.js 25.8.1. See [aggregate results](results.json) and run `python check_guide.py` separately to test the Streamlit and Excel connections.
 
 ## Data sources
 

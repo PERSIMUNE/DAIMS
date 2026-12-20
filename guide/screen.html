@@ -84,14 +84,14 @@ const exampleGroups=[
  ["Other research aims",["beds","monitor","phenotype","scan","effects"]]
 ];
 const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
-$("current").hidden=!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
+$("current").hidden=!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-const demoDecisions={starter:"PPPPPPPFPFPFPPPNNUUUPFPP",repeated:"PFPFPFPPPPPPPPPNNNUPPNPP"};
+const demoDecisions={starter:"PPPPPPPFPFPFPNPNNUUUPFPP",repeated:"PFPFPFPPPPPPPNPNNNUPPNPP"};
 function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];
  if(!/^(?:NN|UN|[FC][AP]){9}$/.test(codes))return [];
- const labels=["Date format","Decimal notation","Script and language","Approved codes","Units and label case","Numeric values and dates","Missing markers or reason labels","Identifiers and predictor timing","Potential identifiers"];
+ const labels=["Date format","Decimal notation","Script and language","Approved codes","Units and label case","Finite values and date order","Missing markers or reason labels","Identifiers and predictor timing","Potential identifiers"];
  return labels.map((label,i)=>({
   check:i+16,label,
   result:({F:"Flagged",C:"No flag detected",U:"Not assessed",N:"Not applicable"})[codes[i*2]],
@@ -100,7 +100,7 @@ function screeningRows(){
 }
 function linked(){
  const codes=codeNow();
- $("current").hidden=source==="live"||!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
+ $("current").hidden=source==="live"||!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
  const showMapLink=!!codes && Object.keys(profileRoutes(activeProfile())).length>0;
  $("openMap").hidden=showMapLink;
  if(!codes){$("linkbox").innerHTML="";return}
@@ -142,11 +142,11 @@ $("upload").onchange=async e=>{
  }
 };
 $("current").onclick=()=>{
- if(!/^[PFU]{15}[PFURN]{9}$/.test(liveCode))return;
+ if(!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode))return;
  const [target,ids]=liveHints.split(",");
  serial++;attach({code:liveCode,target,ids,profile:liveProfile,screens:liveScreens},"live")
 };
-if(/^[PFU]{15}[PFURN]{9}$/.test(liveCode)){
+if(/^[PFUN]{15}[PFURN]{9}$/.test(liveCode)){
  const [target,ids]=liveHints.split(",");
  imported={code:liveCode,target,ids,profile:liveProfile,screens:liveScreens};source="live"
 }
@@ -169,11 +169,11 @@ function hintFor(k){
  if(z?.missingOutcomes&&k==="labels")return '<p class="hint">'+z.missingOutcomes+' rows have no recorded outcome. Check whether they are part of the training sample.</p>';
  if(z&&"eventRows" in z&&k==="target")return '<p class="hint">Verify event coding, time origin and duration before selecting time to event.</p>';
  if(k==="target" && (!z || z.missingOutcomes!==z.rows)){
-  if(imported?.target==="two_levels")return button("accept","binary","Confirm binary outcome at the intended time");
-  if(imported?.target==="numeric")return button("accept","continuous","Confirm continuous measurement");
-  if(imported?.target==="many_levels")return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
+  if(imported?.target==="two_levels" && (!z || profileRoutes(z).predict?.includes("binary")))return button("accept","binary","Confirm binary outcome at the intended time");
+  if(imported?.target==="numeric" && profileRoutes(z).predict?.includes("continuous"))return button("accept","continuous","Confirm continuous measurement");
+  if(imported?.target==="many_levels" && !z?.caseConflicts)return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
  }
- if(k==="inputs"&&z?.predictors>0&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
+ if(k==="inputs"&&z?.predictors>0&&z.missingCells<z.predictors*z.rows&&!state.inputs?.includes("table"))return button("accept","table","Include the checked table as predictors");
  if(k==="unitSplit"&&z?.uniqueIDs!==1&&(z?.repeatedIDs>0||imported?.ids==="repeated")&&state.series!=="one"&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations and test on new patients");
  return ""
 }

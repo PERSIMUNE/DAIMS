@@ -9,9 +9,10 @@ import sys
 import zipfile
 
 import pandas as pd
-from daims import validate_dataset
+import types
+import re
 from daims_profile import profile
-from daims_review import review_dataset
+from daims_review import review_dataset, assessment_counts
 from study_guide import CODES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,8 +61,19 @@ def dictionary(data, target, identifier=None, binary=()):
 
 def run(data, dd, **answers):
     original = validate_dataset(data, dd).checklist
-    report = review_dataset(data, dd, original_text=True).checklist
-    pd.testing.assert_frame_equal(original.loc[:15], report.loc[:15])
+    review = review_dataset(data, dd, original_text=True, enhanced=True)
+    report = review.checklist
+    changed = [
+        i
+        for i in range(1, 16)
+        if original.at[i, "Mark if true"] != report.at[i, "Mark if true"]
+    ]
+    note = report.at[24, "Notification"]
+    phones = sum(map(int, re.findall(r"(\d+) possible phone", note)))
+    if "name" in data or "platelets" in data:
+        assert phones == 0
+    if "name" in data:
+        assert "Potential identifying field name" in note
     z = profile(data, dd)
     code = "".join(CODES[x] for x in report["Mark if true"])
     script = """const r=require('./guide/rules'), x=JSON.parse(require('fs').readFileSync(0,'utf8'));
@@ -79,15 +91,28 @@ def run(data, dd, **answers):
     return dict(
         rows=len(data),
         original_passes=int((original["Mark if true"] == "Pass").sum()),
-        assisted_passes=code.count("P"),
-        review=code.count("R"),
+        **assessment_counts(report["Mark if true"]),
+        decisions=code,
+        phone_matches=phones,
+        changed_first_15=changed,
         ids=z.get("uniqueIDs"),
         repeated=z.get("repeatedIDs"),
         **result,
     )
 
 
-def main(wisconsin, voice, heart):
+def main(wisconsin, voice, heart, archive):
+    global validate_dataset
+    src = Path(archive).read_bytes()
+    if (
+        hashlib.sha256(src).hexdigest()
+        != "f69c9cda945f74516b257f0052d79c0461accfc81a097ff51af03c4d89a8c9c4"
+    ):
+        raise ValueError("Expected the unmodified daims.py from tag v1.0.2")
+    baseline = types.ModuleType("daims_102")
+    sys.modules[baseline.__name__] = baseline
+    exec(compile(src, str(archive), "exec"), baseline.__dict__)
+    validate_dataset = baseline.validate_dataset
     w = read(
         wisconsin,
         "wdbc.data",
@@ -142,6 +167,12 @@ def main(wisconsin, voice, heart):
     )
     assert int(((h.time.astype(int) < 90) & (h.DEATH_EVENT == "0")).sum()) == 43
     cases["Heart failure, incomplete 90-day labels"] = run(h, dd, follow="no")
+    dd["Event indicator"] = ""
+    dd.loc[dd["Variable Name"] == "DEATH_EVENT", ["Role", "Event indicator"]] = [
+        "other",
+        "yes",
+    ]
+    dd.loc[dd["Variable Name"] == "time", ["Role", "Units"]] = ["outcome", "days"]
     cases["Heart failure, time to death"] = run(h, dd, target="survival", compete="no")
     assert (
         cases["Heart failure, incomplete 90-day labels"]["hold"]
