@@ -792,6 +792,8 @@ def export_review(writer, report, comments=None, profile=None):
     front = writer.sheets["Results"]
     front.activate()
     writer.sheets["Sheet1"].hide()
+    if "Guide" in writer.sheets:
+        writer.sheets["Guide"].hide()
     title = writer.book.add_format(
         {
             "bold": True,
