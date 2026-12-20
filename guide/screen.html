@@ -72,21 +72,21 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={starter:"NNNNNNUNCPCAFACACA",repeated:"NNNNNNUNCACANNCACA"};
+const demoScreens={ward:"CANNNNNNCACANNCACA",starter:"NNNNNNUNCPCAFACACA",repeated:"NNNNNNUNCACANNCACA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
-const demoReports={clinic:"starter",repeat:"repeated"};
+const demoReports={clinic:"starter",beds:"ward"};
 const exampleGroups=[
  ["With a DAIMS checklist",Object.keys(demoReports)],
- ["Prediction by outcome type",["bp","visits","severity","rhythm","relapse"]],
+ ["Prediction by outcome type",["repeat","bp","visits","severity","rhythm","relapse"]],
  ["Prediction with different data sources",["combined","gut"]],
- ["Other research aims",["beds","monitor","phenotype","scan","effects"]]
+ ["Other research aims",["monitor","phenotype","scan","effects"]]
 ];
-const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
+const choices={ward:"Ward occupancy checklist",starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-const demoDecisions={starter:"PPPPPPPFPFPFPNPNNNFFPFPP",repeated:"PFPFPFPPPPPPPNPNNNFPPNPP"};
+const demoDecisions={ward:"PFPPPPPPPPPNNNPPNNNPPNPP",starter:"PPPPPPPFPFPFPNPNNNFFPFPP",repeated:"PFPFPFPPPPPPPNPNNNFPPNPP"};
 function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];

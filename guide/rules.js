@@ -1308,7 +1308,7 @@ function questions(s) {
     });
     ask("kind", "What will you forecast for each interval?", {
       real: "Continuous values",
-      counts: "Number of events",
+      counts: "A count, such as occupied beds or daily admissions",
       sparse: "Whether any event occurs and, if so, the number of events",
     });
   }
@@ -1512,7 +1512,7 @@ const examples = {
     },
   ],
   beds: [
-    "Bed demand",
+    "Daily ward occupancy · 7-day forecast",
     {
       goal: "forecast",
       quality: "yes",
@@ -1523,7 +1523,7 @@ const examples = {
       future: "known",
       kind: "counts",
       unitSplit: "later",
-      support: "reviewed",
+      support: "limited",
       state: "start",
     },
   ],
@@ -1761,7 +1761,7 @@ function plan(s) {
       add(
         "Specify a reference forecast",
         s.season === "yes"
-          ? "Predict the value from the same phase of the last available cycle. For daily beds and a weekly cycle, use the most recent observed matching weekday. Also test the last value."
+          ? "Use the most recent observation from the same point in the cycle. For daily ward occupancy with a weekly cycle, use last Monday’s count to forecast next Monday. Compare with carrying the latest count forward."
           : "Carry the last value forward. Inspect trends and possible cycles on training data before adding drift or seasonal terms.",
       );
       add(
@@ -2566,7 +2566,7 @@ function profileRoutes(profile) {
   // Intervals are calculated from an explicitly specified time field.
   // Neither the number of series nor the forecast horizon follows from IDs.
   if (z.seriesPoints >= 3 && z.spanDays > 0 && !z.unusableDates && !z.timeTies && !z.missingIDs && (z.numeric > 0 || (observed && z.numericOutcome)))
-    routes.forecast = [];
+    routes.forecast = z.uniqueIDs === 1 && z.numeric + Number(!!z.numericOutcome) === 1 ? ["one"] : [];
   return routes;
 }
 

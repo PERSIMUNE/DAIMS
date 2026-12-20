@@ -177,7 +177,7 @@ assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || [])
 const menuKeys = [...elements.cases.innerHTML.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(new Set(menuKeys).size, 14);
 assert.equal(menuKeys.length, 14);
-assert.deepEqual(menuKeys.slice(0, 2), ["clinic", "repeat"]);
+assert.deepEqual(menuKeys.slice(0, 2), ["clinic", "beds"]);
 const menuStates = menuKeys.map(sample);
 assert.deepEqual(new Set(menuStates.map((s) => s.goal)), new Set(Object.keys(r.goals)));
 assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(Object.keys(r.targets)));
@@ -232,6 +232,8 @@ for (const k in r.examples) {
   if (["clinic", "repeat"].includes(k)) {
     assert(!result.includes("gradient-boosted trees"));
     assert(!result.includes("ranger ↗"));
+  }
+  if (["clinic", "beds"].includes(k)) {
     assertCompact(elements.linkbox.innerHTML);
     assert(!elements.linkbox.innerHTML.includes("data-proposal"));
   }
@@ -368,7 +370,7 @@ assert(!starter.decisionReading.some((r) => r.id === "target.count"));
 assert(starter.tools.some((t) => t.name === "MAIT" && t.reading.scope === "Published use" && t.reading.url === r.refs.relapseStudy[1]));
 assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
 assert.equal(r.report(sample("clinic"), "bad").checklist, null);
-assert(names(sample("beds")).includes("TimesFM"));
+assert(names({...sample("beds"),support:"reviewed"}).includes("TimesFM"));
 assert(!names({ ...sample("beds"), sampling: "irregular" }).includes("Chronos"));
 assert(names(sample("bp")).includes("TabPFN"));
 assert(names(sample("notes")).includes("BioBERT"));
@@ -484,7 +486,18 @@ async function profileChecks() {
   for (const k of Object.keys(profiles)) {
     const file = await context.readReport(fixture(k + "-report.xlsx"));
     assert.deepEqual(JSON.parse(JSON.stringify(file.profile)), profiles[k]);
-    const s = k === "repeated" ? sample("repeat") : sample("clinic");
+    const s = k === "ward" ? sample("beds") : k === "repeated" ? sample("repeat") : sample("clinic");
+    if (k === "ward") {
+      assert.deepEqual(r.profileRoutes(file.profile), {patterns:["describe"],forecast:["one"]});
+      assert.equal(file.profile.minHours,24);
+      assert.equal(file.profile.maxHours,24);
+      const plan = r.report(s,file.code,file.profile);
+      assert(!plan.hold && plan.title==="Seasonal naïve forecast" && plan.tools.length);
+      if(file.screens.endsWith("CA")){
+        assert.equal(file.code,vm.runInNewContext("demoDecisions.ward",context));
+        assert.equal(file.screens,vm.runInNewContext("demoScreens.ward",context));
+      }
+    }
     const p = r.report(s, file.code, file.profile);
     const el = {},
       doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
@@ -686,25 +699,25 @@ function mapTest() {
   const inspect = (expression) => vm.runInNewContext(expression, context);
   assert(!elements.diagram.innerHTML.includes("data-suggested"));
     assert(!elements.diagram.innerHTML.includes("data-highlighted"));
-  for (const demo of ["clinic","repeat"]) {
+  for (const [demo,goal,leaf] of [["clinic","predict","binary"],["beds","forecast","one"]]) {
     click({case:demo});
     assert(elements.openMap.hidden);
     assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
     assert.equal((svg.match(/#b9edc9/g)||[]).length,6);
-    for(const g of ["patterns","predict"])assert(svg.includes('data-question-goal="'+g+'" data-highlighted="true"'));
+    for(const g of ["patterns",goal])assert(svg.includes('data-question-goal="'+g+'" data-highlighted="true"'));
     assert.equal((svg.match(/data-highlighted="true"/g)||[]).length,2);
     assert(!/◆|#ffe196|Specify the intervention|For a whole-image label|Check whether patterns vary/.test(svg));
     assert(elements.mapHint.innerHTML.includes('class="legendDot"'));
     assert.equal(elements.mapHint.innerHTML.replace(/<[^>]+>/g,""),"Highlighted branches indicate potentially relevant analyses based on your dataset");
     assert.equal((svg.match(/data-suggested="true"/g)||[]).length,4);
-    for(const g of ["patterns","predict"])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
+    for(const g of ["patterns",goal])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
     assert(svg.includes('data-leaf="describe" data-suggested="true"'));
-    assert(svg.includes('data-leaf="binary" data-suggested="true"'));
+    assert(svg.includes('data-leaf="'+leaf+'" data-suggested="true"'));
     assert.equal((svg.match(/data-branch=/g)||[]).length,32);
-    click({branch:"predict"});
-    assert.equal(inspect("state.target"),"binary");
+    click({branch:goal,leaf});
+    assert.equal(inspect(goal==="forecast"?"state.series":"state.target"),leaf);
     assertCompact(elements.linkbox.innerHTML);
     click({map:"open"});
     click({branch:"vision",leaf:"mask"});
