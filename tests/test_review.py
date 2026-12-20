@@ -49,7 +49,7 @@ class AssistedChecks(unittest.TestCase):
         for v, result in [
             ("1,2", "Fail"),
             ("1,234", "Unknown"),
-            ("118", "Unknown"),
+            ("118", "Not applicable"),
             ("3.4e-5", "Pass"),
             ("123 kg", "Unknown"),
         ]:
@@ -141,9 +141,9 @@ class AssistedChecks(unittest.TestCase):
             self.assertEqual(book["Review"]["C3"].value, "Yes")
             self.assertEqual(book["Review"]["B10"].value, "Pass")
             self.assertEqual(book["Review"]["F10"].value, "No flag detected")
-            self.assertEqual(book["Review"]["F2"].value, "Not assessed")
+            self.assertEqual(book["Review"]["F2"].value, "Not applicable")
             self.assertIn("cannot certify", book["Review"]["I10"].value)
-            self.assertEqual(book["Review"]["B4"].value, "Unknown")
+            self.assertEqual(book["Review"]["B4"].value, "Not applicable")
             self.assertEqual("Dataset profile" in book.sheetnames, summary is not None)
             self.assertEqual(report.checklist.at[17, "Automatically checked"], "Yes")
 
@@ -151,7 +151,7 @@ class AssistedChecks(unittest.TestCase):
         report = self.run_checks()
         self.assertEqual(list(report.screens.index), list(range(16, 25)))
         self.assertFalse(report.screens.isna().any().any())
-        self.assertEqual(report.screens.at[16, "Screen result"], "Not assessed")
+        self.assertEqual(report.screens.at[16, "Screen result"], "Not applicable")
         self.assertEqual(report.screens.at[19, "Coverage"], "None")
         self.assertEqual(report.screens.at[24, "Screen result"], "No flag detected")
         self.assertEqual(report.checklist.at[24, "Mark if true"], "Pass" if report.screens.at[24, "Coverage"] == "Rule applied" else "Unknown")
@@ -267,3 +267,15 @@ class AssistedChecks(unittest.TestCase):
         report = review_dataset(self.data, self.dd, enhanced=False)
         self.assertEqual(report.checklist.at[24, "Mark if true"], "Fail")
         self.assertEqual(report.checklist.at[24, "Automatically checked"], "Yes")
+
+    def test_inapplicable_is_distinct_from_insufficient_input(self):
+        self.data.at[0, "systolic_bp"] = "118"
+        report = self.run_checks()
+        for n in (16, 17, 18, 22):
+            self.assertEqual(report.screens.at[n, "Screen result"], "Not applicable")
+            self.assertEqual(report.checklist.at[n, "Mark if true"], "Not applicable")
+        self.assertEqual(report.screens.at[19, "Screen result"], "Not assessed")
+        self.add("comment", "kort tekst")
+        self.assertEqual(self.status(18), "Unknown")
+        self.data.at[0, "comment"] = "δ"
+        self.assertEqual(self.status(18), "Fail")

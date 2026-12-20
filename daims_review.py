@@ -141,6 +141,8 @@ def review_dataset(
     partial = set()
     alerts = set()
     language_evaluated = False
+    short_unclassified = False
+    prose_present = False
     if not enhanced:
         for n in (18, 20, 24):
             partial.add(n)
@@ -269,6 +271,23 @@ def review_dataset(
         if count:
             alerts.add(18)
             flag(18, col, f"{count} entries contain non-Latin letters.")
+        # Short dictionary codes and identifiers are not prose. Still screen
+        # their script and send every long passage to the language detector.
+        listed = {
+            x.strip()
+            for field in ("categories or range", "approved codes", "missing reasons")
+            for x in row.get(field, "").split(";")
+        }
+        for value in values.unique():
+            letters = sum(ch.isalpha() for ch in value)
+            if letters >= 50:
+                prose_present = True
+            elif letters and role != "identifier" and not (
+                (kind == "categorical" and value in listed)
+                or (kind == "date and time" and key in dates)
+                or (kind == "continuous" and re.fullmatch(r"[+\-0-9.]+[eE][+\-]?[0-9]+", value))
+            ):
+                short_unclassified = True
         if enhanced:
             language = detectors.languages(values)
             if language["other"]:
@@ -418,9 +437,6 @@ def review_dataset(
             flag(
                 24, col, f"{hits} possible email, telephone or identity number matches."
             )
-    if complete[17] and 17 in screened and not decimal_seen and 17 not in failed:
-        complete[17] = False
-        flag(17, "Coverage", "No decimal separator observed. Confirm applicability.")
     for key, row in fields.items():
         prior = row.get("not before", "").strip().lower()
         if not prior:
@@ -456,17 +472,24 @@ def review_dataset(
             if other == 15:
                 alerts.add(21)
                 screened.add(21)
-    if not language_evaluated:
+    if short_unclassified or (prose_present and not language_evaluated):
         partial.add(18)
-        flag(18, "Language", "No passage classified. Short labels receive only the script check.")
+        flag(18, "Language", "Some text could not be classified. Short entries receive only the script check.")
     # Missing metadata cannot establish that a rule is inapplicable.
     inapplicable = set()
     if names.keys() == fields.keys() and len(data):
         kinds = {r["variable type"].strip().lower() for r in fields.values()}
         if "date and time" not in kinds:
             inapplicable.add(16)
-        if "continuous" not in kinds:
+        if "continuous" not in kinds or (
+            complete[17] and 17 in screened and not decimal_seen and 17 not in failed
+        ):
             inapplicable.add(17)
+            if 17 in screened:
+                flag(17, "Notation", "All observed numbers parse without decimal separators.")
+        if 18 in screened and not (prose_present or short_unclassified or 18 in alerts):
+            inapplicable.add(18)
+            flag(18, "Language", "No prose to classify. Script checked for non-Latin letters.")
         if not kinds.intersection({"continuous", "date and time"}):
             inapplicable.add(21)
         if 22 not in screened:
@@ -487,7 +510,8 @@ def review_dataset(
             status = "Fail"
         elif n in inapplicable:
             status = "Not applicable"
-            flag(n, "Applicability", "No applicable fields or markers found.")
+            if n not in screened:
+                flag(n, "Applicability", "No applicable fields or markers found.")
         elif n in screened and n not in partial:
             status = "Pass"
         else:
@@ -498,11 +522,12 @@ def review_dataset(
         result = (
             "Flagged"
             if n in alerts
+            else "Not applicable" if n in inapplicable
             else "Not assessed" if n not in screened else "No flag detected"
         )
         coverage = (
             "None"
-            if n not in screened
+            if n not in screened or n in inapplicable
             else "Partial" if n in partial else "Rule applied"
         )
         automatic_rows[n] = [result, coverage, scope[n], help_text]
