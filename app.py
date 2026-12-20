@@ -11,7 +11,7 @@ import io
 
 from daims import NA_VALUES
 from daims_profile import profile
-from daims_review import review_dataset, export_review, STATUSES, assessment_title
+from daims_review import review_dataset, export_review, results_table, assessment_title
 
 #for downloading excel sheet
 buffer = io.BytesIO()
@@ -99,41 +99,12 @@ if flag_data == 1 and flag_dd == 2:
     else:
         flag_dd = 1
         sheet_out = report.checklist
-        automated = sheet_out.index <= 15
-
-        for number, row in sheet_out.loc[automated].iterrows():
-            decision = row["Mark if true"]
-            status = {"Pass":":green[Pass]", "Fail":":red[Fail]"}.get(decision,decision)
-            st.write(f'{number}) {row["Item"]}: {status}')
-            notification = row["Notification"]
-            if notification:
-                st.write(f":red[{notification}]")
-            if number in report.notes:
-                st.caption(f"NB: {report.notes[number]}")
-
-        st.subheader("Automatic screening · checks 16–24")
-        st.caption("Flagged means a rule found a possible issue. No flag detected applies only to the rule shown. Not assessed means the required information was unavailable. Partial coverage means some inputs could not be checked.")
-        st.dataframe(report.screens.join(sheet_out["Mark if true"].rename("Initial decision")), hide_index=False)
-        st.caption("A flag fails the screening rule. Incomplete evidence without a flag gives Unknown. You can revise a decision below with a reason.")
-        for n in range(16, 25):
-            auto = sheet_out.at[n, "Automatically checked"] == "Yes"
-            status = sheet_out.at[n, "Mark if true"]
-            with st.expander(f"{n} · {report.screens.at[n, 'Screen result']} · Evidence and optional review"):
-                st.write(sheet_out.at[n, "Item"])
-                if auto:
-                    st.write(f"Automatic decision · {status}")
-                st.text(report.notes[n])
-                key = f"{scope}-{n}"
-                options = ["Pass", "Fail", "Unknown", "Not applicable"]
-                choice = st.selectbox(f"Decision for check {n}", options, index=options.index(status), key=key)
-                comment = st.text_input(f"Reason or notes for check {n}", key=key+"-note").strip()
-                if choice != status and not comment:
-                    st.warning("Add a reason to change this decision. The original result is retained.")
-                elif choice != status:
-                    sheet_out.at[n, "Mark if true"] = choice
-                    sheet_out.at[n, "Automatically checked"] = "No"
-                    sheet_out.at[n, "Notification"] = comment
-                comments[n] = comment
+        st.dataframe(results_table(report), hide_index=False)
+        st.caption("Fail indicates a detected issue or insufficient evidence. See Notification for the reason. Pass applies only to the stated rule.")
+        with st.expander("Screening details and optional notes"):
+            for n in range(16, 25):
+                st.text(f"{n} · {report.notes[n]}")
+                comments[n] = st.text_input(f"Note for check {n}", key=f"{scope}-{n}-note").strip()
 else:
     st.write("Upload data and data dictionary to begin.")
 
@@ -141,16 +112,14 @@ else:
 st.subheader("Checklist results")
 if flag_data == 1 and flag_dd == 1:
     results = sheet_out["Mark if true"]
-    st.write(" · ".join(f"{status} {int((results == status).sum())}" for status in STATUSES))
     st.write(assessment_title(results))
-    st.caption("Coverage counts assessed checks among applicable checks. Review failures individually. A high pass count cannot certify privacy or study suitability.")
 else:
     st.write("Upload data and data dictionary to begin.")
 
 #download check sheet
 st.subheader("Download Checklist (.xlsx)")
 if flag_data == 1 and flag_dd == 1:
-    st.caption("Results separates automatic screens from scored decisions. Review explains each screen. Hidden Sheet1 contains the original import codes. Check every sheet before sharing.")
+    st.caption("The workbook includes hidden import data and review notes. Check all sheets before sharing.")
     include = st.checkbox("Include an aggregate dataset profile for study design support")
     if include:
         st.caption("Includes counts of observations, identifiers, missing values and outcome groups. Small counts can be sensitive.")
