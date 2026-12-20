@@ -109,6 +109,7 @@ def profile(data, dd, time=None, event=None):
             out.update(
                 numericLevels=len(numbers),
                 invalidNumeric=invalid,
+                negativeLevels=sum(v < 0 for v in numbers),
                 countCompatible=int(bool(numbers) and not invalid and integers),
             )
             if "outcome scale" in d:
@@ -185,6 +186,7 @@ LABELS = dict(
     smallestClass="Smallest category",
     largestClass="Largest category",
     numericLevels="Distinct finite outcome values",
+    negativeLevels="Distinct negative numeric outcome values",
     invalidNumeric="Unparseable or nonfinite outcome entries",
     countCompatible="Nonnegative integer outcomes observed (1 = yes)",
     declaredCount="Count outcome declared (1 = yes)",
