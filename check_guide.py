@@ -53,6 +53,11 @@ def check(folder):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
         assert not app.exception
+        marks = report.checklist["Mark if true"]
+        passed = int(marks.eq("Pass").sum())
+        applicable = int(marks.isin(["Pass", "Fail"]).sum())
+        score = f"DAIMS score: {passed / applicable:.1%} ({passed}/{applicable} applicable checks passed)"
+        assert any(score in item.value for item in app.markdown)
         assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens)
         with pd.ExcelWriter(folder / f"{key}-report.xlsx", engine="xlsxwriter") as writer:
             export_review(writer, report, profile=summary)

@@ -133,6 +133,14 @@ class AssistedChecks(unittest.TestCase):
                 export_review(writer, report, {16: "No dates"}, summary)
             book = load_workbook(out)
             self.assertEqual(book.active.title, "Results")
+            marks = [book.active[f"C{i}"].value for i in range(6, 30)]
+            n = marks.count("Pass")
+            total = n + marks.count("Fail")
+            self.assertEqual(
+                book.active["A1"].value,
+                f"DAIMS score: {n / total:.1%} ({n}/{total} applicable checks passed)",
+            )
+            self.assertIn(f"{24 - total} not applicable", book.active["A2"].value)
             self.assertEqual(book["Sheet1"].sheet_state, "hidden")
             self.assertEqual(book.active["C29"].value, "Pass")
             self.assertEqual(book.active.max_column, 4)
@@ -347,6 +355,22 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(counts["applicable"], 24 - counts["inapplicable"])
         self.assertEqual(counts["assessed"], counts["passed"] + counts["failed"])
         self.assertEqual(counts["unknown"], counts["applicable"] - counts["assessed"])
+
+    def test_score_excludes_inapplicable_checks(self):
+        from daims_review import assessment_title
+
+        for passed, failed, expected in [
+            (14, 6, "70.0% (14/20 applicable checks passed)"),
+            (14, 3, "82.4% (14/17 applicable checks passed)"),
+            (0, 24, "0.0% (0/24 applicable checks passed)"),
+            (20, 0, "100.0% (20/20 applicable checks passed)"),
+            (0, 0, "unavailable (no applicable checks)"),
+        ]:
+            status = pd.Series(["Pass"] * passed + ["Fail"] * failed
+                               + ["Not applicable"] * (24 - passed - failed))
+            self.assertEqual(assessment_title(status), "DAIMS score: " + expected)
+        with self.assertRaises(ValueError):
+            assessment_title(pd.Series(["Pass", "Unknown"]))
 
     def test_three_outcomes(self):
         for enhanced in (False, None):
