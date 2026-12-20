@@ -318,7 +318,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         #outcome not last column - check failed
         else:
             sheet_row[0] = "Fail"
-            error = f"Column(s) with Role as Outcome is: {outcome_col}. Last column is: {data_full.columns[-1]}."
+            error = f"Declared outcome columns: {', '.join(map(str, outcome_col))}. Last column: {data_full.columns[-1]}."
     #add row to output sheet
     sheet_row[3] = error
     sheet_row[1] = "Yes"
