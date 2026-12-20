@@ -87,8 +87,26 @@ details.scope {
   }
 }
 
-.aims button:has(.suggestedAim) {
-  border-color: #087366;
-  background: #e6f7f1;
+#openMap[hidden] {display:none}
+#reportMap {
+  border:none;
+  background:transparent;
+  color:#075667;
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:3px;
 }
-.aims .suggestedAim { color: #00665c; }
+#reportMap:hover {background:#e2f1f0}
+.route[data-suggested]:is(:focus,:hover) rect:first-of-type {
+  fill:#ad0057;
+  stroke-width:2;
+}
+.route[data-suggested]:is(:focus,:hover) rect:last-of-type {
+  fill:#ffebbe;
+  stroke:none;
+}
+.aims button:has(.suggestedAim) {
+  background:#ffe196;
+  border-color:#123852;
+}
+.aims button:has(.suggestedAim) span, .aims b.suggestedAim {color:#123852}

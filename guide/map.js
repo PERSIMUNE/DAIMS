@@ -115,10 +115,15 @@ function diagram(routes = {}) {
         (suggested ? ' data-suggested="true"' : "") +
         ">",
     );
-    box(x, y, w, h, suggested ? "#00665c" : style);
-    if (suggested)
-      a.push('<path fill="#94f4d2" d="M'+(x-w/2)+' '+(y-h/2)+'h18l-18 18Z"/>');
-    textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
+    if (suggested) {
+      box(x, y, w, h, ink);
+      box(x, y, w-4, h-4, "#ffe196", 3);
+      a.push('<path fill="'+ink+'" d="M'+(x-w/2+15)+' '+(y-7)+'l7 7-7 7-7-7Z"/>');
+      textAt(x+8, y, label, key==="describe" ? 13 : key ? 14 : 17, ink, 700);
+    } else {
+      box(x, y, w, h, style);
+      textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
+    }
     a.push("</g>");
   }
   box(740, 28, 570, 46, pink, 23);
@@ -172,7 +177,6 @@ function diagram(routes = {}) {
   };
   objectives.forEach(([g, q], i) => {
     const x = xs[i];
-    if (Object.hasOwn(routes, g)) box(x, 382, 238, 314, "#d5f3e8", 10);
     diamond(x, 139, 196, 118, q);
     if (i < objectives.length - 1) path("M" + (x + 98) + " 139H" + (xs[i + 1] - 98));
     else {
@@ -193,7 +197,7 @@ function drawDiagram() {
   const routes = profileRoutes(activeProfile());
   $("diagram").innerHTML = diagram(routes);
   $("mapHint").textContent = Object.keys(routes).length
-    ? "Green corners mark possible starting points from your dataset profile. All branches remain available."
+    ? "◆ Highlighted branches indicate potentially relevant analyses based on your dataset. All branches remain available."
     : state.goal
     ? "Select a task to start a new plan, or open the guide to keep your answers."
     : "Select an objective or task to start the guide.";
@@ -204,7 +208,14 @@ function mapView(open) {
   if (open) {
     drawDiagram();
     $("mapHeading").focus();
-  } else $("openMap").focus();
+    const panel=$("diagram");
+    const first=panel.querySelector?.('[data-suggested="true"]');
+    panel.scrollLeft=0;
+    if(first && panel.scrollWidth>panel.clientWidth){
+      const offset=first.getBoundingClientRect().left-panel.getBoundingClientRect().left;
+      panel.scrollLeft=Math.max(0,offset-16);
+    }
+  } else ($("openMap").hidden ? $("reportMap") : $("openMap")).focus();
 }
 
 function mapClick({ map, branch, leaf }) {

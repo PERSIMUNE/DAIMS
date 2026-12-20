@@ -463,6 +463,8 @@ async function checkImport() {
   assert.equal(elements.linkbox.innerHTML,"");
   click({}, "reset");
   await load(buf("legacy"));
+  assert(!elements.openMap.hidden);
+  assert(!elements.linkbox.innerHTML.includes("reportMap"));
   assert(!elements.linkbox.innerHTML.includes("data-proposal="));
   click({ goal: "predict" });
   assert(!elements.fields.innerHTML.includes("Confirm binary"));
@@ -673,8 +675,12 @@ function mapTest() {
   assert(!elements.diagram.innerHTML.includes("data-suggested"));
   for (const demo of ["clinic","repeat"]) {
     click({case:demo});
+    assert(elements.openMap.hidden);
+    assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
+    assert.equal((svg.match(/#ffe196/g)||[]).length,4);
+    assert(!svg.includes("#d5f3e8"));
     assert.equal((svg.match(/data-suggested="true"/g)||[]).length,4);
     for(const g of ["patterns","predict"])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
     assert(svg.includes('data-leaf="describe" data-suggested="true"'));

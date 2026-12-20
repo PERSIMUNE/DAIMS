@@ -101,6 +101,8 @@ function screeningRows(){
 function linked(){
  const codes=codeNow();
  $("current").hidden=source==="live"||!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
+ const showMapLink=!!codes && Object.keys(profileRoutes(activeProfile())).length>0;
+ $("openMap").hidden=showMapLink;
  if(!codes){$("linkbox").innerHTML="";return}
  const z=activeProfile();
  let routes="";
@@ -116,7 +118,8 @@ function linked(){
  if(last?.hold && z?.uniqueIDs>1 && z?.repeatedIDs && selections(state,"unitSplit").includes("new")){
   routes=button("accept","repeat","Confirm repeated visits per patient");
  }
- $("linkbox").innerHTML='<div class="row between reportConnection"><span>'+choices[source]+' connected</span><button data-unlink="yes">Remove report</button></div>'+routes;
+ const mapLink=showMapLink?'<button id="reportMap" data-map="open" aria-controls="mapView">View potentially relevant analyses →</button>':"";
+ $("linkbox").innerHTML='<div class="row between reportConnection"><div class="row"><span>'+choices[source]+' connected</span>'+mapLink+'</div><button data-unlink="yes">Remove report</button></div>'+routes;
 }
 function attach(info,type){
  if(example||imported){state={};example="";binaryPrefilled=false}
