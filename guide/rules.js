@@ -2473,35 +2473,19 @@ function implications(s, z, c) {
     return flags.length ? (flags.length === 1 ? "Check " : "Checks ") + flags.join(", ") + " · " + text : text;
   };
 
-  if (z?.repeatedIDs || failed(2) || failed(4)) {
-    const title = z?.repeatedIDs
-      ? count(z.repeatedIDs, "repeated identifier")
-      : failed(2) ? "Identifier quality" : "Duplicates";
-    const action = [];
-    if (failed(4)) action.push("Check for duplicate rows or columns.");
-    if (z?.repeatedIDs) {
-      if (descriptive(s)) action.push("Decide whether each visit or each person contributes to the summary.");
-      else if (split.includes("repeat")) action.push("Keep each patient’s visits together when evaluating new patients." + (s.goal==="forecast"?"":" See GroupKFold or group_vfold_cv under Models and software."));
-      else if (split.includes("later")) action.push("For later visits, use only information recorded before the prediction time.");
-      else if (!split.includes("new")) action.push("Distinguish repeat observations from duplicate records.");
-    } else if (failed(2)) action.push("Check which records belong to the same person before grouping them.");
-    if (action.length) lines.push([heading([2, 4], title), action.join(" ")]);
+  if (z?.repeatedIDs) {
+    const title = count(z.repeatedIDs, "repeated identifier");
+    lines.push([heading([2], title), ""]);
   }
   if (z?.missingIDs) lines.push([count(z.missingIDs,"missing identifier"), "Resolve missing identifiers before grouping records."]);
 
   if (z?.missingCells) {
     const name = count(z.missingCells, "missing predictor value");
-    let action = "Identify the affected variables before analysis.";
-    if (descriptive(s)) action = "Report the available observations for each summary.";
-    else if (s.goal === "effect") action = "Assess whether missing covariates affect the planned adjustment.";
-    else if (s.goal === "forecast") action = "Avoid using future values to fill earlier gaps.";
-    else if (s.goal === "predict" && s.inputs?.includes("table"))
-      action = "If you impute predictors, fit the imputer within each training fold. See mice or scikit-learn imputation under Models and software.";
-    lines.push([heading([8], name), (failed(8) ? "Check missing-value codes. " : "") + action]);
+    lines.push([heading([8], name), ""]);
   } else if (failed(8)) {
     lines.push(["Check 8 · Missing-value codes", "Check that missing values are coded consistently."]);
   }
-  if (failed(22)) lines.push(["Check 22 · Reasons for missing values", "Distinguish measurements that were never ordered from missing results."]);
+  if (failed(22)) lines.push(["Check 22 · Undocumented missingness reasons", ""]);
   if (z?.missingOutcomes && z.missingOutcomes < z.rows && ["predict","effect"].includes(s.goal))
     lines.push([count(z.missingOutcomes, "missing outcome"), "Determine which records have an observed outcome."]);
 
@@ -2583,7 +2567,7 @@ function analysisOptions(p) {
       advice.push("Hold out entire patient series and evaluate forecasts from the intended time origins.");
     else if (split.includes("repeat"))
       advice.push(
-        "For new patients, group all visits by patient in both tuning and evaluation. GroupKFold in Python or group_vfold_cv in R can create these folds.",
+        "For new patients, group all visits by patient in both tuning and evaluation.",
       );
     if (split.includes("site"))
       advice.push("Hold out entire sites. Check whether patients also appear at training sites.");

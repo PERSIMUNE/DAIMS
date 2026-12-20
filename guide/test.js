@@ -396,7 +396,7 @@ async function checkImport() {
   await assert.rejects(read(buf("starter").subarray(0, 2000)));
   await load(buf("repeated"));
   assert(elements.linkbox.innerHTML.includes("12/24"));
-  assert(elements.linkbox.innerHTML.includes("identifier repeats"));
+  assert(elements.linkbox.innerHTML.includes("identifiers occur more than once"));
   assert(elements.linkbox.innerHTML.includes('data-proposal="binary"'));
   click({proposal:"binary"});
   assert(elements.fields.innerHTML.includes('id="follow"'));
@@ -422,7 +422,7 @@ async function checkImport() {
   choose("support", "limited");
   choose("state", "start");
   assert(elements.linkbox.innerHTML.includes("12/24 passed"));
-  assert(elements.linkbox.innerHTML.includes("Keep each patient’s visits together"));
+  assert(elements.linkbox.innerHTML.includes("6 repeated identifiers"));
   click({ map: "open" });
   assert.equal(elements.guideView.hidden, true);
   click({ map: "close" });
@@ -499,6 +499,9 @@ async function profileChecks() {
   assert.equal(a.checklist.passed, b.checklist.passed);
   assert(a.implications.some((x) => x[0].includes("Check 8")));
   assert(b.implications.some((x) => x[0].includes("repeated identifier")));
+  const more = r.report(sample("repeat"), r.presets.repeated, {...profiles.repeated, repeatedIDs: 3});
+  assert(more.implications.some(([label]) => label.includes("3 repeated identifiers")));
+  assert(!/GroupKFold|group_vfold_cv|under Models|Check for duplicate|Checks 2, 4/.test(JSON.stringify([a.implications,b.implications,more.implications])));
   assert.equal(r.report(sample("clinic"), "P".repeat(24), profiles.starter).title, a.title);
   console.log("Automatic handoff and Excel profiles match for all three examples");
 }
@@ -517,7 +520,7 @@ async function assisted() {
       assert.equal(demo.replace(/(.)./g,"$1"),summary.screens.replace(/(.)./g,"$1"));
       if(summary.screens.endsWith("CA")) assert.equal(demo,summary.screens);
     }
-    assert.match(summary.screens,/^(?:UN|[FC][AP]){9}$/);
+    assert.match(summary.screens,/^(?:NN|UN|[FC][AP]){9}$/);
     if(stage==="starter") assert.equal(summary.screens[12],"F");
     if(stage==="repeated") assert.equal(summary.screens[14],"C");
     assert.equal(minimal.profile, null);
@@ -526,7 +529,7 @@ async function assisted() {
     if (enhanced && stage !== "reviewed")
       assert.equal(summary.code,vm.runInNewContext("demoDecisions."+stage,context));
     assert.equal(c.passed, (stage === "reviewed" ? 15 : 12) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
-    assert.deepEqual(c.na, stage === "starter" ? [16] : [16,22]);
+    assert.deepEqual(c.na, stage === "starter" ? [16,17] : [16,17,18,22]);
     assert.equal(c.review.length, 0);
     assert(!c.actions.some((x) => x[0] === 16));
     assert.equal(c.unknown.includes(24),!enhanced);
@@ -548,7 +551,10 @@ async function assisted() {
     vm.runInNewContext(js, env);
     assert(el.linkbox.innerHTML.includes("Current checklist"));
     assert(el.linkbox.innerHTML.includes(c.na.length+" not applicable"));
-    assert(el.linkbox.innerHTML.includes("Automatic screens"));
+    assert(el.linkbox.innerHTML.includes("Checks 16–24"));
+    assert(el.linkbox.innerHTML.includes("Date format · Not applicable"));
+    assert(el.linkbox.innerHTML.includes("Approved codes · Unknown"));
+    assert(!el.linkbox.innerHTML.includes("partial coverage"));
     assert(!el.linkbox.innerHTML.includes("Private review note"));
     const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
     assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(summary)));

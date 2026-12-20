@@ -153,7 +153,7 @@ async function readReport(buffer) {
       if (t.size !== 10 || t.get(1)?.E !== "Reviewer comment") bad();
       const hasScreens = t.get(1).F === "Screen result";
       if (hasScreens && t.get(1).G !== "Coverage") bad();
-      const status = new Map([["Flagged","F"],["No flag detected","C"],["Not assessed","U"]]);
+      const status = new Map([["Flagged","F"],["No flag detected","C"],["Not assessed","U"],["Not applicable","N"]]);
       const coverage = new Map([["Rule applied","A"],["Partial","P"],["None","N"]]);
       const codes = new Map([
         ["Pass", "P"],
@@ -168,7 +168,7 @@ async function readReport(buffer) {
         if (!value || Number(row.A) !== n || code[n - 1] !== ("RN".includes(value) ? "U" : value)) bad();
         if (hasScreens) {
           const result = status.get(row.F), scope = coverage.get(row.G);
-          if (!result || !scope || (scope==="N") !== (result==="U")) bad();
+          if (!result || !scope || (scope==="N") !== (result==="U" || result==="N")) bad();
           screens += result + scope;
         }
         code[n - 1] = value;

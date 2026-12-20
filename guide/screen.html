@@ -71,7 +71,7 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={starter:"UNCPCPUNCPCAFACACA",repeated:"UNCPCPUNCACAUNCACA"};
+const demoScreens={starter:"NNNNCPUNCPCAFACACA",repeated:"NNNNNNUNCACANNCACA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
@@ -85,15 +85,15 @@ const exampleGroups=[
 const choices={starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-const demoDecisions={starter:"PPPPPPPFPFPFPPPNUUUUPFPP",repeated:"PFPFPFPPPPPPPPPNUUUPPNPP"};
+const demoDecisions={starter:"PPPPPPPFPFPFPPPNNUUUPFPP",repeated:"PFPFPFPPPPPPPPPNNNUPPNPP"};
 function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
 function screeningRows(){
  const codes=imported?.screens||demoScreens[source];
- if(!/^(?:UN|[FC][AP]){9}$/.test(codes))return [];
+ if(!/^(?:NN|UN|[FC][AP]){9}$/.test(codes))return [];
  const labels=["Date format","Decimal notation","Script and language","Approved codes","Units and label case","Numeric values and dates","Missing markers or reason labels","Identifiers and predictor timing","Potential identifiers"];
  return labels.map((label,i)=>({
   check:i+16,label,
-  result:({F:"Flagged",C:"No flag detected",U:"Not assessed"})[codes[i*2]],
+  result:({F:"Flagged",C:"No flag detected",U:"Not assessed",N:"Not applicable"})[codes[i*2]],
   coverage:({A:"Rule applied",P:"Partial",N:"None"})[codes[i*2+1]]
  }));
 }
@@ -126,18 +126,21 @@ function linked(){
   routes=button("accept","repeat","Confirm repeated visits per patient");
  }
  if(!last && (z?.repeatedIDs || imported?.ids==="repeated"))
-  suggestions.push("At least one identifier repeats. If these are visits, distinguish prediction for new patients from prediction at later visits.");
+  suggestions.push("Some identifiers occur more than once.");
  const rows=screeningRows();
  const flagged=rows.filter(r=>r.result==="Flagged");
  if(flagged.some(r=>r.check===24))suggestions.push("Possible identifying information detected. Review the source locally before sharing.");
- const screens=rows.length?'<details><summary>Automatic screens · '+flagged.length+' flagged · '+rows.filter(r=>r.result==="Not assessed").length+' not assessed</summary>'+
- rows.map(r=>'<p class="guidehelp">'+r.check+' · '+r.label+' · '+r.result+(r.coverage==="Partial"?" (partial coverage)":"")+'</p>').join("")+
- '<small>See Review in the report for the rules and limitations. The original finding remains visible after a reviewer changes a decision.</small></details>':"";
+ const screens=rows.length?'<details><summary>Checks 16–24</summary>'+
+ rows.map(r=>{
+  const decision=({P:"Pass",F:"Fail",N:"Not applicable",R:"Review required",U:"Unknown"})[codes[r.check-1]];
+  const detail=decision!=="Unknown"?"":r.check===19?" (approved list or observed codes unavailable)":r.coverage==="Partial"?" (incomplete evidence)":"";
+  return '<p class="guidehelp">'+r.check+' · '+r.label+' · '+decision+detail+'</p>';
+ }).join("")+'</details>':"";
  const stats=observations(activeProfile());
  const findings=failed.length?'<details><summary>Failed checklist items</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
  const panel=stats.length?'<details><summary>Dataset profile · '+activeProfile().rows+' rows · '+activeProfile().predictors+' predictors</summary>'+stats.map(t=>'<p class="guidehelp">'+t+'</p>').join("")+'</details>':'<small>Checklist only. No dataset profile in this report.</small>';
  const message=suggestions.length?'<p>'+suggestions.join(" ")+'</p>':"";
- const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong> · '+action+'</p>');
+ const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong>'+(action?' · '+action:'')+'</p>');
  const impact=first+(others.length?'<details><summary>Other relevant findings</summary>'+others.join("")+'</details>':"");
  $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+screens+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unknown · '+detail+'.</p>'+findings+panel+'</details></section>';
 }
@@ -404,7 +407,7 @@ function download(format){
  p.references=Array.from(bibliography.values(),({number,label,url})=>({number,label,url}));
  const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
-  ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+" · "+b)]:[]),
+  ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+(b?" · "+b:""))]:[]),
   ...(p.checklist?.screens?["## Automatic screening (separate from scoring)",...p.checklist.screens.map(r=>"- "+r.check+" · "+r.label+" · "+r.result+" · "+r.coverage)]:[]),
   ...(p.options.length?["## Analysis and validation options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
   "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),

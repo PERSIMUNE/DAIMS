@@ -41,7 +41,7 @@ def render_guide(checklist=None, summary=None, screens=None):
     code = "".join(CODES[checklist.at[n, "Mark if true"]] for n in range(1, 25))
     screen_code = ""
     if screens is not None:
-        statuses = {"Flagged": "F", "No flag detected": "C", "Not assessed": "U"}
+        statuses = {"Flagged": "F", "No flag detected": "C", "Not assessed": "U", "Not applicable": "N"}
         coverage = {"Rule applied": "A", "Partial": "P", "None": "N"}
         screen_code = "".join(
             statuses[screens.at[n, "Screen result"]] + coverage[screens.at[n, "Coverage"]]
