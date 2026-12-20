@@ -22,11 +22,11 @@ function diagram(routes = {}) {
     ink = "#123852",
     wire = "#2184b3";
   let a = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 604" width="1480" height="604" role="group" aria-label="' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 542" width="1480" height="542" role="group" aria-label="' +
       title +
       '" font-family="Arial, sans-serif"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="' +
       wire +
-      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1480" height="604" fill="white"/>',
+      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1480" height="542" fill="white"/>',
   ];
   function textAt(x, y, str, size = 15, color = "white", weight = 500) {
     const lines = str.split("|");
@@ -117,9 +117,8 @@ function diagram(routes = {}) {
     );
     if (suggested) {
       box(x, y, w, h, ink);
-      box(x, y, w-4, h-4, "#ffe196", 3);
-      a.push('<path fill="'+ink+'" d="M'+(x-w/2+15)+' '+(y-7)+'l7 7-7 7-7-7Z"/>');
-      textAt(x+8, y, label, key==="describe" ? 13 : key ? 14 : 17, ink, 700);
+      box(x, y, w-4, h-4, "#b9edc9", 3);
+      textAt(x, y, label, key ? 14 : 17, ink, 700);
     } else {
       box(x, y, w, h, style);
       textAt(x, y, label, key ? 14 : 17, "white", key ? 500 : 700);
@@ -167,14 +166,6 @@ function diagram(routes = {}) {
       map: "Dimensionality reduction",
     },
   };
-  const notes = {
-    effect: "Specify the intervention|and comparison.",
-    predict: "For a whole-image label,|choose the outcome type.",
-    vision: "Use masks for regions, boxes|for objects or points for landmarks.",
-    forecast: "Specify when measurements|are taken and how far ahead|to forecast.",
-    detect: "Specify which observations|represent normal variation.",
-    patterns: "Check whether patterns vary|across patients or sites.",
-  };
   objectives.forEach(([g, q], i) => {
     const x = xs[i];
     diamond(x, 139, 196, 118, q);
@@ -189,15 +180,14 @@ function diagram(routes = {}) {
     choice(x, 255, 230, 46, g, null, titles[g], blue);
     const keys = Object.keys(short[g]);
     keys.forEach((k, j) => choice(x, 311 + j * 40, 224, 36, g, k, short[g][k], ink));
-    textAt(x, 569, notes[g], 14, ink, 500);
   });
   return a.join("") + "</svg>";
 }
 function drawDiagram() {
   const routes = profileRoutes(activeProfile());
   $("diagram").innerHTML = diagram(routes);
-  $("mapHint").textContent = Object.keys(routes).length
-    ? "◆ Highlighted branches indicate potentially relevant analyses based on your dataset. All branches remain available."
+  $("mapHint").innerHTML = Object.keys(routes).length
+    ? '<span class="legendDot" aria-hidden="true"></span>Highlighted branches indicate potentially relevant analyses based on your dataset'
     : state.goal
     ? "Select a task to start a new plan, or open the guide to keep your answers."
     : "Select an objective or task to start the guide.";

@@ -347,7 +347,7 @@ function draw(){
  if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
  if(!state.goal){
  const routes=profileRoutes(activeProfile());
- $("results").innerHTML='<div class="empty"><h2>Research question</h2>'+(Object.keys(routes).length?'<small>◆ Possible starting points from your dataset profile</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile">◆</b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ $("results").innerHTML='<div class="empty"><h2>Research question</h2>'+(Object.keys(routes).length?'<small><span class="legendDot" aria-hidden="true"></span>Possible starting points from your dataset profile</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile"></b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
  $("results").innerHTML=renderResult(last);
 }
 function resultSteps(p){

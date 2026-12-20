@@ -102,11 +102,22 @@ details.scope {
   stroke-width:2;
 }
 .route[data-suggested]:is(:focus,:hover) rect:last-of-type {
-  fill:#ffebbe;
+  fill:#b9edc9;
   stroke:none;
 }
 .aims button:has(.suggestedAim) {
-  background:#ffe196;
+  background:#b9edc9;
   border-color:#123852;
 }
-.aims button:has(.suggestedAim) span, .aims b.suggestedAim {color:#123852}
+.aims button:has(.suggestedAim) span {color:#123852}
+.legendDot {
+  display:inline-block;
+  vertical-align:middle;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:1px solid #123852;
+  margin-right:8px;
+  background:#b9edc9;
+  print-color-adjust:exact;
+}

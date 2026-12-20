@@ -679,8 +679,10 @@ function mapTest() {
     assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
-    assert.equal((svg.match(/#ffe196/g)||[]).length,4);
-    assert(!svg.includes("#d5f3e8"));
+    assert.equal((svg.match(/#b9edc9/g)||[]).length,4);
+    assert(!/◆|#ffe196|Specify the intervention|For a whole-image label|Check whether patterns vary/.test(svg));
+    assert(elements.mapHint.innerHTML.includes('class="legendDot"'));
+    assert.equal(elements.mapHint.innerHTML.replace(/<[^>]+>/g,""),"Highlighted branches indicate potentially relevant analyses based on your dataset");
     assert.equal((svg.match(/data-suggested="true"/g)||[]).length,4);
     for(const g of ["patterns","predict"])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
     assert(svg.includes('data-leaf="describe" data-suggested="true"'));
