@@ -147,6 +147,7 @@ assert.equal(
     .replace("/*RULES*/", fs.readFileSync("rules.js", "utf8"))
     .replace("/*PAPER_DATA*/ null", fs.readFileSync("literature.json", "utf8"))
     .replace("/*IMPORT*/", importer)
+    .replace("/*PUBLIC_REPORTS*/", fs.readFileSync("public-reports.json", "utf8"))
     .replace("/*DEMOS*/", fs.readFileSync("profiles.json", "utf8")),
 );
 const elements = {},
@@ -173,11 +174,24 @@ vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], context);
 function click(dataset, id = "") {
   events.click({ target: { closest: () => ({ dataset, id }) } });
 }
-assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || []).length, 2);
+assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || []).length, 4);
 const menuKeys = [...elements.cases.innerHTML.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-assert.equal(new Set(menuKeys).size, 14);
-assert.equal(menuKeys.length, 14);
-assert.deepEqual(menuKeys.slice(0, 2), ["clinic", "beds"]);
+assert.equal(new Set(menuKeys).size, 16);
+assert.equal(menuKeys.length, 16);
+assert.deepEqual(menuKeys.slice(0, 4), ["clinic", "beds", "admissions", "flunet"]);
+for (const [key, expected] of [["admissions", "Multinomial logistic regression"], ["flunet", "Last-observation forecast"]]) {
+  click({ case: key });
+  const demo = require("./public-reports.json")[key];
+  assert.equal(vm.runInNewContext("codeNow()", context), demo.code);
+  assert.equal(vm.runInNewContext("activeProfile().rows", context), key === "admissions" ? 101766 : 365);
+  assert.equal(vm.runInNewContext("last.title", context), expected);
+  if (key === "admissions") {
+    const conflicting = r.report({...sample(key), unitSplit: "new"}, demo.code, demo.profile);
+    assert(conflicting.hold && !conflicting.tools.length);
+  } else {
+    assert.equal(r.report({...sample(key), season: "yes"}, demo.code, demo.profile).title, "Seasonal naïve forecast");
+  }
+}
 const menuStates = menuKeys.map(sample);
 assert.deepEqual(new Set(menuStates.map((s) => s.goal)), new Set(Object.keys(r.goals)));
 assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(Object.keys(r.targets)));
@@ -233,7 +247,7 @@ for (const k in r.examples) {
     assert(!result.includes("gradient-boosted trees"));
     assert(!result.includes("ranger ↗"));
   }
-  if (["clinic", "beds"].includes(k)) {
+  if (["clinic", "beds", "admissions", "flunet"].includes(k)) {
     assertCompact(elements.linkbox.innerHTML);
     assert(!elements.linkbox.innerHTML.includes("data-proposal"));
   }
@@ -712,19 +726,19 @@ function mapTest() {
   const inspect = (expression) => vm.runInNewContext(expression, context);
   assert(!elements.diagram.innerHTML.includes("data-suggested"));
     assert(!elements.diagram.innerHTML.includes("data-highlighted"));
-  for (const [demo,goal,leaf] of [["clinic","predict","binary"],["beds","forecast","one"]]) {
+  for (const [demo,goal,leaf] of [["clinic","predict","binary"],["beds","forecast","one"],["admissions","predict","class"],["flunet","forecast","one"]]) {
     click({case:demo});
     assert(elements.openMap.hidden);
     assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
-    assert.equal((svg.match(/#b9edc9/g)||[]).length,6);
+    assert.equal((svg.match(/#b9edc9/g)||[]).length,demo==="admissions"?7:6);
     for(const g of ["patterns",goal])assert(svg.includes('data-question-goal="'+g+'" data-highlighted="true"'));
     assert.equal((svg.match(/data-highlighted="true"/g)||[]).length,2);
     assert(!/◆|#ffe196|Specify the intervention|For a whole-image label|Check whether patterns vary/.test(svg));
     assert(elements.mapHint.innerHTML.includes('class="legendDot"'));
     assert.equal(elements.mapHint.innerHTML.replace(/<[^>]+>/g,""),"Highlighted branches indicate potentially relevant analyses based on your dataset");
-    assert.equal((svg.match(/data-suggested="true"/g)||[]).length,4);
+    assert.equal((svg.match(/data-suggested="true"/g)||[]).length,demo==="admissions"?5:4);
     for(const g of ["patterns",goal])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
     assert(svg.includes('data-leaf="describe" data-suggested="true"'));
     assert(svg.includes('data-leaf="'+leaf+'" data-suggested="true"'));

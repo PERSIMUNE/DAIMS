@@ -39,6 +39,15 @@ Three fresh Python processes per input size, using prefixes of the five-column p
 
 The table describes the final run on macOS arm64 with Python 3.12.16, pandas 3.1.2 and Node.js 25.8.1. Decisions were identical across repetitions for each size. A preceding three-run series gave the same decisions and guide outputs. These timings do not predict performance on wide tables, unstructured text or hosted servers.
 
+## Public examples in the guide
+
+Select **Try an example** and choose a study under **Public data**. The report supplies the aggregate characteristics and check results. The example supplies the research question and design choices. To see the difference, reset the guide and import the corresponding workbook without selecting an example.
+
+* **Hospital readmissions.** Change the evaluation setting from repeated observations per patient to one observation per patient. The guide pauses because the report contains repeated patient identifiers. [Strack et al. (2014)](https://doi.org/10.1155/2014/781670) also addressed dependence, keeping the first encounter per patient and modelling early readmission as a binary outcome. Our illustration retains all encounters, groups by patient for evaluation and treats the three labels as unordered. Grouping during evaluation alone does not account for dependence during estimation.
+* **Weekly influenza detections.** The example uses the latest observation as a one-week baseline. Change the calendar pattern answer to compare a seasonal baseline. [Newman et al. (2018)](https://doi.org/10.1371/journal.pone.0193263) studied seasonality including Denmark using monthly summaries of earlier weekly FluNet data. [Kramer and Shaman (2019)](https://doi.org/10.1371/journal.pcbi.1006742) combined FluNet positivity with syndromic data to forecast peak timing and intensity. Neither evaluated this Danish one-week baseline.
+
+These are methodological comparisons. The published results do not validate the guide.
+
 ## Reproduction
 
 From the repository root on macOS or Linux, install the checkout requirements and screening extra. Use Node.js 22 or later. Keep source files outside the repository. The live WHO file may change. Compare the selected-series digest before claiming an exact reproduction.
@@ -46,9 +55,12 @@ From the repository root on macOS or Linux, install the checkout requirements an
 ```sh
 curl -fL 'https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospitals+for+years+1999-2008.zip' -o ../296.zip
 curl -fL 'https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=csv' -o ../flu.csv
+python -m evaluation.public_reports ../296.zip ../flu.csv ../reports
 python -m evaluation.extension ../296.zip ../flu.csv > ../new-results.json
 python -m evaluation.probes > ../new-probes.json
 python check_guide.py
 ```
+
+The public reports command verifies the source hospital file and the selected Danish series, exports two Excel workbooks and checks the imported profiles, decisions and screening codes against the embedded examples. A changed Danish series requires a review of the source extract before reproducing these results. The hospital report omits the example patient identifier in the notification for check 2.
 
 [Independent review form](review-form.md) · [Proposed protocol](comparison.md#proposed-independent-evaluation-protocol)

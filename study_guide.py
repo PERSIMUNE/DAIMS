@@ -33,6 +33,7 @@ def render_guide(checklist=None, summary=None, screens=None):
         .replace("/*PAPER_DATA*/ null", read("literature.json"))
         .replace("/*IMPORT*/", reader)
         .replace("/*DEMOS*/", read("profiles.json"))
+        .replace("/*PUBLIC_REPORTS*/", read("public-reports.json"))
     )
     if checklist is None:
         return html

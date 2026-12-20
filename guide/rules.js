@@ -1311,7 +1311,7 @@ function questions(s) {
       many: "Multiple horizons, such as 1, 3 and 7 days ahead",
     });
     if (s.sampling !== "irregular")
-      ask("season", "Do values follow a repeating calendar pattern, such as a weekly cycle?", yes);
+      ask("season", "Will the baseline forecast use a repeating calendar pattern, such as a weekly cycle?", yes);
     ask("future", "Which additional predictors will be available when you issue the forecast?", {
       known: "At least one predictor has known future values",
       past: "Only past measurements available",
@@ -1520,6 +1520,18 @@ const examples = {
       quality: "yes",
       support: "reviewed",
       state: "start",
+    },
+  ],
+  admissions: [
+    "Hospital readmissions · United States, 1999–2008",
+    { ...baseCase, target: "class", rare: "no", unitSplit: "repeat" },
+  ],
+  flunet: [
+    "Weekly influenza detections · Denmark, 2018–2024",
+    {
+      goal: "forecast", quality: "yes", series: "one", sampling: "regular",
+      horizon: "one", season: "no", future: "none", kind: "counts",
+      unitSplit: "later", support: "limited", state: "start",
     },
   ],
   beds: [

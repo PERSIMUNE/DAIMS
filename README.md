@@ -57,7 +57,7 @@ The report contains all 24 checklist items and any informational notes. With `va
 
 ### Clinical machine learning guide
 
-Run `python -m pip install -r requirements.txt` and `streamlit run app.py` from this checkout. Open **Clinical machine learning guide** to start with a research question, try a synthetic example or import an Excel report. If the checklist is active, the guide receives the 24 decisions and aggregate profile directly. You can remove or reconnect the checklist. Save the plan before changing inputs.
+Run `python -m pip install -r requirements.txt` and `streamlit run app.py` from this checkout. Open **Clinical machine learning guide** to start with a research question, try a simulated or public example or import an Excel report. If the checklist is active, the guide receives the 24 decisions and aggregate profile directly. You can remove or reconnect the checklist. Save the plan before changing inputs.
 
 The guide follows DAIMS release versioning. Its scope is clinical artificial intelligence and machine learning, including statistical benchmarks and selected causal designs. It does not cover general hypothesis testing, trial planning, generative model development or deployment.
 
@@ -73,7 +73,11 @@ With a dataset profile, the guide and flowchart mark possible starting points. T
 
 Expand **Analysis options** for preparation, model assumptions, comparisons and evaluation. Grouped validation requires a confirmed grouping unit. A category represented by one row cannot appear in both parts of a disjoint split. DAIMS pauses that classification plan for review. These rules support planning and do not assess clinical performance or fairness.
 
-Analysis options identify baseline models where appropriate. The 14 examples cover all six aims and all six prediction outcome types. **[Clinic visits](examples/synthetic-infection)** illustrates binary prediction of blood culture positivity in 3,000 simulated adults. **[Daily ward occupancy](examples/synthetic-ward)** illustrates forecasting occupied beds for the next seven days. Both include synthetic DAIMS reports. **Repeat visits** remains available as a grouped validation example. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Relevant software tools** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
+Analysis options identify baseline models where appropriate. The 16 examples cover all six aims and all six prediction outcome types. **[Clinic visits](examples/synthetic-infection)** illustrates binary prediction of blood culture positivity in 3,000 simulated adults. **[Daily ward occupancy](examples/synthetic-ward)** illustrates forecasting occupied beds for the next seven days. Both include synthetic DAIMS reports.
+
+Under **Public data**, select **Hospital readmissions** to explore repeated encounters or **Weekly influenza detections** to forecast Danish surveillance counts. Each example combines the 24 checklist results and aggregate profile from an exported report with editable study assumptions. The guide stores no individual records. [Reproduce the two reports and compare the methods with published studies](evaluation/extension.md#public-examples-in-the-guide).
+
+**Repeat visits** remains available as a grouped validation example. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Relevant software tools** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
 
 Choose one primary objective and endpoint per plan. Combine input types, prediction priorities and evaluation settings where applicable. Use separate evaluations for distinct settings. Optional questions refine the guidance. Unanswered questions are omitted from the plan and its exports.
 
