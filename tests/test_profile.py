@@ -99,6 +99,8 @@ class ProfileTests(unittest.TestCase):
         self.data.label = ["2.1", "3.2", "3.2", "2.1", None]
         z = profile(self.data, self.dd)
         self.assertEqual((z["numericLevels"], z["countCompatible"]), (2, 0))
+        self.data.label = ["-1", "-1.0", "0", "3", None]
+        self.assertEqual(profile(self.data, self.dd)["negativeLevels"], 1)
         self.data.label = ["1", "2", "3", "0", None]
         self.dd.loc[3, "Outcome scale"] = "count"
         z = profile(self.data, self.dd)
