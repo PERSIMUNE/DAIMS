@@ -237,6 +237,10 @@ for (const k in r.examples) {
     assertCompact(elements.linkbox.innerHTML);
     assert(!elements.linkbox.innerHTML.includes("data-proposal"));
   }
+  if (k === "beds") {
+    assert(result.includes("<strong>Baseline forecast</strong><br>Seasonal naïve forecast.</p>"));
+    assert(!result.includes("Monday"));
+  }
   if (k === "culture") {
     const main = result.split("<details")[0];
     assert(!main.includes("Logistic regression"));
@@ -980,7 +984,11 @@ function contrastCase(base, key, left, right) {
   const [ok, limited] = contrastCase(sample("effects"), "overlap", "yes", "poor");
   assert(!ok.hold && limited.hold);
   const [pos, neg] = contrastCase(sample("beds"), "season", "yes", "no");
-  assert.notEqual(pos.title, neg.title);
+  assert.equal(pos.title, "Seasonal naïve forecast");
+  assert.equal(neg.title, "Last-observation forecast");
+  for (const plan of [pos, neg]) {
+    assert.equal(plan.steps.find(([key]) => key === "Specify a reference forecast")[1], plan.title);
+  }
   const [prior, after] = contrastCase(sample("clinic"), "state", "start", "pass");
   assert.equal(prior.title, after.title);
   assert.notDeepEqual(prior.steps, after.steps);

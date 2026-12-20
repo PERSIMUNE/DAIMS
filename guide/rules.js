@@ -1755,15 +1755,10 @@ function plan(s) {
       title = "Define forecast times first";
       add(
         "Respect irregular sampling",
-        "Specify the forecast horizon in elapsed time and define the window for observing the outcome. Assess whether visit timing depends on disease severity. Compare the last available observation with a continuous-time state-space model suited to the outcome. Record gaps and measurement frequency. If aggregating to a grid, use past-only bins and distinguish no observation from zero.",
+        "Specify the forecast horizon and how observations will be matched to each forecast time.",
       );
     } else {
-      add(
-        "Specify a reference forecast",
-        s.season === "yes"
-          ? "Use the most recent observation from the same point in the cycle. For daily ward occupancy with a weekly cycle, use last Monday’s count to forecast next Monday. Compare with carrying the latest count forward."
-          : "Carry the last value forward. Inspect trends and possible cycles on training data before adding drift or seasonal terms.",
-      );
+      add("Specify a reference forecast", title);
       add(
         "Compare parsimonious alternatives",
         s.kind === "real"
