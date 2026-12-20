@@ -93,3 +93,31 @@ class ProfileTests(unittest.TestCase):
         p = profile(self.data, self.dd)
         self.assertEqual(p["classes"], 0)
         self.assertEqual(hints(p)[0], "unknown")
+
+    def test_numeric_measurement_is_not_necessarily_a_count(self):
+        self.dd.loc[3, "Variable Type"] = "continuous"
+        self.data.label = ["2.1", "3.2", "3.2", "2.1", None]
+        z = profile(self.data, self.dd)
+        self.assertEqual((z["numericLevels"], z["countCompatible"]), (2, 0))
+        self.data.label = ["1", "2", "3", "0", None]
+        self.dd.loc[3, "Outcome scale"] = "count"
+        z = profile(self.data, self.dd)
+        self.assertEqual((z["declaredCount"], z["countCompatible"]), (1, 1))
+        self.data.label = ["1", "1.0", "1", "invalid", None]
+        z = profile(self.data, self.dd)
+        self.assertEqual(
+            (z["numericLevels"], z["invalidNumeric"], z["countCompatible"]), (1, 1, 0)
+        )
+
+    def test_series_requires_measurements_within_one_unit(self):
+        self.dd.loc[1, "Time index"] = "yes"
+        self.assertLess(profile(self.data, self.dd)["seriesPoints"], 3)
+        self.data.person = "one"
+        self.data.x = [1, 2, 3, 4, 5]
+        self.assertEqual(profile(self.data, self.dd)["seriesPoints"], 3)
+        self.data.x = 1
+        self.assertEqual(profile(self.data, self.dd)["seriesPoints"], 0)
+
+    def test_outcome_label_case(self):
+        self.data.label = ["Yes", "yes", "yes", None, "yes"]
+        self.assertEqual(profile(self.data, self.dd)["caseConflicts"], 1)

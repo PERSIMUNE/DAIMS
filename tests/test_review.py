@@ -28,7 +28,9 @@ class AssistedChecks(unittest.TestCase):
         base = validate_dataset(self.data, self.dd).checklist
         got = self.run_checks().checklist
         pd.testing.assert_frame_equal(before, self.data)
-        pd.testing.assert_frame_equal(base.loc[:15].drop(columns="Item"), got.loc[:15].drop(columns="Item"))
+        self.assertEqual(got.at[14, "Mark if true"], "Not applicable")
+        self.assertTrue(got.loc[:13, "Mark if true"].eq("Pass").all())
+        self.assertEqual(got.at[15, "Mark if true"], "Pass")
         self.assertEqual(list(base.loc[16:, "Mark if true"]), ["Unknown"] * 9)
         self.assertEqual(got.at[19, "Mark if true"], "Unknown")
         self.assertEqual(got.at[19, "Automatically checked"], "No")
@@ -154,7 +156,14 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(report.screens.at[16, "Screen result"], "Not applicable")
         self.assertEqual(report.screens.at[19, "Coverage"], "None")
         self.assertEqual(report.screens.at[24, "Screen result"], "No flag detected")
-        self.assertEqual(report.checklist.at[24, "Mark if true"], "Pass" if report.screens.at[24, "Coverage"] == "Rule applied" else "Unknown")
+        self.assertEqual(
+            report.checklist.at[24, "Mark if true"],
+            (
+                "Pass"
+                if report.screens.at[24, "Coverage"] == "Rule applied"
+                else "Unknown"
+            ),
+        )
         self.assertIn("cannot certify", report.screens.at[24, "Limitations"])
         self.assertEqual(self.run_checks().screens.at[17, "Coverage"], "Rule applied")
 
@@ -185,7 +194,8 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(report.screens.at[19, "Screen result"], "No flag detected")
         self.assertEqual(report.screens.at[19, "Coverage"], "Rule applied")
         self.data.loc[0, "systolic_bp"] = "250.0"
-        self.assertIn("outside the declared range", self.run_checks().notes[21])
+        self.assertEqual(self.status(11), "Fail")
+        self.assertEqual(self.status(21), "Pass")
 
     def test_ambiguous_format_has_no_automatic_pass(self):
         self.data["systolic_bp"] = "1,234"
@@ -229,11 +239,15 @@ class AssistedChecks(unittest.TestCase):
         self.data.loc[1, "visit_id"] = self.data.loc[0, "visit_id"]
         self.data.loc[0, "visit_type"] = "not tested"
         self.assertEqual(self.status(22), "Fail")
-        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = "not tested"
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = (
+            "not tested"
+        )
         self.assertEqual(self.status(22), "Pass")
         self.assertEqual(self.status(23), "Pass")
         self.assertEqual(self.status(2), "Fail")
-        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Available at prediction"] = "no"
+        self.dd.loc[
+            self.dd["Variable Name"] == "visit_type", "Available at prediction"
+        ] = "no"
         self.assertEqual(self.status(23), "Fail")
 
     def test_all_automatic_decisions_export(self):
@@ -241,24 +255,48 @@ class AssistedChecks(unittest.TestCase):
         from openpyxl import load_workbook
         from daims_review import export_review
         import daims_screening
+
         if not daims_screening.available():
             self.skipTest("Enhanced screening extra required")
-        self.add("start", "2024-02-29", "date and time", **{"Date format":"%Y-%m-%d", "Units":"unitless"})
-        self.add("text", "The patient was admitted with fever and chills and was discharged home on Monday.", **{"Units":"unitless"})
-        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Approved codes"] = "routine;urgent;not tested"
-        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = "not tested"
-        self.dd.loc[self.dd["Variable Name"] == "follow_up", "Approved codes"] = "yes;no"
-        self.dd.loc[self.dd["Variable Name"] == "text", "Approved codes"] = self.data.at[0,"text"]
+        self.add(
+            "start",
+            "2024-02-29",
+            "date and time",
+            **{"Date format": "%Y-%m-%d", "Units": "unitless"},
+        )
+        self.add(
+            "text",
+            "The patient was admitted with fever and chills and was discharged home on Monday.",
+            **{"Units": "unitless"},
+        )
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Approved codes"] = (
+            "routine;urgent;not tested"
+        )
+        self.dd.loc[self.dd["Variable Name"] == "visit_type", "Missing reasons"] = (
+            "not tested"
+        )
+        self.dd.loc[self.dd["Variable Name"] == "follow_up", "Approved codes"] = (
+            "yes;no"
+        )
+        self.dd.loc[self.dd["Variable Name"] == "text", "Approved codes"] = (
+            self.data.at[0, "text"]
+        )
         self.data.at[0, "visit_type"] = "not tested"
         report = self.run_checks()
-        self.assertEqual(report.checklist.loc[16:, "Mark if true"].tolist(), ["Pass"] * 9)
+        self.assertEqual(
+            report.checklist.loc[16:, "Mark if true"].tolist(), ["Pass"] * 9
+        )
         self.assertTrue(report.checklist["Automatically checked"].eq("Yes").all())
         out = BytesIO()
         with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
             export_review(writer, report)
         book = load_workbook(out)
-        self.assertEqual([book.active[f"F{i}"].value for i in range(6,30)], ["Yes"]*24)
-        self.assertEqual([book["Review"][f"C{i}"].value for i in range(2,11)], ["Yes"]*9)
+        self.assertEqual(
+            [book.active[f"F{i}"].value for i in range(6, 30)], ["Yes"] * 24
+        )
+        self.assertEqual(
+            [book["Review"][f"C{i}"].value for i in range(2, 11)], ["Yes"] * 9
+        )
 
     def test_fallback(self):
         report = review_dataset(self.data, self.dd, enhanced=False)
@@ -279,3 +317,57 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(self.status(18), "Unknown")
         self.data.at[0, "comment"] = "δ"
         self.assertEqual(self.status(18), "Fail")
+
+    def test_empty_and_unusable(self):
+        for fn in (review_dataset, validate_dataset):
+            with self.assertRaisesRegex(ValueError, "observation"):
+                fn(self.data.iloc[:0], self.dd)
+        self.data["systolic_bp"] = "abc"
+        for fn in (review_dataset, validate_dataset):
+            self.assertEqual(
+                fn(self.data, self.dd).checklist.at[11, "Mark if true"], "Unknown"
+            )
+        self.assertEqual(self.status(15), "Unknown")
+        self.assertEqual(self.status(21), "Fail")
+        self.data["systolic_bp"] = ""
+        for n in (7, 11, 15, 17, 21):
+            self.assertEqual(self.status(n), "Unknown")
+
+    def test_applicability_and_counts(self):
+        from daims_review import assessment_counts
+
+        self.data.drop(columns="systolic_bp", inplace=True)
+        self.dd = self.dd[self.dd["Variable Name"] != "systolic_bp"]
+        result = self.run_checks().checklist["Mark if true"]
+        for n in (7, 11, 14, 15, 17, 21):
+            self.assertEqual(result[n], "Not applicable")
+        counts = assessment_counts(result)
+        self.assertEqual(counts["applicable"], 24 - counts["inapplicable"])
+        self.assertEqual(counts["assessed"], counts["passed"] + counts["failed"])
+        self.assertEqual(counts["unknown"], counts["applicable"] - counts["assessed"])
+
+    def test_numeric_rule_separation(self):
+        self.data.at[0, "systolic_bp"] = "118,4"
+        self.assertEqual(self.status(7), "Pass")
+        self.assertEqual(self.status(17), "Fail")
+        self.data.at[0, "systolic_bp"] = "120.5"
+        self.add("copy", self.data.systolic_bp, "continuous", Role="feature")
+        self.assertEqual(self.status(14), "Fail")
+        self.data["copy"] = "100"
+        self.assertEqual(self.status(14), "Unknown")
+
+    def test_measurement_phone_context(self):
+        import daims_screening as detector
+
+        if not detector.available():
+            self.skipTest("Enhanced screening extra required")
+        self.data.at[0, "systolic_bp"] = "263358.03"
+        self.assertEqual(self.status(24), "Pass")
+        for value in (
+            "+45 32 12 34 56",
+            "211062-5629",
+            "test@example.org",
+            "192.0.2.1",
+        ):
+            self.data.at[0, "systolic_bp"] = value
+            self.assertEqual(self.status(24), "Fail")
