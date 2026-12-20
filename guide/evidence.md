@@ -98,6 +98,14 @@ The location identifies the part of the article or textbook used. Each statement
 
 | Source key | Publication | Location | Supported point |
 | --- | --- | --- | --- |
+| `nnunet` | [nnU-Net](https://arxiv.org/pdf/1809.10486) | Methods, sections 2.2–2.4 | Image preprocessing and configuration of two- and three-dimensional segmentation networks. |
+| `scanpy` | [Scanpy](https://doi.org/10.1186/s13059-017-1382-0) | Implementation and examples | Preprocessing, clustering and visualisation of single-cell data. |
+| `seurat` | [Seurat](https://doi.org/10.1016/j.cell.2019.05.031) | Results, reference assembly and Fig. 2 | Anchor-based alignment in Seurat v3 and evaluation of preserved biological structure. |
+| `fairlearn` | [Fairlearn](https://jmlr.org/papers/volume24/23-0389/23-0389.pdf) | MetricFrame class, p. 2 | Disaggregated evaluation by group. |
+| `darts` | [Darts](https://jmlr.org/papers/volume23/21-1177/21-1177.pdf) | pp. 3–4 | Common interfaces for forecasting and historical backtesting. |
+| `causalml` | [CausalML](https://arxiv.org/pdf/2002.11631) | Package features, pp. 1–2 | Meta-learners for conditional treatment effects. |
+| `mlr3` | [mlr3](https://doi.org/10.21105/joss.01903) | Core components, p. 2 | Learning tasks, learners, resampling and performance measures. |
+| `optuna` | [Optuna](https://arxiv.org/pdf/1907.10902) | Design and implementation, sampling and pruning | Search over hyperparameters and early termination of unpromising trials. |
 | `rudin` | [Rudin](https://pmc.ncbi.nlm.nih.gov/articles/PMC9122117/) | Accuracy and interpretability discussion | Test the performance difference instead of assuming complex models are more accurate. This is a perspective. |
 | `pipeline` | [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html) | Technical documentation | Data leakage during preprocessing. |
 | `scaling` | [Importance of feature scaling](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html) | Technical documentation | Effects of rescaling on tree and distance models. |

@@ -8,36 +8,14 @@
 
 ![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![DAIMS template downloads over 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPERSIMUNE%2FDAIMS%2Fdownload-metrics%2Fdaims-downloads.json&query=%24.badge&label=template%20downloads&color=3986bc)](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.0.0) [![Google Scholar citations: 11](https://img.shields.io/badge/Google%20Scholar%20citations-11-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
 
-**DAIMS (Datasheets for AI and Medical Datasets)** helps researchers check and document datasets before machine learning analysis. It combines a 24-item checklist, automated data checks, a dataset documentation form, a data dictionary template, and a flowchart for choosing analysis methods.
+**DAIMS (Datasheets for AI and Medical Datasets)** supports clinical machine learning research through two components in this checkout.
 
-Use the [online app](https://daims-app.streamlit.app/) to run the automated checks, and the templates in this repository to document your dataset. DAIMS builds on the *Datasheets for Datasets* framework with guidance tailored to medical data and AI research.
+1. **Dataset checklist.** Screen 24 requirements using a dataset and data dictionary. Review individual findings and document the data using the supplied templates.
+2. **Clinical machine learning guide.** Select a research objective and study characteristics to explore candidate approaches, validation designs and relevant software. An optional aggregate profile highlights plausible analyses. The guide can also be used independently.
 
-## Key Features  
+The workflow builds on *Datasheets for Datasets*. The original `validate_dataset` interface automates the first 15 items. Use `review_dataset` for the revised workflow. The archived release and hosted installations may differ from this branch.
 
-1. **Comprehensive Checklist**  
-   A 24-item checklist that covers common data standardization requirements. The app and `review_dataset` screen all 24 items. The original `validate_dataset` interface scores the first 15.
-
-2. **Data Documentation Form**  
-   An extended documentation form designed to capture essential metadata, pose relevant research questions, and ensure datasets are well-prepared for ML analysis.  
-
-3. **Data Dictionary Table**  
-   A tabular format to document variable descriptions, data types, units, and any relevant details about the dataset.  
-
-4. **Flowchart for ML Analyses**  
-   A guided flowchart that maps research questions to suggested ML methods, providing researchers with a clear pathway to address their objectives.  
-
-5. **Software Tool**  
-   A publicly available tool to assist in dataset preparation by automating key aspects of the checklist validation process.  
-
-6. **Online App**  
-   DAIMS is available as an easy-to-use online app hosted at [https://daims-app.streamlit.app/](https://daims-app.streamlit.app/), enabling efficient dataset evaluation and preparation.  
-
-## Benefits of DAIMS  
-
-- **Standardization**: Promotes consistent practices for preparing datasets in medical research.  
-- **Guidance**: Offers actionable insights through the flowchart and checklist, helping researchers align datasets with their ML objectives.  
-- **Automation**: Saves time by automating key validation processes.  
-- **Documentation**: Enhances transparency and reproducibility through detailed data documentation.  
+[Evaluation on five public datasets](evaluation/README.md) · [Checklist challenges and resource measurements](evaluation/extension.md)
 
 ## Choose how to start
 
@@ -93,7 +71,7 @@ With a dataset profile, the guide and flowchart mark possible starting points. T
 
 Expand **Analysis options** for preparation, model assumptions, comparisons and evaluation. Grouped validation requires a confirmed grouping unit. A category represented by one row cannot appear in both parts of a disjoint split. DAIMS pauses that classification plan for review. These rules support planning and do not assess clinical performance or fairness.
 
-Analysis options identify baseline models where appropriate. The 14 examples cover all six aims and all six prediction outcome types. **Clinic visits** illustrates binary prediction of follow-up within 30 days. **[Daily ward occupancy](examples/synthetic-ward)** illustrates forecasting occupied beds for the next seven days. Both include synthetic DAIMS reports. **Repeat visits** remains available as a grouped validation example. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Relevant software tools** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
+Analysis options identify baseline models where appropriate. The 14 examples cover all six aims and all six prediction outcome types. **[Clinic visits](examples/synthetic-infection)** illustrates binary prediction of blood culture positivity in 3,000 simulated adults. **[Daily ward occupancy](examples/synthetic-ward)** illustrates forecasting occupied beds for the next seven days. Both include synthetic DAIMS reports. **Repeat visits** remains available as a grouped validation example. Imported reports and these examples use the same rules. Check 8 flags missing-value coding. Imputation tools appear only for eligible tabular prediction plans with missing predictor values in the linked dataset profile. Checklist-only reports provide no counts. Expand **Relevant software tools** for tools or select a superscript to jump to the numbered entry under **Relevant references**.
 
 Choose one primary objective and endpoint per plan. Combine input types, prediction priorities and evaluation settings where applicable. Use separate evaluations for distinct settings. Optional questions refine the guidance. Unanswered questions are omitted from the plan and its exports.
 

@@ -350,7 +350,8 @@ click({ lang: "All" });
 assert(cards.every((x) => !x.hidden));
 console.log(count, "cases passed including causal designs, language filters and software eligibility");
 assert.equal(Object.keys(r.examples)[0], "clinic");
-assert.equal(Object.keys(r.catalog).length, 87);
+assert.equal(Object.keys(r.catalog).length, 95);
+assert.deepEqual(Object.keys(r.catalog).sort(),Object.keys(r.literature.tools).sort());
 const baseline = r.report(sample("clinic"));
 for (let i = 0; i < 24; i++) {
   const code = "P".repeat(i) + "F" + "P".repeat(23 - i);
@@ -491,6 +492,14 @@ async function profileChecks() {
     const file = await context.readReport(fixture(k + "-report.xlsx"));
     assert.deepEqual(JSON.parse(JSON.stringify(file.profile)), profiles[k]);
     const s = k === "ward" ? sample("beds") : k === "repeated" ? sample("repeat") : sample("clinic");
+    if (k === "infection") {
+      assert.deepEqual(r.profileRoutes(file.profile).predict, ["binary"]);
+      assert.equal(file.profile.missingCells,88);
+      if(file.screens.endsWith("CA")){
+        assert.equal(file.code,vm.runInNewContext("demoDecisions.infection",context));
+        assert.equal(file.screens,vm.runInNewContext("demoScreens.infection",context));
+      }
+    }
     if (k === "ward") {
       assert.deepEqual(r.profileRoutes(file.profile), {patterns:["describe"],forecast:["one"]});
       assert.equal(file.profile.minHours,24);
@@ -543,7 +552,7 @@ async function profileChecks() {
   assert(more.implications.some(([label]) => label.includes("3 repeated identifiers")));
   assert(!/GroupKFold|group_vfold_cv|under Models|Check for duplicate|Checks 2, 4/.test(JSON.stringify([a.implications,b.implications,more.implications])));
   assert.equal(r.report(sample("clinic"), "P".repeat(24), profiles.starter).title, a.title);
-  console.log("Automatic handoff and Excel profiles match for all three examples");
+  console.log("Automatic handoff and Excel profiles match for all five fixtures");
 }
 profileChecks().catch((e) => {
   console.error(e);
@@ -1071,3 +1080,14 @@ assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
  assert(!r.profileRoutes({...z,seriesPoints:5,spanDays:2,timeTies:1}).forecast);
  assert(r.report(sample("beds"),r.presets.starter,{...z,seriesPoints:1,spanDays:1}).hold);
 }
+
+for(const [id,yesCase,noCase] of [
+ ["nnU-Net","scan","cells"],["Scanpy","cells","scan"],["Seurat","cells","scan"],
+ ["CausalML","effects","beds"],["Darts","beds","clinic"],["Fairlearn","bp","clinic"],
+ ["mlr3","bp","clinic"],["Optuna","bp","clinic"]]){
+ const option=r.report(sample(yesCase)).tools.find(t=>t.name===id);
+ assert(option?.reading?.url,id);
+ assert(!names(sample(noCase)).includes(id),id);
+}
+assert(!names({...sample("beds"),sampling:"irregular"}).includes("Darts"));
+assert(!names({...sample("scan"),annotations:"box"}).includes("nnU-Net"));

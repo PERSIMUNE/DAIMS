@@ -36,20 +36,26 @@ def check(folder):
             dd.loc[3, "Outcome scale"] = "count"
         with pd.ExcelWriter(folder / f"{endpoint}.xlsx", engine="xlsxwriter") as writer:
             export_review(writer, review_dataset(data, dd, original_text=True), profile=profile(data, dd))
-    ward = SAMPLE.parent / "synthetic-ward"
-    paths = [ward / f"occupancy-{kind}.csv" for kind in ("data", "dictionary")]
-    data, dd = [pd.read_csv(path, dtype=str, keep_default_na=False) for path in paths]
-    assert len(data) == 364 and not data.duplicated(["ward_id", "day"]).any()
-    assert data.occupied_beds.astype(int).between(0, 40).all()
-    summary = profile(data, dd)
-    report = review_dataset(data, dd, original_text=True)
-    for upload, path in zip(app.get("file_uploader"), paths):
-        upload.clear().upload(path.name, path.read_bytes(), "text/csv")
-    app.run()
-    assert not app.exception
-    assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens)
-    with pd.ExcelWriter(folder / "ward-report.xlsx", engine="xlsxwriter") as writer:
-        export_review(writer, report, profile=summary)
+    for directory,stem,key in [("synthetic-ward","occupancy","ward"),("synthetic-infection","clinic","infection")]:
+        folder_source = SAMPLE.parent / directory
+        paths = [folder_source / f"{stem}-{kind}.csv" for kind in ("data", "dictionary")]
+        data, dd = [pd.read_csv(path, dtype=str, keep_default_na=False) for path in paths]
+        if key=="ward":
+            assert len(data) == 364 and not data.duplicated(["ward_id", "day"]).any()
+            assert data.occupied_beds.astype(int).between(0, 40).all()
+        else:
+            assert data.case_id.nunique()==len(data)==3000
+            assert data.culture_positive.eq("yes").sum()==389
+            assert data.pulse.eq("NA").sum()==88
+        summary = profile(data, dd)
+        report = review_dataset(data, dd, original_text=True)
+        for upload, path in zip(app.get("file_uploader"), paths):
+            upload.clear().upload(path.name, path.read_bytes(), "text/csv")
+        app.run()
+        assert not app.exception
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens)
+        with pd.ExcelWriter(folder / f"{key}-report.xlsx", engine="xlsxwriter") as writer:
+            export_review(writer, report, profile=summary)
     for stage in ("starter", "reviewed", "repeated"):
         paths = [SAMPLE / f"{stage}-{kind}.csv" for kind in ("data", "dictionary")]
         data = pd.read_csv(paths[0], dtype=str, keep_default_na=False)

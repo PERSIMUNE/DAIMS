@@ -435,6 +435,38 @@
     "encoding": [
       "Scikit-learn developers. OneHotEncoder. https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html. Accessed 19 Dec 2026.",
       "https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html"
+    ],
+    "nnunet": [
+      "Isensee F, Petersen J, Klein A, Zimmerer D, Jaeger PF, Kohl S, et al. nnU-Net: self-adapting framework for U-Net-based medical image segmentation. arXiv [preprint]. 2018;1809.10486.",
+      "https://arxiv.org/pdf/1809.10486"
+    ],
+    "scanpy": [
+      "Wolf FA, Angerer P, Theis FJ. SCANPY: large-scale single-cell gene expression data analysis. Genome Biol. 2018;19:15.",
+      "https://doi.org/10.1186/s13059-017-1382-0"
+    ],
+    "seurat": [
+      "Stuart T, Butler A, Hoffman P, Hafemeister C, Papalexi E, Mauck WM 3rd, et al. Comprehensive integration of single-cell data. Cell. 2019;177:1888-1902.e21.",
+      "https://doi.org/10.1016/j.cell.2019.05.031"
+    ],
+    "fairlearn": [
+      "Weerts H, Dudík M, Edgar R, Jalali A, Lutz R, Madaio M. Fairlearn: assessing and improving fairness of AI systems. J Mach Learn Res. 2023;24(257):1-8.",
+      "https://jmlr.org/papers/volume24/23-0389/23-0389.pdf"
+    ],
+    "darts": [
+      "Herzen J, Lässig F, Piazzetta SG, Neuer T, Tafti L, Raille G, et al. Darts: user-friendly modern machine learning for time series. J Mach Learn Res. 2022;23(124):1-6.",
+      "https://jmlr.org/papers/volume23/21-1177/21-1177.pdf"
+    ],
+    "causalml": [
+      "Chen H, Harinen T, Lee JY, Yung M, Zhao Z. CausalML: Python package for causal machine learning. arXiv [preprint]. 2020;2002.11631.",
+      "https://arxiv.org/pdf/2002.11631"
+    ],
+    "mlr3": [
+      "Lang M, Binder M, Richter J, Schratz P, Pfisterer F, Coors S, et al. mlr3: a modern object-oriented machine learning framework in R. J Open Source Softw. 2019;4(44):1903.",
+      "https://doi.org/10.21105/joss.01903"
+    ],
+    "optuna": [
+      "Akiba T, Sano S, Yanase T, Ohta T, Koyama M. Optuna: a next-generation hyperparameter optimization framework. arXiv [preprint]. 2019;1907.10902.",
+      "https://arxiv.org/pdf/1907.10902"
     ]
   },
   "tools": {
@@ -614,7 +646,39 @@
     "medgemma": null,
     "groupPy": null,
     "groupR": null,
-    "chronological": null
+    "chronological": null,
+    "nnunet": [
+      "Software paper",
+      "nnunet"
+    ],
+    "scanpy": [
+      "Software paper",
+      "scanpy"
+    ],
+    "seurat": [
+      "Software paper",
+      "seurat"
+    ],
+    "fairlearn": [
+      "Software paper",
+      "fairlearn"
+    ],
+    "darts": [
+      "Software paper",
+      "darts"
+    ],
+    "causalml": [
+      "Software paper",
+      "causalml"
+    ],
+    "mlr3": [
+      "Software paper",
+      "mlr3"
+    ],
+    "optuna": [
+      "Software paper",
+      "optuna"
+    ]
   },
   "rules": {
     "goal": [

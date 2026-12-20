@@ -66,6 +66,8 @@ The repeated-identifier check is conservative. Repeated keys could represent dup
 
 The [public dataset evaluation](README.md) contains seven configurations from three public datasets. In the Wisconsin example, reordering the outcome changed the original checklist count from 11 to 12 of 24 while logistic regression remained the reference. In the voice dataset, 195 recordings came from 32 people. Patient identifiers exposed a conflict with independent-row evaluation that recording identifiers could not reveal. In the heart failure example, 43 individuals without a recorded death had less than 90 days of follow-up. These observations motivated design checks. The updated seven-scenario comparison uses the archived v1.0.2 implementation as its baseline. The time-to-death scenario now specifies duration and event separately.
 
+[Additional developer evaluation](extension.md) covers two further datasets, checklist controls and resource measurements.
+
 ## Proposed independent evaluation protocol
 
 1. Freeze a tagged candidate and the evaluation plan. Commission new vignettes separately from the development examples. Include incomplete evidence, valid alternatives and situations where the guide should abstain. Stratify by aim, site, repeated observations, outcome selection and missingness.

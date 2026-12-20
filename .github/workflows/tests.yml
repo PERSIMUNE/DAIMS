@@ -37,3 +37,4 @@ jobs:
           python -m pip install -r requirements.txt
           node --version
           python check_guide.py
+          python -m evaluation.probes > "$RUNNER_TEMP/daims-probes.json"

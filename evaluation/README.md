@@ -1,6 +1,8 @@
 # Evaluation of study design support in DAIMS
 
-## Purpose and scope
+The evaluation comprises three development datasets below and [two additional public datasets](extension.md). The extension includes hospital encounters, weekly influenza surveillance, 24 targeted checklist challenges and timing measurements.
+
+## Initial three datasets
 
 This descriptive software evaluation tested whether changes in column order, observation unit and follow-up information affected the rules as intended. Three public UCI datasets were selected to illustrate these issues. The seven scenarios reuse records and are not independent samples. We examined these examples while developing the rules. They provide regression tests, with no external adjudication of method choice. We did not fit models, compare predictive accuracy or assess clinical benefit.
 

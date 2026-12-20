@@ -95,5 +95,27 @@
     "minHours": 24.0,
     "medianHours": 24.0,
     "maxHours": 24.0
+  },
+  "infection": {
+    "rows": 3000,
+    "predictors": 3,
+    "outcomes": 1,
+    "numeric": 3,
+    "categorical": 0,
+    "dates": 0,
+    "missingCells": 88,
+    "mostMissing": 88,
+    "uniqueIDs": 3000,
+    "missingIDs": 0,
+    "repeatedIDs": 0,
+    "minRows": 1,
+    "medianRows": 1.0,
+    "maxRows": 1,
+    "missingOutcomes": 0,
+    "classes": 2,
+    "smallestClass": 389,
+    "largestClass": 2611,
+    "class1": 389,
+    "class2": 2611
   }
 }

@@ -419,6 +419,14 @@ function causalPlan(s) {
 }
 
 const catalog = {
+  nnunet: ["nnU-Net", "Python", "github.com/MIC-DKFZ/nnUNet", "Train a segmentation baseline from paired medical images and reference masks."],
+  scanpy: ["Scanpy", "Python", "github.com/scverse/scanpy", "Process single-cell expression matrices and explore cell clusters."],
+  seurat: ["Seurat", "R", "github.com/satijalab/seurat", "Integrate comparable single-cell datasets using anchors. Check that biological differences are preserved."],
+  fairlearn: ["Fairlearn", "Python", "github.com/fairlearn/fairlearn", "Compare performance by prespecified patient groups when group labels are available."],
+  darts: ["Darts", "Python", "github.com/unit8co/darts", "Compare forecasts by backtesting at successive forecast origins."],
+  causalml: ["CausalML", "Python", "github.com/uber/causalml", "Compare meta-learners for variation in treatment effects under the stated identification assumptions."],
+  mlr3: ["mlr3", "R", "github.com/mlr-org/mlr3", "Benchmark supervised models using common resampling splits."],
+  optuna: ["Optuna", "Python", "github.com/optuna/optuna", "Tune hyperparameters within development folds. Keep evaluation data separate."],
   groupPy: ["GroupKFold", "Python", "scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html", "Keep each patient or site in one fold. Check outcome counts in each fold."],
   groupR: ["group_vfold_cv", "R", "rsample.tidymodels.org/reference/group_vfold_cv.html", "Create grouped folds by patient or site with rsample."],
   chronological: ["TimeSeriesSplit", "Python", "scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html", "For one equally spaced series, use expanding training windows. Set the gap to prevent overlapping target windows."],
@@ -986,7 +994,7 @@ function toolList(s, p) {
     if (!p.hold) {
       if (s.endpoint === "time") use("rs", "rr");
       else if (s.estimand === "subgroup") {
-        use("grf", "econ", "dr");
+        use("grf", "econ", "dr", "causalml");
         if (s.endpoint === "value") use("meta");
       } else if (s.design === "observed") {
         use("dml", "w", "bal", s.estimand === "treated" ? "match" : "tmle");
@@ -1005,7 +1013,7 @@ function toolList(s, p) {
       if (t === "count") use("sm", "glm");
       if (t === "survival") s.compete === "no" ? use("surv", "rs") : use("cr", "rr", "rs");
     }
-    if (s.goal === "forecast") s.sampling === "irregular" ? use("sm", "time") : use("ts", "fable", "time");
+    if (s.goal === "forecast") s.sampling === "irregular" ? use("sm", "time") : use("ts", "fable", "time", "darts");
     if (s.goal === "detect") {
       if (s.unit === "shift") use("river", "cp");
       else {
@@ -1017,6 +1025,9 @@ function toolList(s, p) {
     else if (s.goal === "patterns")
       s.explore === "map" ? use("pca", "rp") : use("cluster", s.explore === "density" ? "db" : "rcl");
     if (s.goal === "vision") use("mon", "tv");
+    if (s.goal === "vision" && s.annotations === "mask" && !selections(s,"imaging").includes("slide")) use("nnunet");
+    if (s.inputs?.includes("cells")) use("scanpy", "seurat");
+    if (s.goal === "predict" && ["binary","class","continuous"].includes(s.target) && s.support === "reviewed") use("fairlearn");
     if (
       selections(s, "imaging").includes("chest") &&
       ((s.goal === "vision" && s.annotations === "mask") ||
@@ -1042,7 +1053,7 @@ function toolList(s, p) {
       use("text", "tfidf");
       if (["binary", "class"].includes(s.target)) use("hf");
     }
-    if (eligibleForTabularComparator(s)) use("tabpfn");
+    if (eligibleForTabularComparator(s)) use("tabpfn", "mlr3", "optuna");
     if (s.inputs?.includes("dna")) use("bio", "biostr");
     if (s.inputs?.includes("image")) use("tv", "mon");
   }
@@ -1450,7 +1461,7 @@ const baseCase = {
 };
 const examples = {
   clinic: [
-    "Clinic visits",
+    "Clinic visits · blood culture positivity",
     {
       goal: "predict",
       priority: "risk",
