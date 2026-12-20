@@ -182,9 +182,10 @@ function analysisDetails(p){
  const rows=p.options.map(({name,text,keys},idx)=>{
   const numbers=[...new Set(keys.map(key=>bibliography.get(refs[key][1]).number))].sort((a,b)=>a-b);
   const links=numbers.map(i=>'<a id="option-'+i+'-'+idx+'" href="#note-'+i+'">'+i+'</a>');
+  if(idx===0)return '<p class="approach"><strong>'+name+'</strong><br>'+text+'</p>';
   return '<details><summary>'+name+'</summary><p>'+text+(links.length?'<sup class="cite">['+links.join(", ")+']</sup>':"")+'</p></details>';
  }).join("");
- return '<details class="analysis"><summary>Analysis and validation options</summary>'+rows+'</details>';
+ return '<details class="analysis"><summary>Analysis options</summary>'+rows+'</details>';
 }
 function startObjective(initial){
  const z=activeProfile();
@@ -292,6 +293,7 @@ function renderQuestion({k,label,choices},n,optional=false){
  const multi=k==="imaging"||k==="inputs"||k==="priority"||(k==="unitSplit"&&!choices.other);
  const short=["follow","compete","labels","quality","protocol","feedback","instrument"].includes(k);
  const buttons=multi||short;
+ const routes=k==="goal"?profileRoutes(activeProfile()):{};
  let body;
  if(buttons){
  const option=([v,title])=>{
@@ -307,7 +309,7 @@ function renderQuestion({k,label,choices},n,optional=false){
  }else body+=group(items);
  body+='</fieldset>';
  }else{
- body='<label for="'+k+'">'+heading+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("")+'</select>';
+ body='<label for="'+k+'">'+heading+'</label><select id="'+k+'">'+('<option value="">'+(optional?'Select if relevant':'Select an answer')+'</option>')+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+(Object.hasOwn(routes,v)?' class="profileMatch"':'')+'>'+t+'</option>').join("")+'</select>';
  }
  if(k==="target"&&binaryPrefilled)body+='<small class="hint">Suggested from two observed outcome categories. Change if needed.</small>';
  const help=!value&&questionTip(state,k);
@@ -347,7 +349,7 @@ function draw(){
  if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
  if(!state.goal){
  const routes=profileRoutes(activeProfile());
- $("results").innerHTML='<div class="empty"><h2>Research question</h2>'+(Object.keys(routes).length?'<small><span class="legendDot" aria-hidden="true"></span>Possible starting points from your dataset profile</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile"></b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ $("results").innerHTML='<div class="empty"><h2>Research question</h2>'+(Object.keys(routes).length?'<small><span class="legendDot" aria-hidden="true"></span>Highlighted questions may be relevant to your dataset</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile"></b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
  $("results").innerHTML=renderResult(last);
 }
 function resultSteps(p){
@@ -374,20 +376,33 @@ function answerCitations(p){
   return numbers?.length?" ["+numbers.join(", ")+"]":"";
  });
 }
-function renderResult(p){
+function planView(p){
+ if(p.hold)return {...p,steps:resultSteps(p)};
+ const s=p.decisions;
+ const baseline=s.goal==="predict" && s.target!=="survival" && p.steps.some(([k])=>k==="Fit a reference model");
+ const forecast=s.goal==="forecast" && p.title.endsWith("forecast");
+ const name=baseline?"Baseline model":forecast?"Baseline forecast":"Approach";
+ const detail=resultSteps(p).map(([,text])=>text.startsWith(p.title+". ")?text.slice(p.title.length+2):text);
+ const features=baseline && s.inputs?.some(k=>k!=="table")?" using features derived from the selected inputs":"";
+ const text=[p.title+features+".",...detail].join(" ");
+ return {...p,title:p.tools.length?"Suggested approaches and software tools":"Suggested approaches",
+   steps:[],options:[{name,text,keys:[]},...p.options]};
+}
+function renderResult(plan){
+ const p=planView(plan);
  const marks=answerCitations(p);
- const main=resultSteps(p);
+ const main=p.steps;
  const summary=main.map(([,text])=>{
    const prefix=p.title+". ";
    return '<p class="methodSummary">'+(text.startsWith(prefix)?text.slice(prefix.length):text)+'</p>';
  }).join("");
- const software=p.tools.length?'<details class="software"><summary>Models and software ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
- return '<div class="banner"><div class="eyebrow">'+(p.hold?"Design review needed":"Suggested starting point")+'</div><h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+analysisDetails(p)+software+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
+ const software=p.tools.length?'<details class="software"><summary>Relevant software tools ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
+ return '<div class="banner">'+(p.hold?'<div class="eyebrow">Design review needed</div>':'')+'<h2>'+p.title+'</h2></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+analysisDetails(p)+software+'<div class="row tools"><button class="primary" data-save="md">Save plan (.md)</button><button data-save="json">Export decisions (.json)</button><button data-print="yes">Print</button></div></div>';
 }
 function download(format){
  if(!last)return;
- const {steps,illustration,decisionReading,answerReasons,evidence,sources,tools,...rest}=last;
- const p={...rest,tools:tools.map(t=>isApplication(t.reading)?{...t,reading:null}:t),example:example?examples[example][0]:"",steps:resultSteps(last),
+ const {steps,illustration,decisionReading,answerReasons,evidence,sources,tools,...rest}=planView(last);
+ const p={...rest,tools:tools.map(t=>isApplication(t.reading)?{...t,reading:null}:t),example:example?examples[example][0]:"",steps,
   checklist:last.checklist?{...last.checklist,actions:last.checklist.actions.map(([n,t,f])=>[n,t,f])}:null,
   sources:sources.map(k=>refs[k]),
   decisionReading:decisionReading.map(({id,topic,papers})=>({id,topic,papers})),
@@ -397,9 +412,9 @@ function download(format){
  const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
   ...p.warnings.map(x=>"> "+x),
-  ...(p.options.length?["## Analysis and validation options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
+  ...(p.options.length?["## Analysis options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
   "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
-  ...(p.tools.length?["## Models and software",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
+  ...(p.tools.length?["## Relevant software tools",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
   "## References",...p.references.map(({number,label,url})=>number+". ["+label+"]("+url+")")].join("\n\n");
  const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
  let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)

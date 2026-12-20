@@ -237,7 +237,12 @@ for (const k in r.examples) {
   }
   if (k === "culture") {
     const main = result.split("<details")[0];
-    assert(main.includes("Logistic regression"));
+    assert(!main.includes("Logistic regression"));
+    assert(main.includes("Suggested approaches and software tools"));
+    assert(result.includes("<summary>Analysis options</summary>"));
+    assert(result.includes("<strong>Baseline model</strong><br>Logistic regression."));
+    assert(result.includes("<summary>Relevant software tools ("));
+    assert(!/Suggested starting point|Models and software/.test(result));
     assert(!main.includes("Partition before preprocessing"));
     assert(!result.includes("Partition before preprocessing"));
     assert(!r.report(sample(k)).warnings.length);
@@ -680,13 +685,16 @@ function mapTest() {
   click({ map: "open" });
   const inspect = (expression) => vm.runInNewContext(expression, context);
   assert(!elements.diagram.innerHTML.includes("data-suggested"));
+    assert(!elements.diagram.innerHTML.includes("data-highlighted"));
   for (const demo of ["clinic","repeat"]) {
     click({case:demo});
     assert(elements.openMap.hidden);
     assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
-    assert.equal((svg.match(/#b9edc9/g)||[]).length,4);
+    assert.equal((svg.match(/#b9edc9/g)||[]).length,6);
+    for(const g of ["patterns","predict"])assert(svg.includes('data-question-goal="'+g+'" data-highlighted="true"'));
+    assert.equal((svg.match(/data-highlighted="true"/g)||[]).length,2);
     assert(!/◆|#ffe196|Specify the intervention|For a whole-image label|Check whether patterns vary/.test(svg));
     assert(elements.mapHint.innerHTML.includes('class="legendDot"'));
     assert.equal(elements.mapHint.innerHTML.replace(/<[^>]+>/g,""),"Highlighted branches indicate potentially relevant analyses based on your dataset");
@@ -705,6 +713,7 @@ function mapTest() {
     click({},"reset");
     click({map:"open"});
     assert(!elements.diagram.innerHTML.includes("data-suggested"));
+    assert(!elements.diagram.innerHTML.includes("data-highlighted"));
   }
   assert(!/simpleFlow|Yes \/ No flowchart|data-flow=/.test(html));
   assert(!elements.diagram.innerHTML.includes('data-leaf="unknown"'));

@@ -76,11 +76,14 @@ function diagram(routes = {}) {
         '"/>',
     );
   }
-  function diamond(x, y, w, h, t) {
+  function diamond(x, y, w, h, t, goal) {
+    const suggested = Object.hasOwn(routes, goal);
+    a.push('<g data-question-goal="' + goal + '"' +
+      (suggested ? ' data-highlighted="true" aria-label="'+t.replaceAll("|"," ")+' Potentially relevant based on dataset profile"' : '') + '>');
     a.push(
-      '<path fill="' +
-        pink +
-        '" d="M' +
+      '<path fill="' + (suggested ? "#b9edc9" : pink) + '"' +
+        (suggested ? ' stroke="'+ink+'" stroke-width="2"' : '') +
+        ' d="M' +
         x +
         " " +
         (y - h / 2) +
@@ -98,7 +101,8 @@ function diagram(routes = {}) {
         h / 2 +
         'Z"/>',
     );
-    textAt(x, y, t, 14, "white", 700);
+    textAt(x, y, t, 14, suggested ? ink : "white", 700);
+    a.push("</g>");
   }
   function tag(x, y, t) {
     textAt(x, y, t, 14, ink, 700);
@@ -168,7 +172,7 @@ function diagram(routes = {}) {
   };
   objectives.forEach(([g, q], i) => {
     const x = xs[i];
-    diamond(x, 139, 196, 118, q);
+    diamond(x, 139, 196, 118, q, g);
     if (i < objectives.length - 1) path("M" + (x + 98) + " 139H" + (xs[i + 1] - 98));
     else {
       path("M1430 139H1435V184");

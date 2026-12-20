@@ -121,3 +121,6 @@ details.scope {
   background:#b9edc9;
   print-color-adjust:exact;
 }
+
+option.profileMatch {background:#b9edc9;color:#123852}
+.analysis .approach {padding:10px 12px;background:#f1f7f6;color:#123852;border-radius:6px}
