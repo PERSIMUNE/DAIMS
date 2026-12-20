@@ -7,6 +7,7 @@ import streamlit as st
 from importlib.util import find_spec
 from study_guide import render_guide
 import pandas as pd
+from pathlib import Path
 import hashlib
 import io
 
@@ -44,7 +45,10 @@ with checklist_tab:
     url_paper = "https://arxiv.org/abs/2501.14094"
     st.write("[Read here on how to format your data dictionary and apply the checklist](%s)" % url_paper)
 
-    st.markdown("[Try a sample dataset](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic)")
+    with st.expander("Clinic visits example · 3,000 simulated adults"):
+        sample = Path(__file__).parent / "examples" / "synthetic-infection"
+        for label, filename in [("Dataset", "clinic-data.csv"), ("Data dictionary", "clinic-dictionary.csv")]:
+            st.download_button(label, (sample / filename).read_bytes(), filename, "text/csv")
 
     st.warning("Use synthetic or approved de-identified data here. Files reach the server before screening. For sensitive data, run DAIMS locally in an authorised environment.")
     with st.expander("What the automatic screens cover"):

@@ -21,7 +21,7 @@ The workflow builds on *Datasheets for Datasets*. The original `validate_dataset
 
 | What you want to do | Where to start |
 | --- | --- |
-| Check and document a sample dataset | [Try the worked example](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic/) |
+| Check and document a sample dataset | [3,000 simulated clinic visits](examples/synthetic-infection/) or [12-row checklist walkthrough](examples/synthetic-clinic/) |
 | Run the sample checks and compare the results | [DAIMS notebook on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) |
 | Check your own dataset | [Open the DAIMS app](https://daims-app.streamlit.app/) |
 | Document your dataset | [DAIMS datasheet template](https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMS_DatasetName_DDMMYYYY.md) |
@@ -36,18 +36,18 @@ The Python preview `0.1.0a3` includes the six validation fixes in [DAIMS v1.0.2]
 python -m pip install daims-validation==0.1.0a3
 ```
 
-From a [repository checkout](https://github.com/PERSIMUNE/DAIMS), try the same synthetic inputs used in the app walkthrough:
+From a [repository checkout](https://github.com/PERSIMUNE/DAIMS), try the clinic example with one visit per simulated adult:
 
 ```python
 import pandas as pd
 from daims import validate_dataset
 
-folder = "examples/synthetic-clinic"
-data = pd.read_csv(f"{folder}/starter-data.csv", dtype=str, keep_default_na=False)
-dictionary = pd.read_csv(f"{folder}/starter-dictionary.csv")
+folder = "examples/synthetic-infection"
+data = pd.read_csv(f"{folder}/clinic-data.csv", dtype=str, keep_default_na=False)
+dictionary = pd.read_csv(f"{folder}/clinic-dictionary.csv")
 report = validate_dataset(data, dictionary)
 
-print(report.checklist.loc[[8, 10, 12], ["Mark if true", "Notification"]])
+print(report.checklist.loc[[8], ["Mark if true", "Notification"]])
 report.checklist.to_csv("daims-checklist.csv")
 ```
 
@@ -66,6 +66,8 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
 The guide confirms which report is connected. Scores, findings and coverage stay in the workbook. Before you select a research aim, the guide can offer prediction tasks or a descriptive analysis based on the outcome profile. Selecting a suggestion sets only the research aim and target. Confirm the outcome time, sampling, unit of analysis and validation setting. A repeated identifier can indicate visits or duplicate records. The total score never selects a model.
+
+**Sample size.** The optional dataset profile reports rows, distinct identifiers and observed class counts when available. The 24 checks do not establish whether the sample is adequate. For binary prediction, assess independent participants, outcome frequency, candidate predictor parameters and anticipated model performance ([Riley et al.](https://doi.org/10.1136/bmj.m441)). A highlighted branch indicates a possible analysis only.
 
 With a dataset profile, the guide and flowchart mark possible starting points. Try **Clinic visits** and open the flowchart. The matching questions and branches for outcome prediction and exploratory analysis are highlighted in light green. Selecting prediction can prefill an editable binary outcome when a single categorical outcome has two observed levels with at least two records each. This only rules out singleton classes. It does not confirm the intended outcome definition or adequate sample size. Multiple categories leave their order open. Forecast highlighting requires a varying numeric series observed at three or more distinct times within a unit, with usable timestamps and no unresolved ties. This display rule does not establish sufficient history for forecasting. Count highlighting requires declared counts with nonnegative integer values. Survival highlighting requires varying nonnegative follow-up durations and a separate event indicator with at least one observed event. The profile does not establish an intervention, anomaly definition or image annotations. All six objectives remain selectable. Without a profile the flowchart stays unmarked.
 

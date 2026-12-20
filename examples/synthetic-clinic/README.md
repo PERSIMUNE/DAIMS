@@ -1,5 +1,7 @@
 # Check and document a sample dataset with DAIMS
 
+These 12 visits are for checking individual rules by hand. For the machine learning guide, use [3,000 simulated clinic visits](../synthetic-infection/).
+
 This walkthrough takes you from a fictional clinic export to a reviewed dataset, data dictionary, and datasheet.
 
 ## 1. Run the initial checks

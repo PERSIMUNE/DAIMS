@@ -1461,7 +1461,7 @@ const baseCase = {
 };
 const examples = {
   clinic: [
-    "Clinic visits · blood culture positivity",
+    "Clinic visits · 3,000 simulated adults",
     {
       goal: "predict",
       priority: "risk",
