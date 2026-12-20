@@ -87,9 +87,7 @@ The guide uses explicit rules to suggest preparation steps, candidate methods, s
 
 The guide receives no individual records or reviewer comments through the direct connection. Imported Excel workbooks are parsed in the browser. The Streamlit checklist itself processes uploads on its server. The guide does not train models, contact AI services or establish clinical suitability. Its recommendations require independent methodological review. The examples and automated tests evaluate software behaviour.
 
-For exports with screening results, the guide shows checks 16–24 under **Automatic screens**. It receives status and coverage codes separately from the checklist score. Consult the Review sheet for evidence and limitations. Older reports without these codes still work.
-
-The report panel offers possible prediction tasks based on the observed outcome or a descriptive route when classification lacks usable labels. Selecting a suggestion sets only the research aim and target. Confirm the outcome time, sampling, unit of analysis and validation setting. A repeated identifier can indicate visits or duplicate records. The total score never selects a model.
+The guide confirms which report is connected. Scores, findings and coverage stay in the workbook. Before you select a research aim, the guide can offer prediction tasks or a descriptive analysis based on the outcome profile. Selecting a suggestion sets only the research aim and target. Confirm the outcome time, sampling, unit of analysis and validation setting. A repeated identifier can indicate visits or duplicate records. The total score never selects a model.
 
 Expand **Analysis and validation options** for preparation, model assumptions, comparisons and evaluation. Grouped validation requires a confirmed grouping unit. A category represented by one row cannot appear in both parts of a disjoint split. DAIMS pauses that classification plan for review. These rules support planning and do not assess clinical performance or fairness.
 

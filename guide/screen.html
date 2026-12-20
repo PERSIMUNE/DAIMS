@@ -25,7 +25,7 @@ sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
 .methodSummary{margin:16px 0 0}.notes h3{margin:17px 0 4px}.notes p{margin:4px 0}.steps>details{border-top:1px solid #dfe7ea;padding-top:12px}.steps>details>summary{font-weight:600}
 .analysis p{margin:8px 0 12px;line-height:1.55}.analysis details{margin:0 0 0 8px;padding:7px 0;border:0;border-bottom:1px solid #dfe9ea}.analysis details summary{font-weight:500;color:#194e58}
 #footnotes a.back[hidden]{display:none}
-@media print{#linkbox button{display:none}}
+.reportConnection{color:#315f5b;font-size:.92rem;margin:6px 0}.reportConnection button{padding:5px 10px;font-size:inherit}@media print{#linkbox{display:none}}
 </style>
 <header><div><img alt="" src="data:image/svg+xml;base64,__LOGO__"><b>DAIMS</b><span>Datasheets for Artificial Intelligence and Medical Datasets</span></div></header>
 <main>
@@ -101,48 +101,21 @@ function linked(){
  const codes=codeNow();
  $("current").hidden=source==="live"||!/^[PFU]{15}[PFURN]{9}$/.test(liveCode);
  if(!codes){$("linkbox").innerHTML="";return}
- const failed=checks.filter((x,i)=>codes[i]==="F").map(x=>x[0]);
- const summary=choices[source]+" · "+[...codes].filter(x=>x==="P").length+"/24 passed";
- const flagText=failed.length?failed.length+" failed ·":"No failed items ·";
- const unknown=[...codes].filter(x=>x==="U").length;
- const detail=["R","N"].map((x,i)=>[...codes].filter(v=>v===x).length+" "+["require review","not applicable"][i]).join(" · ");
- const z=activeProfile(),suggestions=[];
+ const z=activeProfile();
  let routes="";
  if(!state.goal){
   const options=possibleTargets(z);
   if(options.length){
    const names={binary:"Binary prediction",class:"Unordered categories",ordinal:"Ordered categories",continuous:"Continuous measurement",count:"Event count",survival:"Time to event"};
-   const reason=z.eventRows>0?"An event indicator":z.classes?z.classes+" observed outcome categories":z.numericOutcome?"A numeric outcome":"An event indicator";
-   suggestions.push(reason+". Choose a prediction task only if it matches your research question.");
-   routes='<div class="row">'+options.map(k=>button("proposal",k,names[k])).join("")+'</div>';
+   routes='<div class="row"><span>Possible prediction tasks</span>'+options.map(k=>button("proposal",k,names[k])).join("")+'</div>';
   }else if(z && (z.outcomes===0 || z.missingOutcomes===z.rows || z.classes===1)){
-   suggestions.push("The report shows no usable outcome variation for classification. You can still explore distributions and missing data.");
    routes=button("proposal","describe","Explore distributions");
   }
-  if(options.includes("survival"))suggestions.push("Time-to-event analysis also requires follow-up duration and a defined time origin.");
  }
  if(last?.hold && z?.uniqueIDs>1 && z?.repeatedIDs && selections(state,"unitSplit").includes("new")){
-  suggestions.push("If identifiers denote patients and rows are separate visits, assess generalisation to new patients with grouped validation.");
   routes=button("accept","repeat","Confirm repeated visits per patient");
  }
- if(!last && (z?.repeatedIDs || imported?.ids==="repeated"))
-  suggestions.push("Some identifiers occur more than once.");
- const rows=screeningRows();
- const flagged=rows.filter(r=>r.result==="Flagged");
- if(flagged.some(r=>r.check===24))suggestions.push("Possible identifying information detected. Review the source locally before sharing.");
- const screens=rows.length?'<details><summary>Checks 16–24</summary>'+
- rows.map(r=>{
-  const decision=({P:"Pass",F:"Fail",N:"Not applicable",R:"Review required",U:"Unknown"})[codes[r.check-1]];
-  const detail=decision!=="Unknown"?"":r.check===19?" (approved list or observed codes unavailable)":r.coverage==="Partial"?" (incomplete evidence)":"";
-  return '<p class="guidehelp">'+r.check+' · '+r.label+' · '+decision+detail+'</p>';
- }).join("")+'</details>':"";
- const stats=observations(activeProfile());
- const findings=failed.length?'<details><summary>Failed checklist items</summary>'+checks.map(([name],i)=>codes[i]==="F"?'<p class="guidehelp">'+(i+1)+' · '+name+'</p>':"").join("")+'</details>':"";
- const panel=stats.length?'<details><summary>Dataset profile · '+activeProfile().rows+' rows · '+activeProfile().predictors+' predictors</summary>'+stats.map(t=>'<p class="guidehelp">'+t+'</p>').join("")+'</details>':'<small>Checklist only. No dataset profile in this report.</small>';
- const message=suggestions.length?'<p>'+suggestions.join(" ")+'</p>':"";
- const [first="",...others]=(last?.implications||[]).map(([label,action])=>'<p><strong>'+label+'</strong>'+(action?' · '+action:'')+'</p>');
- const impact=first+(others.length?'<details><summary>Other relevant findings</summary>'+others.join("")+'</details>':"");
- $("linkbox").innerHTML='<section class="attached"><div class="row between"><b>'+summary+'</b><button data-unlink="yes">Remove report</button></div>'+message+routes+impact+screens+'<details><summary>Checklist and dataset details</summary><p>'+flagText+' '+unknown+' unknown · '+detail+'.</p>'+findings+panel+'</details></section>';
+ $("linkbox").innerHTML='<div class="row between reportConnection"><span>'+choices[source]+' connected</span><button data-unlink="yes">Remove report</button></div>'+routes;
 }
 function attach(info,type){
  if(example||imported){state={};example=""}
@@ -407,8 +380,7 @@ function download(format){
  p.references=Array.from(bibliography.values(),({number,label,url})=>({number,label,url}));
  const marks=answerCitations(p);
  const md=["# DAIMS · "+p.title,...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
-  ...p.warnings.map(x=>"> "+x),...(p.checklist?["## "+p.checklist.source+" · "+p.checklist.passed+"/24 passed",...p.implications.map(([a,b])=>"- "+a+(b?" · "+b:""))]:[]),
-  ...(p.checklist?.screens?["## Automatic screening (separate from scoring)",...p.checklist.screens.map(r=>"- "+r.check+" · "+r.label+" · "+r.result+" · "+r.coverage)]:[]),
+  ...p.warnings.map(x=>"> "+x),
   ...(p.options.length?["## Analysis and validation options",...p.options.map(({name,text,keys})=>"- **"+name+"** "+text+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
   "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
   ...(p.tools.length?["## Models and software",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
@@ -457,7 +429,7 @@ document.addEventListener("click",e=>{
 
  if(d.save)download(d.save);
  if(d.print){
- const panels=[...document.querySelectorAll("#linkbox details:not([open]),#results details:not([open]),#footnotes:not([open])")];
+ const panels=[...document.querySelectorAll("#results details:not([open]),#footnotes:not([open])")];
  panels.forEach(x=>x.open=true);
  window.addEventListener("afterprint",()=>panels.forEach(x=>x.open=false),{once:true});
  window.print()

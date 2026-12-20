@@ -232,7 +232,8 @@ for (const k in r.examples) {
   if (["clinic", "repeat"].includes(k)) {
     assert(!result.includes("gradient-boosted trees"));
     assert(!result.includes("ranger ↗"));
-    assert(elements.linkbox.innerHTML.includes(k==="clinic"?"missing predictor value":"repeated identifier"));
+    assertCompact(elements.linkbox.innerHTML);
+    assert(!elements.linkbox.innerHTML.includes("data-proposal"));
   }
   if (k === "culture") {
     const main = result.split("<details")[0];
@@ -348,6 +349,10 @@ for (let i = 0; i < 24; i++) {
   assert.equal(p.checklist.actions[0][0], i + 1);
   if ([4, 5].includes(i)) assert.deepEqual(p.tools, baseline.tools);
 }
+function assertCompact(box) {
+  assert(box.includes("connected") && box.includes('data-unlink="yes"'));
+  assert(!/<details|\/24|Check \d|Dataset profile|missing predictor|repeated identifier|relevant findings|partial coverage|Failed checklist/i.test(box));
+}
 const starter = r.report(sample("clinic"), r.presets.starter, require("./profiles.json").starter);
 assert.deepEqual(starter.checklist.failed, [8, 10, 12]);
 assert.equal(starter.checklist.unknown.length, 9);
@@ -364,7 +369,7 @@ assert(names(sample("bp")).includes("TabPFN"));
 assert(names(sample("notes")).includes("BioBERT"));
 assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
 click({ case: "clinic" });
-assert(elements.linkbox.innerHTML.includes("15/24 passed"));
+  assertCompact(elements.linkbox.innerHTML);
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
@@ -395,8 +400,7 @@ async function checkImport() {
   await assert.rejects(read(Buffer.alloc(100)));
   await assert.rejects(read(buf("starter").subarray(0, 2000)));
   await load(buf("repeated"));
-  assert(elements.linkbox.innerHTML.includes("12/24"));
-  assert(elements.linkbox.innerHTML.includes("identifiers occur more than once"));
+  assertCompact(elements.linkbox.innerHTML);
   assert(elements.linkbox.innerHTML.includes('data-proposal="binary"'));
   click({proposal:"binary"});
   assert(elements.fields.innerHTML.includes('id="follow"'));
@@ -421,15 +425,14 @@ async function checkImport() {
   click({ accept: "repeat" });
   choose("support", "limited");
   choose("state", "start");
-  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
-  assert(elements.linkbox.innerHTML.includes("6 repeated identifiers"));
+  assertCompact(elements.linkbox.innerHTML);
   click({ map: "open" });
   assert.equal(elements.guideView.hidden, true);
   click({ map: "close" });
-  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+  assertCompact(elements.linkbox.innerHTML);
   click({ map: "open" });
   click({ branch: "predict", leaf: "binary" });
-  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+  assertCompact(elements.linkbox.innerHTML);
   assert(elements.fields.innerHTML.includes("follow"));
   choose("follow", "yes");
   choose("labels", "all");
@@ -442,9 +445,9 @@ async function checkImport() {
   choose("state", "start");
   await load(Buffer.alloc(42));
   assert(elements.notice.textContent.includes("unsuccessful"));
-  assert(elements.linkbox.innerHTML.includes("12/24 passed"));
+  assertCompact(elements.linkbox.innerHTML);
   click({ unlink: "yes" });
-  assert(!elements.linkbox.innerHTML.includes("12/24 passed"));
+  assert.equal(elements.linkbox.innerHTML,"");
   click({}, "reset");
   await load(buf("legacy"));
   assert(!elements.linkbox.innerHTML.includes("data-proposal="));
@@ -481,9 +484,9 @@ async function profileChecks() {
       setTimeout: (f) => f(),
     };
     vm.runInNewContext(js, env);
-    assert(el.linkbox.innerHTML.includes("Dataset profile"));
+    assertCompact(el.linkbox.innerHTML);
     vm.runInNewContext("state=" + JSON.stringify(s) + ";draw()", env);
-    assert.equal(p.implications.every(([label,action])=>el.linkbox.innerHTML.includes(label) && el.linkbox.innerHTML.includes(action)), true);
+    assertCompact(el.linkbox.innerHTML);
     assert.deepEqual(
       JSON.parse(vm.runInNewContext("JSON.stringify(last.implications)", env)),
       p.implications,
@@ -549,12 +552,7 @@ async function assisted() {
       .split("<script>")[1]
       .split("</script>")[0];
     vm.runInNewContext(js, env);
-    assert(el.linkbox.innerHTML.includes("Current checklist"));
-    assert(el.linkbox.innerHTML.includes(c.na.length+" not applicable"));
-    assert(el.linkbox.innerHTML.includes("Checks 16–24"));
-    assert(el.linkbox.innerHTML.includes("Date format · Not applicable"));
-    assert(el.linkbox.innerHTML.includes("Approved codes · Unknown"));
-    assert(!el.linkbox.innerHTML.includes("partial coverage"));
+    assertCompact(el.linkbox.innerHTML);
     assert(!el.linkbox.innerHTML.includes("Private review note"));
     const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
     assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(summary)));
