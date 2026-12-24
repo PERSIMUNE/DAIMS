@@ -18,7 +18,7 @@
   "Numeric separators follow a consistent, unambiguous convention within each field",
   "Text matches declared language or script expectations where assessable",
   "Observed codes match the supplied approved lists",
-  "No conflicting unit suffixes or case variants of categorical labels detected",
+  "No conflicting units or case variants of categorical labels detected",
   "Continuous entries parse as finite numbers and declared date sequences are chronological",
   "Detected missing entries use declared reason labels",
   "Predictor timing is documented where required and potential leakage is addressed",

@@ -631,6 +631,30 @@
     "checkSource11": [
       "US Department of Health and Human Services, Office for Civil Rights. Guidance regarding methods for de-identification of protected health information. Accessed 24 December 2026.",
       "https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html"
+    ],
+    "checkSource12": [
+      "PurpleDaisy. Clinical Biomarker Encyclopedia (CC BY 4.0). Accessed 25 December 2026.",
+      "https://github.com/purpledaisy-studio/clinical-biomarkers"
+    ],
+    "checkSource13": [
+      "UCSF Health. Basic metabolic panel. Accessed 25 December 2026.",
+      "https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel"
+    ],
+    "checkSource14": [
+      "CDC. NHANES 2017–2018. Standard Biochemistry Profile. Accessed 25 December 2026.",
+      "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm"
+    ],
+    "checkSource15": [
+      "NGSP. IFCC standardisation of HbA1c. Accessed 25 December 2026.",
+      "https://ngsp.org/ifccngsp.asp"
+    ],
+    "checkSource16": [
+      "CDC. NHANES 2017–2018. High-Sensitivity C-Reactive Protein. Accessed 25 December 2026.",
+      "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/HSCRP_J.htm"
+    ],
+    "checkSource17": [
+      "Ozarda Y et al. Distinguishing reference intervals and clinical decision limits. 2018.",
+      "https://pubmed.ncbi.nlm.nih.gov/30047297/"
     ]
   },
   "tools": {
@@ -1394,15 +1418,21 @@
       "Measurement units are needed to compare and interpret values. A populated units cell does not establish correctness. Use an explicit unitless label for dimensionless fields in this template.",
       [
         "checkSource2",
-        "checkSource3"
+        "checkSource3",
+        "checkSource12",
+        "checkSource13",
+        "checkSource14",
+        "checkSource15",
+        "checkSource16"
       ]
     ],
     "check.11": [
       "Numeric ranges",
-      "Declared limits can identify incompatible measurements. Bounds are inclusive and supplied locally. Missing or invalid bounds prevent verification. Check units, population and provenance before correction.",
+      "Declared limits can identify incompatible measurements. Bounds are inclusive and supplied locally. Missing or invalid bounds prevent verification. Clinical reference intervals can exclude valid patient results.",
       [
         "kahn",
-        "checkSource3"
+        "checkSource3",
+        "checkSource17"
       ]
     ],
     "check.12": [
@@ -1467,10 +1497,14 @@
     ],
     "check.20": [
       "Units and category labels",
-      "Unit or label inconsistencies can separate equivalent values or combine incompatible ones. Suffix and case checks miss silent changes between sites. Verify mappings, conversions and source units. Coverage depends on enabled detectors.",
+      "Unit or label inconsistencies can separate equivalent values or combine incompatible ones. Compare suffixes, linked unit columns and dictionary units. Unlabelled scale changes can escape detection.",
       [
         "kahn",
-        "checkSource2"
+        "checkSource2",
+        "checkSource12",
+        "checkSource13",
+        "checkSource14",
+        "checkSource15"
       ]
     ],
     "check.21": [

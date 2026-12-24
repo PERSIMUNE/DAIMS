@@ -8,7 +8,7 @@ from daims_formats import (
     BAD_TEXT,
     lab_advisories,
     companion_units,
-    unit_key,
+    comparison_unit,
     NUMBER,
     parse_column,
     script_names,
@@ -794,8 +794,8 @@ def review_dataset(
         ):
             screened.add(20)
         suffixes = values.str.extract(UNIT, expand=False).dropna()
-        units = {unit_key(u) for u in suffixes.unique()}
-        declared = unit_key(row.get("units", ""))
+        units = {comparison_unit(u) for u in suffixes.unique()}
+        declared = comparison_unit(row.get("units", ""))
         linked = links.get(key, [])
         if key in links and (
             len(linked) > 1 or (not linked and row.get("unit column", "").strip())
@@ -809,7 +809,7 @@ def review_dataset(
             companion = companion[observed.notna() & ~observed.str.lower().isin(MISSING)]
             present = companion.dropna()
             present = present[~present.str.lower().isin(MISSING)]
-            units.update(unit_key(u) for u in present.unique())
+            units.update(comparison_unit(u) for u in present.unique())
             if len(present) < len(values):
                 partial.add(20)
                 flag(20, col, "Some measurements lack a unit in the linked column.")

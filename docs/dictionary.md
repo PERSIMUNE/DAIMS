@@ -41,13 +41,15 @@ Use **Units** for the source unit. For continuous variables, **Categories or ran
 
 Use one measurement per column. Check 20 compares units in values (such as `5 mmol/L`), the dictionary and companion columns such as `glucose_unit` or `glucose_units`. For another column name, enter it under **Unit column** in the measurement’s dictionary row. In the dictionary, specify the expected unit for the measurement and mark the companion column as categorical and `unitless`. DAIMS compares units only for rows with a measurement.
 
-Equivalent spellings such as `µmol/L` and `umol/l` match. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
+Equivalent spellings such as `µmol/L` and `umol/l` match, as do equivalent scales such as `ng/mL` and `µg/L`. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
 
 ### Laboratory unit examples
 
 For continuous features and outcomes, Check 10 suggests units when missing. Check 11 highlights negative concentrations and Check 20 highlights selected mismatches such as `mg` alone for a concentration. These laboratory examples are advisory and do not set limits or affect scoring.
 
 - [UCSF Health](https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel) supplies examples for serum and plasma glucose, creatinine, calcium, sodium, potassium and chloride. Either order works, for example `serum_glucose` or `glucose_plasma`.
-- The offline [catalogue](../guide/lab_units.json) includes 438 full measurement names adapted from [PurpleDaisy’s Clinical Biomarker Encyclopedia](https://github.com/purpledaisy-studio/clinical-biomarkers) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use the full name, for example `fasting_blood_glucose`. Spaces, underscores and hyphens are interchangeable. DAIMS skips unmatched names and does not infer a test from an abbreviation.
+- The offline [catalogue](../guide/lab_units.json) includes 438 full measurement names adapted from [PurpleDaisy’s Clinical Biomarker Encyclopedia](https://github.com/purpledaisy-studio/clinical-biomarkers) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use the full name, for example `fasting_blood_glucose`. Spaces, underscores and hyphens are interchangeable. DAIMS also recognises the exact labels `ALT`, `AST`, `ALP`, `GGT`, `BUN`, `HbA1c` and `hs-CRP`. It skips ambiguous abbreviations and derived names such as `ALT_change`.
 
 The [catalogue builder](../evaluation/build_lab_units.py) normalises names and micro symbols and retains units found in the source’s standard range text. This checks internal consistency only. Confirm the unit with the reporting laboratory.
+
+[CDC biochemistry data](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm) and [NGSP guidance](https://ngsp.org/ifccngsp.asp) document alternative reporting units. For example, HbA1c can be reported as a percentage or in mmol/mol. Combining the two scales in one column requires harmonisation. The [NHANES test](../evaluation/nhanes_units.py) checks selected examples using public data. It does not validate the entire catalogue.

@@ -816,7 +816,7 @@ const checks = [
   ["Terminology", "Document coding systems, mappings and versions."],
   [
     "Units and category labels",
-    "Compare unit suffixes with declared units and reconcile label case variants before combining fields.",
+    "Compare unit suffixes and linked unit columns with the dictionary. Reconcile label case variants before combining fields.",
   ],
   ["Numeric values and date order", "Verify finite values and chronological order against the source."],
   [

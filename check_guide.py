@@ -61,6 +61,20 @@ def check(folder):
     app.session_state["workflow"] = app.tabs[0].label
     app.run()
     (folder / "DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
+    for test, unit, labels in [
+        ("advisory", "kg", ["kg", "kg"]),
+        ("mixed", "mmol/L", ["mmol/L", "mg/dL"]),
+    ]:
+        data = pd.DataFrame({"serum_glucose": ["5", "90"], "serum_glucose_unit": labels})
+        dd = pd.DataFrame([
+            ["serum_glucose", "feature", "continuous", unit],
+            ["serum_glucose_unit", "other", "categorical", "unitless"],
+        ], columns=["Variable Name", "Role", "Variable Type", "Units"])
+        report = review_dataset(data, dd, original_text=True, enhanced=True)
+        if test == "advisory":
+            assert "Advisory" in report.checklist.at[20, "Notification"]
+        with pd.ExcelWriter(folder / f"lab-{test}.xlsx", engine="xlsxwriter") as writer:
+            export_review(writer, report, profile=profile(data, dd))
     for endpoint in ("survival", "count"):
         data, dd = [pd.read_csv(SAMPLE / f"starter-{k}.csv", dtype=str, keep_default_na=False)
                     for k in ("data", "dictionary")]

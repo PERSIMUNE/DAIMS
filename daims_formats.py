@@ -147,6 +147,35 @@ LAB_UNITS = {
 }
 
 
+# Only whole labels. Avoid ambiguous short forms such as Na, Ca, K and Cr.
+LAB_ALIASES = {
+    "hba1c": "hemoglobin a1c", "hb a1c": "hemoglobin a1c",
+    "haemoglobin a1c": "hemoglobin a1c",
+    "hscrp": "high sensitivity c reactive protein",
+    "hs crp": "high sensitivity c reactive protein",
+    "alt": "alanine aminotransferase", "ast": "aspartate aminotransferase",
+    "alp": "alkaline phosphatase", "ggt": "gamma glutamyl transferase",
+    "bun": "blood urea nitrogen",
+}
+
+# Reporting examples from CDC NHANES BIOPRO_J and NGSP, not conversion rules.
+REPORTING_UNITS = {
+    "hemoglobin a1c": "% (NGSP) or mmol/mol (IFCC)",
+    "serum albumin": "g/dL or g/L",
+    "serum globulin": "g/dL or g/L",
+    "total serum protein": "g/dL or g/L",
+    "total serum bilirubin": "mg/dL or µmol/L",
+    "serum iron": "µg/dL or µmol/L",
+    "total serum cholesterol": "mg/dL or mmol/L",
+    "total serum calcium": "mg/dL or mmol/L",
+    "serum triglycerides": "mg/dL or mmol/L",
+    "blood urea nitrogen": "mg/dL or mmol/L",
+    "serum phosphorus (inorganic phosphate)": "mg/dL or mmol/L",
+    "alkaline phosphatase": "U/L or IU/L",
+    "gamma glutamyl transferase": "U/L or IU/L",
+}
+
+
 @lru_cache(maxsize=1)
 def lab_catalogue():
     root = Path(__file__).parent
@@ -165,6 +194,17 @@ def unit_key(symbol):
             "mcg/mL": "ug/mL"}.get(symbol, symbol)
 
 
+def comparison_unit(symbol):
+    """Collapse exact scale identities only. Never convert measured values."""
+    key = unit_key(symbol)
+    # A millilitre and the next smaller numerator prefix both scale by 10^-3.
+    match = re.fullmatch(r"([munpf])(g|mol)/mL", key)
+    if match:
+        prefix, quantity = match.groups()
+        return dict(zip("munpf", ("", "m", "u", "n", "p")))[prefix] + quantity + "/L"
+    return key
+
+
 def companion_units(key, row, names):
     """An explicit dictionary link takes precedence over conventional names."""
     link = row.get("unit column", "").strip().lower()
@@ -177,22 +217,37 @@ def companion_units(key, row, names):
 def lab_advisories(column, declared, canonical):
     """Yield unscored notes only for explicitly named measurements."""
     label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
+    label = LAB_ALIASES.get(label, label)
     parts = label.split()
     examples = None
     if len(parts) == 2 and {"serum", "plasma"} & set(parts):
         examples = next((LAB_UNITS[p] for p in parts if p in LAB_UNITS), None)
     if not examples:
-        examples = lab_catalogue().get(label)
+        examples = REPORTING_UNITS.get(label) or lab_catalogue().get(label)
     if not examples:
         return
     unit = unit_key(declared)
     if not unit:
         yield 10, f"Confirm the source unit (examples include {examples})."
-    if not re.fullmatch(r"[munpf]?(?:g|mol)/(?:[dmu]?L)", examples.split()[0]):
+    # Only flag clear conflicts. An unfamiliar unit may still be legitimate.
+    concentration = r"[munpf]?(?:g|mol)/(?:[dmu]?L)"
+    first = unit_key(examples.split()[0])
+    is_concentration = bool(re.fullmatch(concentration, first))
+    enzyme = first in {"U/L", "IU/L"}
+    a1c = label == "hemoglobin a1c"
+    incompatible = {"kg", "g", "mg", "ug", "mol", "mmol", "L", "mL",
+                    "cm", "mm", "s", "min", "mmHg"}
+    if is_concentration or enzyme:
+        incompatible.update({"%", "unitless", "mmol/mol"})
+    if a1c or enzyme:
+        if re.fullmatch(concentration, unit):
+            incompatible.add(unit)
+    if a1c:
+        incompatible.update({"U/L", "IU/L"})
+    if (is_concentration or enzyme or a1c) and unit in incompatible:
+        yield 20, f"Verify '{unit}' against the source. Examples include {examples}."
+    if not is_concentration:
         return
-    if unit in {"kg", "g", "mg", "ug", "mol", "mmol", "L", "mL",
-                "cm", "mm", "s", "min", "mmHg", "%", "unitless"}:
-        yield 20, f"Verify '{unit}' for a concentration. Common units include {examples}."
     values = pd.to_numeric(canonical, errors="coerce")
     negative = int(((values < 0) & (values > -float("inf"))).sum())
     if negative:

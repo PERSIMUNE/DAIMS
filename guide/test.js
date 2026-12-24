@@ -526,6 +526,11 @@ checkImport().catch((e) => {
   process.exitCode = 1;
 });
 async function profileChecks() {
+  for (const [file, status, screen] of [["advisory","P","CA"], ["mixed","F","FA"]]) {
+    const report = await context.readReport(fixture("lab-" + file + ".xlsx"));
+    assert.equal(report.code[19], status);
+    assert.equal(report.screens.slice(8,10), screen);
+  }
   for (const [name, code] of [["reviewed", "P"], ["unreviewed", "F"]]) {
     const file = await context.readReport(fixture("all-checks/" + name + "-report.xlsx"));
     assert.equal(file.code, name==="reviewed"?code.repeat(24):"FFFFFFFFFFFFUUUFFFFFUUFU");

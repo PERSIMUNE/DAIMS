@@ -102,3 +102,28 @@ class UnitEvidenceTests(unittest.TestCase):
     def test_unrelated_column_and_bare_numbers(self):
         report = linked_report(["mmol/L", "mg/dL"], name="other_unit")
         self.assertNotEqual(report.checklist.at[20, "Mark if true"], "Fail")
+
+    def test_exact_scale_equivalence(self):
+        for unit, alternative in [("ng/mL", "µg/L"), ("mg/L", "µg/mL"),
+                                  ("mmol/L", "µmol/mL")]:
+            result = linked_report([unit, alternative], declared=unit)
+            self.assertNotEqual(result.checklist.at[20, "Mark if true"], "Fail")
+        result = linked_report(["ng/mL", "mg/L"], declared="mg/L")
+        self.assertEqual(result.checklist.at[20, "Mark if true"], "Fail")
+
+    def test_aliases_are_whole_labels(self):
+        for label, unit in [("hs-CRP", "mg/L"), ("HbA1c", "mmol/mol"),
+                            ("ALT", "U/L"), ("AST", "U/L"), ("ALP", "IU/L"),
+                            ("GGT", "IU/L"), ("BUN", "mmol/L")]:
+            self.assertIn(unit, assess(label, "").checklist.at[10, "Notification"])
+        for label in ["ALT_change", "Na", "Cr", "hs_CRP_baseline", "HbA1c_z"]:
+            self.assertNotIn("Advisory", assess(label, "").checklist.at[10, "Notification"])
+
+    def test_reporting_scales(self):
+        for label, unit in [("HbA1c", "%"), ("HbA1c", "mmol/mol"),
+                            ("serum_albumin", "g/L"), ("ALT", "IU/L")]:
+            self.assertNotIn("Advisory", assess(label, unit).checklist.at[20, "Notification"])
+        for label in ["HbA1c", "ALT"]:
+            report = assess(label, "mg/dL")
+            self.assertIn("Advisory", report.checklist.at[20, "Notification"])
+            self.assertEqual(report.checklist.at[11, "Mark if true"], "Pass")

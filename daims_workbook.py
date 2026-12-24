@@ -70,7 +70,7 @@ def finding(report, n, status):
     pair = (screen["Screen result"], screen["Coverage"])
     label = COVERAGE[pair]
     if n == 20 and pair == ("No flag detected", "Rule applied") and detail and not manual:
-        return detail
+        return "Unit consistency check passed\n" + detail
     if pair[0] == "Not applicable":
         return label + "\n" + detail
     if manual:

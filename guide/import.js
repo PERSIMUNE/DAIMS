@@ -129,14 +129,20 @@ async function readReport(buffer) {
     const n = Number(row.A);
     const lines=(row.D||"").split(/\r?\n/);
     const pending=lines[0]==="Evidence needed", manual=lines[0]==="Documented decision";
+    // Check 20 was renamed when companion unit columns were added.
+    const previousUnitTitle = n === 20 && row.B ===
+      "No conflicting unit suffixes or case variants of categorical labels detected";
     if (!Number.isInteger(n) || n < 1 || n > 24 || codes[n-1] ||
-        row.B !== currentItems[n-1] || (pending ? !!row.C : !["Pass","Fail","Not applicable"].includes(row.C)) ||
+        (!previousUnitTitle && row.B !== currentItems[n-1]) || (pending ? !!row.C : !["Pass","Fail","Not applicable"].includes(row.C)) ||
         (manual && (row.C==="Not applicable" || !row.H?.trim()))) bad();
     codes[n-1] = pending ? "U" : row.C[0];
     if (n >= 16) {
       const first=lines[pending||manual?1:0]?.trim();
-      if (!Object.hasOwn(screenCodes,first)) bad();
-      const flag = screenCodes[first];
+      // Early lab exports used the advisory itself in place of the status line.
+      const unitAdvice = n === 20 && row.C === "Pass" && !manual &&
+        (first === "Unit consistency check passed" || first?.startsWith("Advisory ("));
+      if (!unitAdvice && !Object.hasOwn(screenCodes,first)) bad();
+      const flag = unitAdvice ? "CA" : screenCodes[first];
       if ((row.C === "Not applicable") !== (flag === "NN") ||
           (!manual && row.C === "Pass" && flag !== "CA") ||
           (!manual && row.C === "Fail" && !["FA","FP"].includes(flag)) ||
