@@ -1,0 +1,6 @@
+Variable Name,Role,Variable Type,Units,Categories or range,Description,Approved codes,Available at prediction
+case_id,identifier,categorical,unitless,,One synthetic encounter per fictional adult,,
+age_years,feature,continuous,years,18;90,Age at the visit,,yes
+temperature_c,feature,continuous,degC,36;40,Temperature before blood collection,,yes
+pulse,feature,continuous,beats/min,60;130,Pulse before blood collection,,yes
+culture_positive,outcome,categorical,unitless,no;yes,Positive result from blood culture collected at this visit,no;yes,no

@@ -1,0 +1,9 @@
+Variable Name,Role,Variable Type,Units,Categories or range,Description,Approved codes,Available at prediction,Date format,Missing reasons,Expected languages
+case_id,identifier,categorical,unitless,,One synthetic encounter per fictional adult,,,,,
+age_years,feature,continuous,years,18;90,Age at the visit,,yes,,,
+temperature_c,feature,continuous,degC,36;40,Temperature before blood collection,,yes,,,
+pulse,feature,continuous,beats/min,60;130,Pulse before blood collection,,yes,,,
+culture_positive,outcome,categorical,unitless,no;yes,Positive result from blood culture collected at this visit,no;yes,no,,,
+collected,feature,date and time,day,,Visit date,,yes,%Y-%m-%d,,
+smoking_status,other,categorical,unitless,current;never;refused;former,Self-reported smoking status,current;never;refused;former,,,refused,
+collection_note,other,categorical,unitless,The specimen was collected during the visit and sent to the laboratory for testing.,Standard specimen handling note,The specimen was collected during the visit and sent to the laboratory for testing.,,,,en

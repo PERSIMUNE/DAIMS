@@ -46,7 +46,7 @@ class ChecklistTests(unittest.TestCase):
 
     def test_02_duplicate_identifier(self):
         self.data.loc[1, "visit_id"] = self.data.loc[0, "visit_id"]
-        self.check_result(2, detail="v01")
+        self.check_result(2, detail="1 additional occurrences")
 
     def test_03_non_ascii_value(self):
         self.data.loc[0, "visit_type"] = "routiné"

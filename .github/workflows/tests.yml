@@ -24,7 +24,35 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
-      - name: Install DAIMS
-        run: python -m pip install .
+      - name: Install DAIMS and Excel test dependencies
+        run: python -m pip install . openpyxl xlsxwriter
+      - name: Install local screening packages
+        if: matrix.python == '3.11'
+        run: python -m pip install ".[screening]"
       - name: Run validation tests
         run: python -m unittest discover -s tests -v
+
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check first launch and cached launch on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "Start DAIMS.bat" --check
+          if errorlevel 1 exit /b 1
+          set UV_OFFLINE=1
+          call "Start DAIMS.bat" --check
+      - name: Check first launch and cached launch on Unix
+        if: runner.os != 'Windows'
+        run: |
+          sh "Start DAIMS.sh" --check
+          UV_OFFLINE=1 sh "Start DAIMS.sh" --check

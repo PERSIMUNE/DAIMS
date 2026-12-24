@@ -3,7 +3,7 @@
 Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import string
 
 import numpy as np
@@ -33,6 +33,8 @@ class ValidationReport:
 
     checklist: pd.DataFrame
     notes: dict[int, str]
+    screens: pd.DataFrame | None = None
+    decisions: dict[int, str] = field(default_factory=dict)
 
 
 def _normalize_data_value(value):
@@ -66,6 +68,8 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     Inputs are copied. Manual checks are returned with the status Unknown.
     Raises ValueError for duplicate columns or an invalid data dictionary.
     """
+    if not len(data.index):
+        raise ValueError("The dataset must contain at least one observation.")
     if not len(data.columns):
         raise ValueError("The dataset must contain at least one column.")
 
@@ -191,7 +195,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
             else:
                 id_dubs = ids[ids.duplicated()]
                 sheet_row[0] = "Fail"
-                error = f"Some IDs are duplicated. For instance: {str(id_dubs.values[0])}"
+                error = f"Some IDs are duplicated. {len(id_dubs)} additional occurrences."
         #(first) ID not present - check failed
         else:
             sheet_row[0] = "Fail"
@@ -314,7 +318,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         #outcome not last column - check failed
         else:
             sheet_row[0] = "Fail"
-            error = f"Column(s) with Role as Outcome is: {outcome_col}. Last column is: {data_full.columns[-1]}."
+            error = f"Declared outcome columns: {', '.join(map(str, outcome_col))}. Last column: {data_full.columns[-1]}."
     #add row to output sheet
     sheet_row[3] = error
     sheet_row[1] = "Yes"
@@ -487,6 +491,13 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
 
     sheet_row[1] = "Yes"
     sheet_row[3] = error
+    if sheet_row[0] == "Pass" and any(
+        (data_float[c].isna() & ~missing_values[c]).any() or not data_float[c].notna().any()
+        for c in cont_n
+    ):
+        sheet_row[0] = "Unknown"
+        sheet_row[1] = "No"
+        sheet_row[3] = "A numeric range cannot be verified for missing or unparseable measurements."
     sheet_out.loc[11] = sheet_row
 
     #endregion
@@ -641,3 +652,9 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         sheet_out.loc[number] = ["Unknown", "No", description, ""]
 
     return ValidationReport(sheet_out, notes)
+
+
+def review_dataset(data, dictionary, **options):
+    """Run the revised checks. See daims_review.review_dataset for options."""
+    from daims_review import review_dataset as review
+    return review(data, dictionary, **options)

@@ -1,5 +1,10 @@
-streamlit
+streamlit>=1.68
 pandas
 numpy
 openpyxl
 xlsxwriter
+presidio-analyzer>=2.2.363,<2.3
+lingua-language-detector>=2.1.1,<3
+python-stdnum>=2.1,<3
+email-validator>=2.2,<3
+Pint>=0.24,<0.26
