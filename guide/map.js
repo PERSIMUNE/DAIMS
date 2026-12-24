@@ -1,32 +1,27 @@
-// The flowchart uses the same objective and task keys as the questionnaire.
-const titles = {
-  effect: "Causal inference",
-  forecast: "Forecasting",
-  detect: "Anomaly detection",
-  predict: "Outcome prediction",
-  patterns: "Exploratory analysis",
-  vision: "Image localisation|and segmentation",
+// Follow No to the next objective and Yes to its selectable tasks.
+const mapQuestions = {
+  patterns:["Explore inputs|or find patterns?","Exploratory analysis"],
+  explain:["Explain a model’s|predictions?","Model interpretation"],
+  predict:["Predict an|outcome?","Outcome prediction"],
+  forecast:["Forecast a|time series?","Forecasting"],
+  detect:["Detect unusual|values or shifts?","Anomaly detection"],
+  vision:["Locate findings|in images?","Image localisation"],
+  nlp:["Extract information|from text?","Text extraction"],
+  effect:["Estimate a|treatment effect?","Causal machine learning"],
+  evaluate:["Evaluate an|existing model?","Model evaluation"]
 };
-const objectives = [
-  ["effect", "Estimate a|causal effect?"],
-  ["forecast", "Forecast a|time series?"],
-  ["detect", "Detect an|anomaly?"],
-  ["vision", "Locate or outline|an image finding?"],
-  ["predict", "Predict an|outcome?"],
-  ["patterns", "Explore the|data?"],
-];
 function diagram(routes = {}) {
-  const title = "What is the primary objective of this analysis?";
-  const blue = "#1176a7",
-    pink = "#ad0057",
-    ink = "#123852",
+  const title = "What is the primary objective of your study?";
+  const blue = "#0775aa",
+    pink = "#bf005c",
+    ink = "#11527b",
     wire = "#2184b3";
   let a = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 542" width="1480" height="542" role="group" aria-label="' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1456 988" width="1456" height="988" role="group" aria-label="' +
       title +
       '" font-family="Arial, sans-serif"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="' +
       wire +
-      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1480" height="542" fill="white"/>',
+      '" d="M0 0L6 3L0 6Z"/></marker></defs><rect width="1456" height="988" fill="white"/>',
   ];
   function textAt(x, y, str, size = 15, color = "white", weight = 500) {
     const lines = str.split("|");
@@ -129,18 +124,15 @@ function diagram(routes = {}) {
     }
     a.push("</g>");
   }
-  box(740, 28, 570, 46, pink, 23);
-  textAt(740, 28, title, 19, "white", 700);
-  path("M740 51V64H122V79");
-  const xs = [122, 364, 606, 848, 1090, 1332];
+  box(728, 28, 548, 46, pink, 23);
+  textAt(728, 28, title, 19, "white", 700);
+  path("M728 51V62H290V78");
   const short = {
+    explain: {local:"Individual prediction",importance:"Feature importance",curves:"Prediction curves",saliency:"Image attribution"},
+    evaluate: {external:"Independent external sample",held:"Untouched test sample"},
     effect: {
       trial: "Randomised trial",
       observed: "Baseline treatment comparison",
-      long: "Time-varying treatment",
-      did: "Difference-in-differences",
-      rd: "Regression discontinuity",
-      iv: "Instrumental variables",
     },
     forecast: { one: "One time series", panel: "Multiple time series" },
     detect: {
@@ -162,28 +154,38 @@ function diagram(routes = {}) {
       box: "Object detection",
       point: "Point localisation",
     },
+    nlp: {
+      entities: "Named entity recognition",
+      relations: "Relation extraction",
+      attributes: "Attribute extraction",
+    },
     patterns: {
       describe: "Distributions and missing data",
       relations: "Relationships between variables",
       groups: "Cluster analysis",
-      density: "Density-based clustering",
       map: "Dimensionality reduction",
     },
   };
-  objectives.forEach(([g, q], i) => {
-    const x = xs[i];
-    diamond(x, 139, 196, 118, q, g);
-    if (i < objectives.length - 1) path("M" + (x + 98) + " 139H" + (xs[i + 1] - 98));
-    else {
-      path("M1430 139H1435V184");
-      textAt(1435, 207, "Outside|this guide", 13, ink, 600);
+  const ordered=Object.keys(goals);
+  ordered.forEach((g,i)=>{
+    const x=i<4?290+276*i:152+276*(i-4), y=i<4?142:650;
+    const [question,label]=mapQuestions[g];
+    diamond(x,y,214,128,question,g);
+    if(i===3){
+      path("M1225 142H1280V556H152V586");
+      tag(1252,129,"No");
+    }else if(i===ordered.length-1){
+      path("M1363 650H1404V687");
+      tag(1384,637,"No");
+      textAt(1404,712,"Outside|this guide",14,ink,700);
+    }else{
+      path("M"+(x+107)+" "+y+"h62");
+      tag(x+138,y-12,"No");
     }
-    tag(x + (i === objectives.length - 1 ? 115 : 120), 125, "No");
-    path("M" + x + " 198V231");
-    tag(x + (i === objectives.length - 1 ? -25 : 25), 213, "Yes");
-    choice(x, 255, 230, 46, g, null, titles[g], blue);
-    const keys = Object.keys(short[g]);
-    keys.forEach((k, j) => choice(x, 311 + j * 40, 224, 36, g, k, short[g][k], ink));
+    path("M"+x+" "+(y+64)+"v34");
+    tag(x+23,y+85,"Yes");
+    choice(x,y+124,250,52,g,null,label,blue);
+    Object.entries(short[g]).forEach(([key,task],j)=>choice(x,y+175+41*j,246,36,g,key,task,ink));
   });
   return a.join("") + "</svg>";
 }

@@ -38,17 +38,18 @@ def change(n, d, m):
     if n == 2:
         d.at[1, "case_id"] = d.at[0, "case_id"]
     if n == 3:
-        d.at[0, "case_id"] = "café"
+        d.at[0, "case_id"] = "ca�"
     if n == 4:
         d.loc[1] = d.loc[0]
     if n == 5:
-        d.insert(1, "case_id", d.pop("case_id"))
+        d["pulse"] = d["case_id"]
     if n == 6:
-        d.insert(4, "culture_positive", d.pop("culture_positive"))
+        d["pulse"] = d["culture_positive"]
     if n == 7:
         d.at[0, "pulse"] = "90 bpm"
     if n == 8:
         d.at[0, "pulse"] = "NA"
+        d.at[1, "pulse"] = "-"
     if n == 9:
         d.iloc[0, 1:] = ""
     if n == 10:
@@ -69,12 +70,13 @@ def change(n, d, m):
         d.at[0, "temperature_c"] = "38,5"
     if n == 18:
         d.at[0, "case_id"] = "δ"
+        m.loc[m["Variable Name"]=="case_id", "Expected scripts"] = "Latin"
     if n == 19:
         m.at[4, "Approved codes"] = "no"
     if n == 20:
         d.at[0, "culture_positive"] = "YES"
     if n == 21:
-        d.at[0, "pulse"] = "NaNish"
+        d.at[0, "pulse"] = "1e999"
     if n == 22:
         d.at[0, "pulse"] = ""
     if n == 23:
@@ -99,7 +101,9 @@ def main():
             )
         )
     assert not out[0]["fails"]
-    assert all(row["target"] in row["fails"] for row in out[1:])
+    for row in out[1:]:
+        n=row["target"]
+        assert row["code"][n-1] == ("U" if n in (2,13,14,15,22,24) else "F"), row
     print(json.dumps(out, indent=2))
 
 

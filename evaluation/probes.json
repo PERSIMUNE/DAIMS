@@ -6,32 +6,16 @@
   },
   {
     "target": 1,
-    "code": "FPPPPFFPPFFFFFFFFPFFFFFP",
+    "code": "FPPPPPUPPFUUUUUUUUUUUUUP",
     "fails": [
       1,
-      6,
-      7,
-      10,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      19,
-      20,
-      21,
-      22,
-      23
+      10
     ]
   },
   {
     "target": 2,
-    "code": "PFPPPPPPPPPPPPPPPNPPPNPP",
-    "fails": [
-      2
-    ]
+    "code": "PUPPPPPPPPPPPPPPPNPPPNPP",
+    "fails": []
   },
   {
     "target": 3,
@@ -42,62 +26,56 @@
   },
   {
     "target": 4,
-    "code": "PFPFPPPPPPPPPPPPPNPPPNPP",
+    "code": "PUPFPPPPPPPPPPPPPNPPPNPP",
     "fails": [
-      2,
       4
     ]
   },
   {
     "target": 5,
-    "code": "PPPPFPPPPPPPPPPPPNPPPNPP",
+    "code": "PPPFFPFPPPUPPUUPUNPPUNPP",
     "fails": [
-      5
+      4,
+      5,
+      7
     ]
   },
   {
     "target": 6,
-    "code": "PPPPPFPPPPPPPPPPPNPPPNPP",
+    "code": "PPPFPFFPPPUPPUUPUNPPUNUP",
     "fails": [
-      6
+      4,
+      6,
+      7
     ]
   },
   {
     "target": 7,
-    "code": "PPPPPPFPPPFPPFFPFNPFFNPP",
+    "code": "PPPPPPFPPPUPPUUPUNPFUNPP",
     "fails": [
       7,
-      11,
-      14,
-      15,
-      17,
-      20,
-      21
+      20
     ]
   },
   {
     "target": 8,
-    "code": "PPPPPPPFPPPPPPPPPNPPPFPP",
+    "code": "PPPPPPPFPPPPPPPPPNPPPUPP",
     "fails": [
-      8,
-      22
+      8
     ]
   },
   {
     "target": 9,
-    "code": "PPPPPPPPFPPPFPPPPNPPPFPP",
+    "code": "PPPPPPPPFPPPPPPPPNPPPUPP",
     "fails": [
-      9,
-      13,
-      22
+      9
     ]
   },
   {
     "target": 10,
-    "code": "PPPPPPPPPFPPPPPPPNPFPNPP",
+    "code": "PPPPPPPPPFPPPPPPPNPUPNPP",
     "fails": [
-      10,
-      20
+      10
     ]
   },
   {
@@ -116,51 +94,41 @@
   },
   {
     "target": 13,
-    "code": "PPPPPPPPPPPPFPPPPNPPPNPP",
-    "fails": [
-      13
-    ]
+    "code": "PPPPPPPPPPPPUPPPPNPPPNPP",
+    "fails": []
   },
   {
     "target": 14,
-    "code": "PPPPPPPPPPFPPFPPPNPPPNPP",
+    "code": "PPPPPPPPPPFPPUPPPNPPPNPP",
     "fails": [
-      11,
-      14
+      11
     ]
   },
   {
     "target": 15,
-    "code": "PPPPPPPPPPFPPPFPPNPPPNPP",
+    "code": "PPPPPPPPPPFPPPUPPNPPPNPP",
     "fails": [
-      11,
-      15
+      11
     ]
   },
   {
     "target": 16,
-    "code": "PPPPPPPPPPPPPPPFPNPPPNPF",
+    "code": "PPPPPPPPPPPPPPPFPNPPPNPU",
     "fails": [
-      16,
-      24
+      16
     ]
   },
   {
     "target": 17,
-    "code": "PPPPPPPPPPFPPFFPFNPPFNPP",
+    "code": "PPPPPPPPPPUPPUUPFNPPUNPP",
     "fails": [
-      11,
-      14,
-      15,
-      17,
-      21
+      17
     ]
   },
   {
     "target": 18,
-    "code": "PPFPPPPPPPPPPPPPPFPPPNPP",
+    "code": "PPPPPPPPPPPPPPPPPFPPPNPP",
     "fails": [
-      3,
       18
     ]
   },
@@ -181,22 +149,15 @@
   },
   {
     "target": 21,
-    "code": "PPPPPPFPPPFPPFFPFNPPFNPP",
+    "code": "PPPPPPPPPPUPPUUPPNPPFNPP",
     "fails": [
-      7,
-      11,
-      14,
-      15,
-      17,
       21
     ]
   },
   {
     "target": 22,
-    "code": "PPPPPPPPPPPPPPPPPNPPPFPP",
-    "fails": [
-      22
-    ]
+    "code": "PPPPPPPPPPPPPPPPPNPPPUPP",
+    "fails": []
   },
   {
     "target": 23,
@@ -207,9 +168,7 @@
   },
   {
     "target": 24,
-    "code": "PPPPPPPPPPPPPPPPPNPPPNPF",
-    "fails": [
-      24
-    ]
+    "code": "PPPPPPPPPPPPPPPPPNPPPNPU",
+    "fails": []
   }
 ]

@@ -1,3 +1,5 @@
+> Historical evaluation. These results predate the revised role, language, numeric and statistical checks. Recompute before using them to describe the current version.
+
 # Evaluation of study design support in DAIMS
 
 The evaluation comprises three development datasets below and [two additional public datasets](extension.md). The extension includes hospital encounters, weekly influenza surveillance, 24 targeted checklist challenges and timing measurements.

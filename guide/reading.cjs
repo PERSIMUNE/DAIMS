@@ -54,14 +54,15 @@ const groups = [
 const labels = new Map(),
   questionsByAnswer = new Map();
 for (const goal of Object.keys(goals)) {
-  for (const design of ["trial", "observed", "long", "did", "rd", "iv"]) {
+  for (const design of ["trial", "observed"]) {
     for (const target of ["binary", "survival"]) {
       for (const series of ["one", "panel"]) {
-        for (const inputs of [["table"], ["variants", "image", "signal"]]) {
+        for (const inputs of [["table"], ["signal"]]) {
           const state = {
             goal,
+            annotations:"mask", textTask:"entities",
+            recruitment:"consecutive",output:target==="binary"?"risk":"survival",validation:"external",
             design,
-            protocol: "yes",
             series,
             target,
             inputs,
@@ -111,7 +112,7 @@ for (const [id, entry] of Object.entries(literature.contrasts)) {
 for (const [id, [topic, why, keys]] of Object.entries(rules)) {
   const [name, value] = id.split(".");
   const n = name === "check" ? 2 : value ? 1 : 0;
-  const note = n === 2 ? "Check " + value : n === 1 ? rules[name][0] : "Study question";
+  const note = name === "analysis" ? "Analysis options" : n === 2 ? "Check " + value : n === 1 ? rules[name][0] : "Study question";
   data.push(row(n, escape(topic), why, keys, note));
 }
 for (const [id, info] of Object.entries(tools).sort(([a], [b]) =>
@@ -141,10 +142,10 @@ th{width:24%}thead th{background:#e2eeef;font-size:14px;position:sticky;top:0}th
 @media(max-width:720px){thead{display:none}tr:not([hidden]),td,th{display:block;width:100%;border:0}tr{border-bottom:1px solid #abc}td{padding-top:0}}
 @media print{nav,details,#count{display:none}tr{break-inside:avoid}header,body{background:white;color:black}thead th{position:static}body{font-size:10pt}a{color:#14374e}}
 </style>
-<header><div><b>DAIMS · Clinical machine learning</b><h1>Evidence map</h1>
+<header><div><b>DAIMS · Data-centric ML/AI Guide</b><h1>Evidence map</h1>
 <p>${used.size} distinct sources across ${data.length} entries. Choose a question to compare how each answer affects the analysis and which papers support the reasoning.</p></div></header>
 <main><details><summary>How to interpret the sources</summary>
-<p>This targeted literature search covers the DAIMS study guide as reviewed on 19 December 2026. Each link uses a short descriptive label. Open the paper for bibliographic details. The first column links to software resources where applicable.</p>
+<p>Updated 24 December 2026. Sources include research papers, preprints, standards and software documentation. They support specific methods or illustrate applications. DAIMS screening thresholds and scoring require separate validation.</p>
 <p>Software links open project pages. A method paper supports the underlying approach. Published use identifies an application of the software.</p>
 <p>Answer comparisons explain each choice in isolation. They do not override a pause or the assumptions required by other answers. Where several answers apply, their implications can coexist. A pause is a DAIMS safeguard. Supporting research explains the concern, while DAIMS determines how to respond. Checklist entries explain what a finding can change. Column order, parsing conventions, the checklist score and the order of questions are DAIMS design choices. The search was targeted. Each passage note paraphrases a source. The routing logic has not undergone independent validation.</p></details>
 <nav><label>Compare answers<select id="topic"><option value="">All questions</option>${topics.map((k) => '<option value="' + k + '">' + escape(rules[k][0]) + "</option>").join("")}</select></label><label>Search<input type="search" id="search" placeholder="Try MAIT, censoring or a paper author"></label><label>Section<select id="section"><option value="">All sections</option>${opts(groups)}</select></label>

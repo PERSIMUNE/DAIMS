@@ -2,7 +2,7 @@
 const expectedItems = DAIMS_EXPECTED_ITEMS;
 async function readReport(buffer) {
   const bad = () => {
-    throw Error("Choose a DAIMS checklist export (.xlsx) with all 24 original items and valid statuses.");
+    throw Error("Choose a new DAIMS Checklist export with 24 items and a References sheet.");
   };
   const bytes = new Uint8Array(buffer),
     dv = new DataView(bytes.buffer);
@@ -82,7 +82,7 @@ async function readReport(buffer) {
     const tab = await xml("xl/worksheets/sheet" + num + ".xml"),
       rows = new Map();
     for (const [, attrs, content] of tab.matchAll(/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const address = /\br="([A-G])(\d+)"/.exec(attrs);
+      const address = /\br="([A-H])(\d+)"/.exec(attrs);
       if (!address || !content) continue;
       let [, col, r] = address;
       if (+r > 500) bad();
@@ -90,7 +90,6 @@ async function readReport(buffer) {
       let row = rows.get(+r);
       if (Object.hasOwn(row, col)) bad();
       if (/<f\b/.test(content)) {
-        if (col === "E") continue;
         bad();
       }
       let raw = /<v>([^<]*)<\/v>/.exec(content)?.[1] || "";
@@ -104,91 +103,59 @@ async function readReport(buffer) {
     }
     return rows;
   }
-  const rows = await sheet(1),
-    h = rows.get(1);
-  if (
-    h?.A !== "#" ||
-    h.B !== "Mark if true" ||
-    h.C !== "Automatically checked" ||
-    h.D !== "Item" ||
-    h.E !== "Notification"
-  )
-    bad();
-  const norm = (x) => String(x).replace(/\s+/g, " ").trim().toLowerCase();
-  let code = Array(24).fill(""),
-    ids = "unknown",
-    target = "unknown";
-  for (const [idx, r] of rows) {
-    if (idx === 1) continue;
-    const n = Number(r.A);
-    if (
-      !Number.isInteger(n) ||
-      n < 1 ||
-      n > 24 ||
-      code[n - 1] ||
-      norm(r.D) !== norm(expectedItems[n - 1]) ||
-      r.C !== (n <= 15 && r.B!=="Unknown" ? "Yes" : "No") ||
-      !(n<=15 ? ["Pass","Fail","Unknown","Not applicable"] : ["Pass","Fail","Unknown"]).includes(r.B)
-    )
-      bad();
-    code[n - 1] = r.B[0];
-    if (n === 2 && r.B === "Fail" && r.E?.startsWith("Some IDs are duplicated.")) ids = "repeated";
-  }
-  if (code.includes("")) bad();
-  if (entries.has("xl/worksheets/sheet2.xml")) {
-    const t = await sheet(2);
-    if (t.get(1)?.A === "DAIMS guide" && t.get(1).B === "1") {
-      if (t.get(2)?.A === "Outcome hint" && ["two_levels", "many_levels", "numeric"].includes(t.get(2).B))
-        target = t.get(2).B;
-      if (t.get(3)?.A === "Identifier hint" && ["distinct", "repeated"].includes(t.get(3).B))
-        ids = t.get(3).B;
+  const workbook = await xml("xl/workbook.xml");
+  const names = Array.from(workbook.matchAll(/<sheet\s+[^>]*?\bname="([^"]+)"/g), m => m[1]);
+  if (names.join("|") !== "DAIMS Checklist|References") bad();
+  const rows = await sheet(1);
+  const payload = rows.get(30);
+  if (payload?.A !== "DAIMS-guide-v1" || !payload.B) bad();
+  rows.delete(30);
+  if (rows.get(4)?.B !== "Checklist item") bad();
+  const currentItems = expectedItems;
+  const screenCodes = {
+    "Issue detected": "FA",
+    "Issue detected during partial screening": "FP",
+    "No issue detected": "CA",
+    "Partial coverage": "CP",
+    "Not assessed": "UN",
+    "Not applicable": "NN"
+};
+  const header = rows.get(4);
+  if (header.A !== "No." || header.C !== "Result" || header.D !== "Findings" || header.E !== "Recommended action" || header.F !== "Rationale" || header.G !== "References") bad();
+  const codes = Array(24).fill(""), flags = Array(9).fill("");
+  let ids = "unknown", target = "unknown", profile = null;
+  for (const [i, row] of rows) {
+    if (i <= 4) continue;
+    const n = Number(row.A);
+    const lines=(row.D||"").split(/\r?\n/);
+    const pending=lines[0]==="Evidence needed", manual=lines[0]==="Documented decision";
+    if (!Number.isInteger(n) || n < 1 || n > 24 || codes[n-1] ||
+        row.B !== currentItems[n-1] || (pending ? !!row.C : !["Pass","Fail","Not applicable"].includes(row.C)) ||
+        (manual && (row.C==="Not applicable" || !row.H?.trim()))) bad();
+    codes[n-1] = pending ? "U" : row.C[0];
+    if (n >= 16) {
+      const first=lines[pending||manual?1:0]?.trim();
+      if (!Object.hasOwn(screenCodes,first)) bad();
+      const flag = screenCodes[first];
+      if ((row.C === "Not applicable") !== (flag === "NN") ||
+          (!manual && row.C === "Pass" && flag !== "CA") ||
+          (!manual && row.C === "Fail" && !["FA","FP"].includes(flag)) ||
+          (pending && flag==="CA")) bad();
+      flags[n-16] = flag;
     }
   }
-  // Keep only fixed decision and screen codes. Discard text and comments.
-  let screens = "";
-  const index = entries.has("xl/worksheets/sheet4.xml") ? 4 : 2;
-  if (entries.has("xl/worksheets/sheet" + index + ".xml")) {
-    const t = await sheet(index);
-    if (t.get(1)?.D === "Evidence") {
-      if (t.size !== 10 || t.get(1)?.E !== "Reviewer comment") bad();
-      const hasScreens = t.get(1).F === "Screen result";
-      if (hasScreens && t.get(1).G !== "Coverage") bad();
-      const status = new Map([["Flagged","F"],["No flag detected","C"],["Not assessed","U"],["Not applicable","N"]]);
-      const coverage = new Map([["Rule applied","A"],["Partial","P"],["None","N"]]);
-      const codes = new Map([
-        ["Pass", "P"],
-        ["Fail", "F"],
-        ["Review required", "R"],
-        ["Unknown", "U"],
-        ["Not applicable", "N"],
-      ]);
-      for (let n = 16; n <= 24; n++) {
-        const row = t.get(n - 14),
-          value = codes.get(row?.B);
-        if (!value || Number(row.A) !== n || code[n - 1] !== ("RN".includes(value) ? "U" : value)) bad();
-        if (hasScreens) {
-          const result = status.get(row.F), scope = coverage.get(row.G);
-          if (!result || !scope || (scope==="N") !== (result==="U" || result==="N")) bad();
-          screens += result + scope;
-        }
-        code[n - 1] = value;
-      }
-    }
+  if (codes.includes("") || flags.includes("")) bad();
+  const refs = await sheet(2);
+  if (refs.get(2)?.B !== "Reference") bad();
+  const raw = JSON.parse(payload.B);
+  if (raw !== null) {
+    if (typeof raw !== "object" || Array.isArray(raw)) bad();
+    profile = validateProfile(raw);
+    if (!profile || Object.keys(raw).length !== Object.keys(profile).length) bad();
+    target = profile.numericOutcome ? "numeric" : profile.classes === 2 ? "two_levels" :
+        profile.classes > 2 ? "many_levels" : "unknown";
+    ids = profile.repeatedIDs ? "repeated" : profile.uniqueIDs ? "distinct" : "unknown";
   }
-  let profile = null;
-  if (entries.has("xl/worksheets/sheet3.xml")) {
-    const t = await sheet(3);
-    if (t.get(1)?.A === "DAIMS profile" && t.get(1).B === "1") {
-      const raw = Object.create(null);
-      for (const [idx, r] of t) {
-        if (idx === 1) continue;
-        if (!r.A || !r.B || Object.hasOwn(raw, r.A)) bad();
-        raw[r.A] = Number(r.B);
-      }
-      profile = validateProfile(raw);
-      if (!profile) bad();
-    }
-  }
-  return { code: code.join(""), ids, target, profile, screens };
+  return {code: codes.join(""), ids, target, profile, screens: flags.join("")};
 }
 if (typeof module !== "undefined") module.exports = readReport;

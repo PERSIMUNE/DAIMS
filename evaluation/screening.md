@@ -1,3 +1,5 @@
+> Historical evaluation. These results predate the revised role, language, numeric and statistical checks. Recompute before using them to describe the current version.
+
 # Local screening checks
 
 Run `python -m evaluation.screening_examples` in the repository after installing the screening extra. This small, constructed regression set exercises selected detectors on single cells. It is not representative of a clinical population. No personal records are included.

@@ -1,3 +1,5 @@
+> Historical evaluation. These results predate the revised role, language, numeric and statistical checks. Recompute before using them to describe the current version.
+
 # DAIMS evaluation on two additional public datasets
 
 ## What the tests established

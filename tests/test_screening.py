@@ -71,3 +71,35 @@ class LocalScreens(unittest.TestCase):
             pd.Series(["Dr Jane Smith was examined in London on Tuesday."]), names=True
         )
         self.assertEqual(found, {"person": 1, "place": 1})
+
+
+class AutomaticNames(unittest.TestCase):
+    def test_unavailable_model(self):
+        with (
+            patch.object(screens, "available", return_value=True),
+            patch.object(screens, "find_spec", return_value=None),
+        ):
+            self.assertFalse(screens.english_screen_available())
+
+    def test_installed_model(self):
+        with (
+            patch.object(screens, "available", return_value=True),
+            patch.object(screens, "find_spec", return_value=object()),
+            patch.object(screens, "_english_model") as model,
+        ):
+            self.assertTrue(screens.english_screen_available())
+            model.side_effect = OSError("Unavailable")
+            self.assertFalse(screens.english_screen_available())
+
+    @unittest.skipUnless(screens.available(), "Requires enhanced screening")
+    def test_code_exclusion_only_for_names(self):
+        with patch.object(screens, "_english_model") as model:
+            model.return_value.return_value.ents = []
+            result = screens.identifiers(
+                pd.Series(["C0001", "A Morris", "test@example.org"]), names=True
+            )
+            self.assertEqual(result["email"], 1)
+            model.return_value.assert_any_call("A Morris")
+            self.assertNotIn(
+                ("C0001",), [c.args for c in model.return_value.call_args_list]
+            )

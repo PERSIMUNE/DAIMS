@@ -1,105 +1,70 @@
-# Clinical study guide evaluation
+# DAIMS and related tools for medical ML/AI research
 
-**Evidence review and comparative evaluation · 18 December 2026**
+**Comparison updated 24 December 2026 · DAIMS Python preview 0.2.0a3**
 
-Across 22 distinct inputs, the earlier guide matched 17 expected responses and the revision matched all 22. In the complete set of 24 test runs the corresponding counts were 19 and 24. Pairs 1 and 12 share a positive control, as do pairs 4 and 10. Five additional pauses account for the difference. These cases were used during development and cannot establish clinical validity, generalisability or superiority.
+## Suggested manuscript text
 
-## Study design and analysis are distinct decisions
+### Methods
 
-The [Oxford design tree](https://www.cebm.ox.ac.uk/resources/ebm-tools/study-designs) relates research aims, assignment and timing to study designs. The [National Collaborating Centre for Methods and Tools](https://www.nccmt.ca/tools/study-design-algorithm) helps readers classify quantitative primary studies. [Andrews and Likis](https://pubmed.ncbi.nlm.nih.gov/26247261/) provide a related peer-reviewed algorithm. Both tools belong in a comparison of decision guides. Neither resource by itself justifies a prediction algorithm.
+We compared the revised DAIMS Checklist and Data-centric ML/AI Guide with selected resources for dataset documentation, quality assessment, study planning and modelling. We examined the inputs each resource requires, the decisions it supports and the outputs it produces. We treated individual components of software suites separately. We used published descriptions and project documentation for the comparison and tested the revised DAIMS implementation locally. This was a targeted functional comparison. We did not perform a systematic search or benchmark competing implementations on the same data.
 
-**Worked example.** Suppose investigators select 100 positive and 100 negative blood cultures. The 50% case fraction in this selected sample does not estimate infection prevalence among all eligible patients. A researcher planning individual risk prediction needs the source population, selection scheme, matching information and suitable data for calibration. A representative series of tested patients may still differ from all patients with suspected infection. [Staus and colleagues](https://pubmed.ncbi.nlm.nih.gov/36134385/) address sampling in hospital-acquired infections. [Rutjes and colleagues](https://pubmed.ncbi.nlm.nih.gov/15961549/) address diagnostic case-control designs.
+### Results
 
-The proposed guide asks how records were selected for binary prediction. Outcome-based sampling triggers a warning about uncorrected absolute risks and predictive values. Uncertain selection prompts protocol review. Selection without regard to outcome prompts a check on eligibility and referral. A checklist cannot infer the sampling frame.
+The revised DAIMS workflow links 24 dataset checks to a guide covering nine study objectives. The checklist records Pass, Fail or Not applicable for each resolved item. An item remains blank when the available evidence is insufficient. The final percentage remains pending until all applicable items have decisions. The guide receives item-level results and aggregate dataset characteristics through the application or an exported workbook. Investigators select the study objective and confirm design assumptions. The guide then suggests candidate approaches, validation strategies and software. Investigators can also use the guide independently.
 
-## Comparative evaluation
+Several resources address overlapping decisions. For example, AIDRIN uses intended analyses to prioritise data checks, while DAIMS can carry findings from completed or partially completed checks into study planning. The OHDSI ecosystem supports both data quality assessment and predictive modelling in a common data model. DAIMS accepts a tabular dataset and a data dictionary and provides planning guidance without fitting models. These differences describe workflow and scope. They do not establish greater accuracy, clinical utility or methodological validity.
 
-This targeted comparison used indexed literature, documentation, a published flowchart and one independently run recommendation module. The resources answer different questions. Their output counts are not comparable performance measures.
+### Functional comparison
 
-| Resource | What was examined | How it relates to DAIMS |
-|---|---|---|
-| [AIDRIN](https://aidrin.readthedocs.io/en/latest/web_usage.html) | Ran the intent module from the [2026.11.1 wheel](https://pypi.org/project/aidrin/2026.11.1/). | Prioritises checks by intended use. DAIMS can act on actual findings after assessment. |
-| [scikit-learn](https://scikit-learn.org/stable/machine_learning_map.html) | Inspected the embedded diagram in version 1.10.0. | The initial sample-count branch treats 195 recordings and 32 people differently. The analyst must decide which count represents independent units. |
-| [Metrics Reloaded](https://pmc.ncbi.nlm.nih.gov/articles/PMC11182665/) | Methods paper and structured problem fingerprint. | Closest methodological precedent for linking problem attributes to metric choice. Relevant for expert consensus and image analysis. |
-| [Oxford](https://www.cebm.ox.ac.uk/resources/ebm-tools/study-designs) and [Canadian classifier](https://www.nccmt.ca/tools/study-design-algorithm) | Published descriptions. The Canadian interaction was not tested end to end. | Help distinguish design identification from choosing a method. |
-| [Azure algorithm selection](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-select-algorithms?view=azureml-api-1) | Documentation. | General algorithm trade-offs. Record the documentation version before a formal comparison. |
-| [METRIC framework](https://pubmed.ncbi.nlm.nih.gov/39097662/) and [Bridge2AI readiness criteria](https://pubmed.ncbi.nlm.nih.gov/39484409/) | Framework publications. | Data quality and readiness dimensions to consider beyond the 24 checks. |
-| [OHDSI DataQualityDashboard](https://ohdsi.github.io/DataQualityDashboard/) and [PatientLevelPrediction](https://ohdsi.github.io/PatientLevelPrediction/) | Package documentation. | Standardised observational data checks and prediction workflows. |
-| [AutoPrognosis](https://pubmed.ncbi.nlm.nih.gov/37347752/), [Aliro](https://pubmed.ncbi.nlm.nih.gov/37796839/) and [ML-MEDIC](https://pubmed.ncbi.nlm.nih.gov/33664984/) | Software publications. | Compare model building, automated selection and visual analysis separately from protocol planning. |
-| [ydata-profiling](https://docs.profiling.ydata.ai/4.5/getting-started/concepts/) and [Great Expectations](https://docs.greatexpectations.io/docs/reference/learn/glossary/) | Documentation. | Keep profiling and rule validation in the checklist comparison. Their scope differs from the decision tree. |
-| [DAGitty](https://dagitty.net/) | Causal diagram resource. | Useful for formalising assumptions about adjustment. A diagram does not establish that assumptions hold. |
-
-### AIDRIN comparison
-
-The selected module was aidrin/intent.py. The wheel matched the published SHA-256 digest 6398f35ce884d7fca45eb59e0b1d2c3b243957ee02a5299361d9ddce43380c83. The local call used recommend_metrics with one goal at a time and four columns, one numerical and three categorical. The inputs represented a clinic table with an identifier, blood pressure, visit type and follow-up. No rows were uploaded and no AIDRIN data quality metrics were computed.
-
-| Intended use | Critical checks | Recommended checks | Total |
-|---|---:|---:|---:|
-| Training | 6 | 7 | 13 |
-| Benchmarking | 5 | 5 | 10 |
-| Exploration | 4 | 5 | 9 |
-
-The training list included class imbalance, completeness and duplicate checks. Changing the goal changed priorities. The selected function receives a structural profile, so it cannot distinguish a duplicate visit from a genuine second visit using these inputs. The DAIMS examples use actual checklist findings and aggregate counts. This comparison is restricted to that AIDRIN function.
-
-### Paired software checks
-
-The starting point was commit [0e9d8b7](https://github.com/PERSIMUNE/DAIMS/commit/0e9d8b7807dfbae4af84eb1b72523fd222823f02). The developer selected the expected starting method or review status, then compared the returned title or pause. Several cases share fixtures. Some use the same structure with different clinical labels. No data-generating process, patient outcomes or trained models were evaluated. The second run followed repairs on the same cases.
-
-| Pair | Conditions compared | Expected responses in order | Baseline discrepancy |
+| Resource and source | Starting point | Main output or decision | Relation to the revised DAIMS workflow |
 |---|---|---|---|
-| 1 | Culture ascertainment complete or incomplete | Logistic regression / review | None |
-| 2 | Repeated visits treated as independent or grouped by patient | Review / logistic regression | None |
-| 3 | Continuous temperature values observed or all missing | Linear regression / review | Recommended linear regression with no observed outcomes |
-| 4 | Relapse events present or all censored | Competing-risk assessment / review | Recommended assessment with no observed events |
-| 5 | One series evaluated in future periods or unseen series | Seasonal naïve forecast / review | None |
-| 6 | Unlabelled charts or verified cases and controls | Outlier screening / supervised detection | None |
-| 7 | Subgroups across sites or repeated identifiers treated as independent | Cluster analysis / review | Did not pause on inconsistent independence assumption |
-| 8 | Lesion masks or only scan-level labels | Segmentation / review | None |
-| 9 | Treatment comparison with plausible or poor overlap | Heterogeneous treatment effects / review | None |
-| 10 | Valid event coding or all statuses unknown | Competing-risk assessment / review | Did not distinguish unknown status from a usable event profile |
-| 11 | Unique or repeated identifiers under one-row assumption | Segmentation / review | Did not pause for repeated identifiers |
-| 12 | Unresolved or verified timing | Review / logistic regression | None |
+| DAIMS Checklist and Data-centric ML/AI Guide, local preview | Table and dictionary for the checklist. Research objective for the guide | Item-level findings, supporting evidence, Excel report and an editable study plan | The guide uses selected findings and aggregates. The total score does not select a model. |
+| [Original DAIMS preprint](https://arxiv.org/abs/2501.14094) | Dataset, documentation and research question | Checklist, datasheet and analysis flowchart | The revision makes the flowchart interactive and transfers checklist results into the guide. The original paper already included a flowchart. |
+| [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) | Dataset history and intended use | Structured documentation of collection, composition, uses and maintenance | Provides the documentation rationale. Automated checks cannot reconstruct provenance or consent. |
+| [METRIC](https://www.nature.com/articles/s41746-024-01196-4) and [Bridge2AI readiness criteria](https://pubmed.ncbi.nlm.nih.gov/39484409/) | Medical or biomedical data and context | Quality dimensions and readiness criteria | Broader assessment frameworks. The 24 checks operationalise a subset of relevant concerns and cannot certify readiness. |
+| [YData Profiling](https://docs.profiling.ydata.ai/latest/getting-started/concepts/) | Dataset | Distributions, missingness and relationships | Overlaps with descriptive checks. DAIMS additionally compares observations with declared roles, types and units. |
+| [Great Expectations](https://docs.greatexpectations.io/docs/core/introduction/gx_overview/) | Data batch and an expectation suite | Validation results against configured requirements | Both support explicit rules. DAIMS supplies a predefined medical research checklist with evidence decisions and a study guide. |
+| [AIDRIN](https://aidrin.readthedocs.io/en/latest/web_usage.html) | Dataset and optional analytical intent | Recommendations about which quality checks to prioritise | Closely related intent-based guidance. DAIMS also supports the reverse direction, from findings to planning. |
+| [OHDSI DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard) and [PatientLevelPrediction](https://ohdsi.github.io/PatientLevelPrediction/) | OMOP common data model | Quality diagnostics and, in a separate package, predictive model development and validation | A related multi-tool workflow. DAIMS does not require OMOP or run a prediction pipeline. |
+| [Oxford study designs](https://www.cebm.ox.ac.uk/resources/ebm-tools/study-designs) and [NCCMT design algorithm](https://www.nccmt.ca/tools/study-design-algorithm) | Study characteristics | Identification of research designs | Compare with the design questions in the guide. Design classification alone does not determine an ML method. |
+| [scikit-learn estimator map](https://scikit-learn.org/stable/machine_learning_map.html) and [Azure algorithm selection](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-select-algorithms?view=azureml-api-1) | Task and data characteristics | Candidate estimators and trade-offs | Overlap with method selection. DAIMS also asks about the intended validation setting where relevant. |
+| [Metrics Reloaded](https://metrics-reloaded.dkfz.de/) | Biomedical image analysis problem and constraints | Guidance on evaluation metrics | Provides more specialised metric selection than the broad study planning guidance in DAIMS. |
+| [DAGitty](https://dagitty.net/) | Assumed causal relationships | Causal diagrams and adjustment sets | Complements causal ML planning. The DAIMS checklist cannot establish causal identification. |
+| [AutoPrognosis](https://pubmed.ncbi.nlm.nih.gov/37347752/), [Aliro](https://pubmed.ncbi.nlm.nih.gov/37796839/) and [ML-MEDIC](https://pubmed.ncbi.nlm.nih.gov/33664984/) | Research data and a modelling task | Model development or interactive analysis | Overlap in the choice of methods. DAIMS ends at preparation and planning. |
+| [Medical Artificial Intelligence Toolbox (MAIT)](https://github.com/PERSIMUNE/MAIT) | Predictors and outcomes | Model fitting, evaluation and explanation for supported tasks | A downstream analysis option. DAIMS does not implement the MAIT metrics or benchmark models. |
 
-The repeated-identifier check is conservative. Repeated keys could represent duplicated records, patients, devices or another unit. The researcher must establish which interpretation applies. In the survival checks, unknown codes and observed censoring are distinct reasons to review the records.
+The table describes selected features of the cited resources. Omission of a feature is not evidence that a resource lacks it. The comparison does not imply a verified software integration between DAIMS and any third-party tool.
 
-### Public dataset context
+## Reproducibility example
 
-The [public dataset evaluation](README.md) contains seven configurations from three public datasets. In the Wisconsin example, reordering the outcome changed the original checklist count from 11 to 12 of 24 while logistic regression remained the reference. In the voice dataset, 195 recordings came from 32 people. Patient identifiers exposed a conflict with independent-row evaluation that recording identifiers could not reveal. In the heart failure example, 43 individuals without a recorded death had less than 90 days of follow-up. These observations motivated design checks. The updated seven-scenario comparison uses the archived v1.0.2 implementation as its baseline. The time-to-death scenario now specifies duration and event separately.
+### Methods
 
-[Additional developer evaluation](extension.md) covers two further datasets, checklist controls and resource measurements.
+We used version 2 of the [Kaggle copy](https://www.kaggle.com/datasets/uciml/breast-cancer-wisconsin-data) of the [Wisconsin Diagnostic Breast Cancer dataset](https://archive.ics.uci.edu/dataset/17/breast%2Bcancer%2Bwisconsin%2Bdiagnostic). This is a redistribution of UCI data and should be counted once. We assigned the identifier, binary diagnosis and 30 continuous features using the source description. We supplied the two diagnosis codes and left units and predictor availability unspecified. The analyst-created dictionary is part of the test input. The original CSV contained a trailing delimiter and an entirely empty, unnamed field. We repeated the checks after removing this field alone, keeping the dictionary and all 569 records unchanged.
 
-## Proposed independent evaluation protocol
+### Results
 
-1. Freeze a tagged candidate and the evaluation plan. Commission new vignettes separately from the development examples. Include incomplete evidence, valid alternatives and situations where the guide should abstain. Stratify by aim, site, repeated observations, outcome selection and missingness.
+| Input | Pass | Fail | Not applicable | Awaiting evidence | Decided / applicable |
+|---|---:|---:|---:|---:|---:|
+| Original CSV with 33 fields | 13 | 3 | 2 | 6 | 16 / 22 |
+| Same CSV without the empty field | 15 | 1 | 3 | 5 | 16 / 21 |
 
-2. Obtain independent judgements from clinical, statistical and machine learning reviewers before showing them the guide output. Record acceptable alternatives, required warnings, unacceptable actions, uncertainty and reasons. Retain initial ratings and adjudicate disagreements.
+The original file failed checks 1, 9 and 10. The extra field had no dictionary entry and no observed values. After removal, checks 1 and 9 passed. Check 10 still failed because the test dictionary lacked a units column. The empty field also left the reason for missing values unresolved in check 22. No other field contained missing values, so this check became inapplicable after removal. This finding reflects the supplied metadata. It does not establish a measurement error in the original dataset.
 
-3. Use a prespecified primary endpoint, such as the proportion of cases with an acceptable recommendation and no critical omission. Report the numerator, denominator and uncertainty. Separate missed safeguards, unnecessary pauses and unsupported tool recommendations. Treat related cases as clusters. Plan sample size from the desired precision.
+The two runs used the same analyst-created dictionary. The revised parser inferred the decimal convention within eight fields that included otherwise ambiguous strings. All 17,070 measurements across the 30 predictors matched a second parse with the decimal point explicitly specified. Check 12 used the supplied diagnosis codes in the absence of a separate category list. The ability to infer a decimal convention in this example does not establish that the rule will generalise to mixed-format columns.
 
-4. Compare equivalent decisions only. Match inputs and time limits. Record tool versions and unavailable functions. For the guide versus tree comparison, counterbalance order and assign parallel tasks to reduce recall. Collect independent task completion, critical errors, time, assistance and usability ratings.
+Five items required evidence in both runs. These concerned plausible ranges (11), verification of extreme measurements (15), units (20), predictor availability (23) and the origin of record identifiers (24). The screening software found 56 numeric IDs that also matched a telephone pattern. These matches establish neither the presence nor the absence of telephone numbers.
 
-5. Check local review requirements before involving participants. Do not rank tools by the number of suggestions. Preserve dissent, failed cases and software versions in the supplement.
+Both Excel reports preserved the 24 decisions and aggregate profile when read by the guide. With binary prediction, tabular inputs and a new-case validation scenario selected, both generated analysis options and software suggestions. The scenario was specified for testing. Distinct record identifiers alone do not prove independent sampling. Neither run yielded a final compliance percentage. The paired inputs test sensitivity to one file-format change and are not independent validation cohorts. No predictive model was trained.
 
-**Reviewer form** · Case identifier • study aim • study design and sampling • independent unit • index time • admissible methods • essential warnings • unacceptable actions • pause warranted and why • initial rating • post-output rating • adjudication.
+### Reproduction
 
-
-## Reproduction
-
-Run these commands from the repository root with Node.js 22 or later. The first command checks source linkage only. The scenario script reports counts by default. Add `--json` for individual inputs and results. The historical comparison requires the baseline commit in local history.
-
-```sh
-node evaluation/audit.cjs
-node evaluation/scenarios.cjs
-tmp=$(mktemp -d)
-mkdir "$tmp/guide" "$tmp/evaluation"
-git show 0e9d8b7:guide/rules.js > "$tmp/guide/rules.js"
-git show 0e9d8b7:guide/profiles.json > "$tmp/guide/profiles.json"
-cp evaluation/scenarios.cjs "$tmp/evaluation/"
-node "$tmp/evaluation/scenarios.cjs" --baseline
-```
-
-For the optional comparator, download the [AIDRIN wheel](https://pypi.org/project/aidrin/2026.11.1/#files) separately and run the following command using Python 3.11. The script verifies the digest before loading the standalone intent module. Compare the output with [the recorded response](intent_results.json). The comparator is outside DAIMS runtime dependencies.
+Use the supplied wheel with its screening extra and Node.js 22 or later. Download the original ZIP from the Kaggle link and run the following from the extracted DAIMS folder. Choose a new output directory.
 
 ```sh
-python -I evaluation/compare_intent.py aidrin-2026.11.1-py3-none-any.whl
+python -m pip install "./daims_validation-0.2.0a3-py3-none-any.whl[screening]"
+python evaluation/kaggle_wisconsin.py /path/to/archive.zip fresh-results
 ```
+
+The script verifies the CSV digest, constructs the dictionary, writes both workbooks and checks the guide import. The example uses enhanced detectors with English entity recognition disabled. The reference run used Python 3.11.7 and Node.js 25.8.1. The package includes the dictionary, results and aggregate reports without the underlying observations. The Kaggle listing specifies CC BY-NC-SA 4.0 for that distribution. Consult the source before redistributing data.
+
+CSV SHA-256 `1425d9affa78ba8e53afc81d0ef8a19069ee10c4b21fe89b3cf514071b12ee33`

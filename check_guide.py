@@ -6,8 +6,8 @@ import subprocess
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 from daims import validate_dataset
-from daims_profile import profile, write_profile
-from daims_review import review_dataset, export_review
+from daims_profile import profile
+from daims_review import review_dataset, export_review, assessment_title
 from study_guide import render_guide
 from evaluation.all_checks import main as generate_all_checks
 
@@ -17,12 +17,37 @@ SAMPLE = ROOT / "examples" / "synthetic-clinic"
 
 def check(folder):
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    for original in (ROOT / 'examples' / 'synthetic-infection').glob('clinic-*.csv'):
+        assert original.read_bytes() == (ROOT / 'guide' / 'sample' / original.name).read_bytes()
+    assert (ROOT/'DAIMSlogo.svg').read_bytes() == (ROOT/'guide'/'DAIMSlogo.svg').read_bytes()
     assert not app.exception
+    assert not app.checkbox and not app.number_input
+    assert [u.label for u in app.get("file_uploader")] == ["Upload dataset", "Upload data dictionary"]
+    assert [e.label for e in app.expander] == ["How to use the checklist", "Download example files"]
+    help_text = app.expander[0].markdown[0].value
+    for term in ("one row per observation", "Variable Name", "Role", "Variable Type", "Download example files", "first sheet", "`NA`", "Description", "Approved codes", "`no;yes`"):
+        assert term in help_text
+    assert not any("Files reach the server" in c.value for c in app.caption)
+    for url in ("https://github.com/PERSIMUNE/DAIMS", "https://arxiv.org/abs/2501.14094", "https://doi.org/10.5281/zenodo.25213113"):
+        assert any(url in c.value for c in app.caption)
+    assert not app.dataframe
     assert [t.label for t in app.tabs] == [
-        "Dataset checklist",
-        "Clinical machine learning guide",
+        "1. Dataset checklist",
+        "2. Data-centric ML/AI Guide",
     ]
-    assert app.get("iframe")[0].proto.srcdoc == render_guide()
+    assert app.session_state["workflow"] == app.tabs[0].label and not app.button
+    assert any("Start with the checklist" in item.value for item in app.markdown)
+    app.session_state["workflow"] = app.tabs[1].label
+    app.run()
+    assert app.session_state["workflow"] == app.tabs[1].label and not app.exception
+    embedded = app.get("iframe")[0].proto.srcdoc
+    assert embedded == render_guide(embedded=True)
+    standalone = render_guide()
+    assert "<header>" in standalone and "<header>" not in embedded
+    assert "Data-centric ML/AI Guide" in embedded
+    assert embedded == standalone[:standalone.index("<header>")] + standalone.split("</header>", 1)[1]
+    app.session_state["workflow"] = app.tabs[0].label
+    app.run()
     (folder / "DAIMS-guide.html").write_text(render_guide(), encoding="utf-8")
     for endpoint in ("survival", "count"):
         data, dd = [pd.read_csv(SAMPLE / f"starter-{k}.csv", dtype=str, keep_default_na=False)
@@ -54,12 +79,18 @@ def check(folder):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
         assert not app.exception
+        assert not any("aggregate dataset profile" in c.label for c in app.checkbox)
         marks = report.checklist["Mark if true"]
-        passed = int(marks.eq("Pass").sum())
-        applicable = int(marks.isin(["Pass", "Fail"]).sum())
-        score = f"DAIMS score: {passed / applicable:.1%} ({passed}/{applicable} applicable checks passed)"
+        score = assessment_title(marks)
         assert any(score in item.value for item in app.markdown)
-        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens)
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens, embedded=True)
+        assert app.button[0].label == "Continue to guide →"
+        app.button[0].click().run()
+        assert app.session_state["workflow"] == app.tabs[1].label and not app.exception
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens, embedded=True)
+        app.session_state["workflow"] = app.tabs[0].label
+        app.run()
+        assert app.session_state["workflow"] == app.tabs[0].label and app.dataframe
         with pd.ExcelWriter(folder / f"{key}-report.xlsx", engine="xlsxwriter") as writer:
             export_review(writer, report, profile=summary)
     for stage in ("starter", "reviewed", "repeated"):
@@ -67,20 +98,20 @@ def check(folder):
         data = pd.read_csv(paths[0], dtype=str, keep_default_na=False)
         dd = pd.read_csv(paths[1])
         summary = profile(data, dd)
-        legacy = validate_dataset(data, dd).checklist
+        report = review_dataset(data, dd, original_text=True)
         with pd.ExcelWriter(
             folder / f"{stage}-report.xlsx", engine="xlsxwriter"
         ) as writer:
-            write_profile(writer, legacy, summary)
+            export_review(writer, report, profile=summary)
         if stage == "starter":
-            legacy.to_excel(folder / "legacy-report.xlsx", engine="openpyxl")
+            validate_dataset(data, dd).checklist.to_excel(folder / "legacy-report.xlsx", engine="openpyxl")
         for upload, path in zip(app.get("file_uploader"), paths):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
         assert not app.exception
         table = app.dataframe[-1].value
-        assert list(table.columns) == ["Checklist item", "Automatic screening result", "Notification"]
-        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable"}
+        assert list(table.columns) == ["Checklist item", "Result", "Findings", "Recommended action", "Sources"]
+        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable",""}
         app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
         html = app.get("iframe")[0].proto.srcdoc
@@ -88,7 +119,7 @@ def check(folder):
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")
         report = review_dataset(data, dd, original_text=True)
         report.checklist.at[16, "Mark if true"] = "Not applicable"
-        assert html == render_guide(report.checklist, summary, report.screens)
+        assert html == render_guide(report.checklist, summary, report.screens, embedded=True)
         with pd.ExcelWriter(
             folder / f"{stage}-assisted.xlsx", engine="xlsxwriter"
         ) as writer:
@@ -106,8 +137,8 @@ def check(folder):
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
         assert not app.exception
-        assert app.dataframe[-1].value.iloc[:, 1].tolist() == [result] * 24
-        assert any(f"DAIMS score: {score} (" in el.value for el in app.markdown)
+        assert app.dataframe[-1].value.iloc[:, 1].tolist() == [("" if name=="unreviewed" and i in (13,14,15,21,22,24) else result) for i in range(1,25)]
+        assert any((f"DAIMS score: {score} (" if name=="reviewed" else "score pending  ·  18 of 24") in el.value for el in app.markdown)
     subprocess.run(["node", "test.js", str(folder)], cwd=ROOT / "guide", check=True)
 
 

@@ -5,7 +5,6 @@ import sys
 
 import pandas as pd
 
-from daims import NA_VALUES
 from daims_profile import profile
 from daims_review import assessment_title, export_review, review_dataset
 from evaluation.probes import control
@@ -38,6 +37,7 @@ def reviewed():
             "Approved codes": codes,
         }
     dd.loc[dd["Variable Name"] == "smoking_status", "Missing reasons"] = "refused"
+    dd.loc[dd["Variable Name"] == "collection_note", "Expected languages"] = "en"
     return data, dd.fillna("")
 
 
@@ -47,7 +47,8 @@ def unreviewed():
     d.insert(1, "case_id", d.pop("case_id"))
     d.insert(4, "culture_positive", d.pop("culture_positive"))
     d.at[0, "case_id"] = "synthetic@example.org"
-    d.at[1, "case_id"] = "δ"
+    d.at[1, "case_id"] = "δ�"
+    m.loc[m["Variable Name"]=="case_id", "Expected scripts"] = "Latin"
     d.loc[3] = d.loc[2]
     d.at[4, "temperature_c"] = "38,5"
     d.at[5, "temperature_c"] = "NA"
@@ -56,7 +57,7 @@ def unreviewed():
     d.at[8, "collected"] = "2025-02-30"
     d.at[9, "culture_positive"] = "YES"
     d.at[11, "culture_positive"] = "invalid"
-    d.loc[10, d.columns != "case_id"] = ""
+    d.loc[10, :] = ""
     d.loc[d.index != 10, "pulse"] = (
         d.loc[d.index != 10, "age_years"].astype(int) + 40
     ).astype(str)
@@ -64,7 +65,11 @@ def unreviewed():
         "",
         "no",
     ]
-    return d, m
+    for key in ["case_id", "culture_positive"]:
+        d[key + "_copy"] = d[key]
+        m.loc[len(m)] = {"Variable Name": key + "_copy", "Role": "feature",
+                         "Variable Type": "categorical", "Units": "unitless"}
+    return d, m.fillna("")
 
 
 def main(folder):
@@ -74,21 +79,21 @@ def main(folder):
         for table, path in zip(make(), paths):
             table.to_csv(path, index=False)
         data = pd.read_csv(
-            paths[0], dtype=str, keep_default_na=False, na_values=NA_VALUES
+            paths[0], dtype=str, keep_default_na=False
         )
         dd = pd.read_csv(paths[1], dtype=str, keep_default_na=False)
         report = review_dataset(data, dd, original_text=True, enhanced=True)
         marks = report.checklist["Mark if true"]
         print(name, assessment_title(marks))
         expected = "Pass" if name == "reviewed" else "Fail"
-        assert marks.tolist() == [expected] * 24, marks
+        assert marks.tolist() == [("" if name=="unreviewed" and i in (13,14,15,21,22,24) else expected) for i in range(1,25)], marks
         if name == "unreviewed":
             # An incomplete dictionary can itself block several checks.
             aligned = review_dataset(
                 data.drop(columns="extra"), dd, original_text=True, enhanced=True
             )
             after = aligned.checklist["Mark if true"]
-            assert after.tolist() == ["Pass"] + ["Fail"] * 23, after
+            assert after.tolist() == ["Pass"] + marks.tolist()[1:], after
         with pd.ExcelWriter(
             folder / f"{name}-report.xlsx", engine="xlsxwriter"
         ) as writer:

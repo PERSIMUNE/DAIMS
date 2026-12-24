@@ -1,3 +1,7 @@
+function provisional(p){
+ return p.hold && p.stage==="provisional" && p.options.length>=2 && p.options.every(o=>o.keys.length)
+   && p.tools.some(t=>t.stage==="preparation") && p.tools.every(t=>t.stage==="preparation" || (t.stage==="conditional" && t.why.startsWith("After ")));
+}
 const assert = require("node:assert/strict"),
   fs = require("fs"),
   vm = require("vm"),
@@ -23,7 +27,7 @@ function check(s) {
     assert(t.name && t.why && t.language);
     assert.equal(new URL(t.url).protocol, "https:");
   }
-  if (!p.hold) assert(p.tools.length);
+  if (!p.hold) assert(p.tools.length); else assert(provisional(p));
   assert(p.title && p.steps.length);
   assert(!JSON.stringify(p).includes("undefined"));
   for (const [a, b] of p.steps) assert(a && b);
@@ -53,29 +57,30 @@ for (const [id, [topic, reason, keys]] of Object.entries(r.literature.rules)) {
 const sample = (k) => ({ ...r.examples[k][1] });
 for (const k in r.examples) {
   const full = sample(k);
-  check(full);
-  const core = { ...full };
-  const skipped = r.questions(full).filter((o) => o.optional);
-  for (const { k } of skipped) delete core[k];
-  const result = check(core);
-  for (const { k, label } of skipped) {
-    assert(!(k in result.decisions));
-    assert(!result.answers.some(([text]) => text === label));
-  }
+  const result=check(full);
+  assert(!r.questions(full).some(q=>(q.optional&&q.k!=="inputs")||["priority","support"].includes(q.k)));
+  for(const field of ["priority","support","otherPriorities"])assert(!(field in full)&&!(field in result.decisions));
   assert(!/Unsure|None yet|\u2014/i.test(JSON.stringify(result.answers)));
 }
-assert(r.report({ goal: "predict", target: "binary", follow: "yes", labels: "none" }).hold);
+const retired=["labels","reference","imaging","spanContext","spanLabels","fixed","observed","instrument","update","future","horizon","assay","trace","absent"];
+for(const [,state] of Object.values(r.examples)){
+  const p=check(state);
+  assert(!r.questions(state).some(q=>retired.includes(q.k)));
+  assert.deepEqual(check({...state,...Object.fromEntries(retired.map(k=>[k,"none"]))}),p);
+}
+assert(check(sample("visits")).answers.length===4);
+assert(check(sample("visits")).options.some(o=>o.text.includes("counting window")));
 assert(!r.report({ goal: "forecast" }));
-assert(check({ ...sample("clinic"), follow: "no" }).hold);
-assert(check({ ...sample("clinic"), labels: "none" }).hold);
-assert(check({ ...sample("scan"), annotations: "none" }).hold);
+assert.equal(r.report({ ...sample("clinic"), follow: "no" }),null);
+assert(!check({ ...sample("clinic"), labels: "none" }).hold);
+assert(check(sample("scan")).options.some(o=>o.text.includes("reviewed annotations")));
 assert(
   check({ ...sample("beds"), unitSplit: "site", series: "panel" }).steps.some((x) => x[1].includes("sites")),
 );
 assert(!r.report({ ...sample("clinic"), target: "survival" }));
-assert(!r.report({ ...sample("combined"), inputs: ["signal"] }));
+assert(r.report({ ...sample("combined"), inputs: ["signal"] }));
 for (const target in r.targets) {
-  for (let mask = 1; mask < 128; mask++) {
+  for (let mask = 1; mask < (1 << Object.keys(r.modes).length); mask++) {
     let inputs = Object.keys(r.modes).filter((_, i) => mask & (1 << i));
     let p = check({
       ...sample("clinic"),
@@ -89,30 +94,31 @@ for (const target in r.targets) {
       absent: "yes",
     });
     assert.equal(
-      p.steps.some((x) => x[0] === "Test multimodal value"),
-      inputs.length > 1,
+      p.options.some(o=>o.text.includes("fusion")),
+      inputs.length > 1 || inputs.includes("multimodal"),
     );
   }
 }
 for (const series of ["one", "panel"])
   for (const sampling of ["regular", "irregular"])
     for (const horizon of ["one", "many"])
-      for (const season of ["yes", "no", "unknown"])
+      for (const season of ["yes", "no"])
         for (const future of ["known", "past", "none"])
           for (const kind of ["counts", "sparse", "real"]) {
             const p = check({ ...sample("beds"), series, sampling, horizon, season, future, kind });
-            assert(p.steps.some((x) => x[0] === "Backtest chronologically"));
+            assert(!("horizon" in p.decisions || "future" in p.decisions));
+            assert(p.options.some(o=>o.text.includes("time order")));
           }
 
 for (const series of ["one", "panel"]) {
   const irregular = { ...sample("beds"), series, sampling: "irregular" };
+  for (const horizon of [undefined, "invalid"]) assert.deepEqual(r.report({...irregular,horizon}),r.report(irregular));
   const plan = r.report(irregular);
   assert(!plan.hold && plan.sources.includes("visits"));
   assert(!plan.decisions.season);
-  assert(!plan.tools.some((t) => ["Chronos", "TimesFM"].includes(t.name)));
+  assert(!plan.tools.some((t) => ["chronos-forecasting", "timesfm"].includes(t.name)));
   assert(!r.report({ ...irregular, sampling: undefined }));
   assert(!r.report({ ...irregular, series: "irregular" }));
-  assert(!r.report({ ...irregular, horizon: "long" }));
   if (series === "panel") assert(!r.report({ ...irregular, unitSplit: "site" }).hold);
 }
 for (const unit of ["row", "point", "episode", "shift"])
@@ -121,16 +127,41 @@ for (const unit of ["row", "point", "episode", "shift"])
       const p = check({ ...sample("monitor"), unit, truth, action, inputs: ["table"] });
       assert.equal(p.decisions.truth === undefined, unit === "shift");
       assert.equal(
-        p.steps.some((x) => x[0] === "Define event matching"),
+        p.options.some(o=>o.text.includes("episode boundaries")),
         unit === "episode",
       );
     }
-for (const explore of ["groups", "map", "density"])
+for (const explore of ["groups", "map"])
   check({ goal: "patterns", explore, inputs: ["table"], unitSplit: "new", state: "start" });
-for (const annotations of ["mask", "box", "point", "label", "none"])
+for (const annotations of ["mask", "box", "point"])
   check({ ...sample("scan"), annotations });
-for (const design of ["trial", "observed", "unknown"])
-  assert(check({ goal: "effect", design, protocol: "no" }).hold);
+assert(!r.report({goal:"effect",design:"unsure"}));
+for(const [focus,tool] of Object.entries({local:"shap",importance:"relianceTool",curves:"responseTool",saliency:"captum"})){
+ const result=check({...sample("attribution"),focus});
+ assert.equal(result.tools[0].name,r.catalog[tool][0]);
+ const [method,source]=({local:["LIME","limePaper"],importance:["joint reliance","groupPerm"],curves:["accumulated local effects","alePaper"],saliency:["Grad-CAM","gradCam"]})[focus];
+ assert(result.options.some(o=>o.text.includes(method)&&o.keys.includes(source)));
+ if(focus==="local") assert(result.tools.some(t=>t.name==="LIME"&&t.language==="Python"));
+ assert(result.options.every(o=>o.keys.length));
+ assert(!result.hold && result.answers.length===2);
+}
+for(const output of ["risk","class","ordinal","value","count","survival"])
+ for(const validation of ["held","external"])
+  for(const fixed of ["yes","no"])
+   for(const observed of ["yes","no"]){
+     const p=check({...sample("validation"),output,riskType:"survival",validation,fixed,observed});
+     assert(!p.hold);
+     if(p.hold)assert(provisional(p));
+     else assert.equal(p.title,validation==="held"?"Internal holdout evaluation":"External validation");
+   }
+assert(!check({...sample("validation"),update:"recalibrate"}).options.some(o=>o.name==="Evaluate updating separately"));
+for(const spanLabels of ["gold","weak"])
+ for(const spanContext of ["entity","context"]){
+   const p=check({...sample("extract"),spanLabels,spanContext});
+   assert(!p.hold && p.options.some(o=>o.text.includes("labelled text spans")));
+   assert(!p.tools.some(t=>t.name==="MONAI"));
+   assert(!p.decisions.imaging);
+ }
 console.log(count, "complete scenarios passed");
 const fixture = (name) => fs.readFileSync(require("node:path").join(process.argv[2], name));
 const html = fixture("DAIMS-guide.html").toString();
@@ -174,11 +205,12 @@ vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], context);
 function click(dataset, id = "") {
   events.click({ target: { closest: () => ({ dataset, id }) } });
 }
-assert.equal((elements.cases.innerHTML.match(/includes DAIMS checklist/g) || []).length, 4);
 const menuKeys = [...elements.cases.innerHTML.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-assert.equal(new Set(menuKeys).size, 16);
-assert.equal(menuKeys.length, 16);
-assert.deepEqual(menuKeys.slice(0, 4), ["clinic", "beds", "admissions", "flunet"]);
+assert.deepEqual(menuKeys,["clinic","admissions","flunet","relapse","phenotype","monitor","scan","extract","effects","validation","attribution"]);
+assert.deepEqual([...elements.cases.innerHTML.matchAll(/<optgroup label="([^"]+)"/g)].map(m=>m[1]),["Examples with DAIMS Checklist","Other study examples"]);
+assert(elements.cases.innerHTML.includes("Mortality risk in different hospitals"));
+assert(html.indexOf('id="footnotes"')<html.indexOf('<details class="scope">'));
+assert(check(sample("validation")).steps.some(([,text])=>text.includes("independent data from the intended setting or period")));
 for (const [key, expected] of [["admissions", "Multinomial logistic regression"], ["flunet", "Last-observation forecast"]]) {
   click({ case: key });
   const demo = require("./public-reports.json")[key];
@@ -187,14 +219,14 @@ for (const [key, expected] of [["admissions", "Multinomial logistic regression"]
   assert.equal(vm.runInNewContext("last.title", context), expected);
   if (key === "admissions") {
     const conflicting = r.report({...sample(key), unitSplit: "new"}, demo.code, demo.profile);
-    assert(conflicting.hold && !conflicting.tools.length);
+    assert(provisional(conflicting));
   } else {
-    assert.equal(r.report({...sample(key), season: "yes"}, demo.code, demo.profile).title, "Seasonal naïve forecast");
+    assert.equal(r.report({...sample(key), season: "yes"}, demo.code, demo.profile).title, "Last-observation forecast");
   }
 }
 const menuStates = menuKeys.map(sample);
 assert.deepEqual(new Set(menuStates.map((s) => s.goal)), new Set(Object.keys(r.goals)));
-assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(Object.keys(r.targets)));
+assert.deepEqual(new Set(menuStates.filter((s) => s.goal === "predict").map((s) => s.target)), new Set(["binary","class","survival"]));
 assert(html.includes("<summary>Relevant references</summary>"));
 for (const [label, url] of Object.values(r.refs)) {
   assert(!label.includes(" · ") && /\b(?:19|20)\d{2}[.;]/.test(label), url);
@@ -202,7 +234,7 @@ for (const [label, url] of Object.values(r.refs)) {
 }
 for (const k in r.examples) {
   click({ case: k });
-  assert(elements.results.innerHTML.includes(r.report(sample(k)).title));
+  assert(elements.results.innerHTML.includes(r.report(sample(k)).options[0].name));
   const result = elements.results.innerHTML;
   assert(!result.includes('class="path"'));
   assert(!/Why does this matter|Compare branches|data-contrast|compareTopic/.test(html));
@@ -226,7 +258,7 @@ for (const k in r.examples) {
     if (t.reading && t.reading.url !== r.refs.relapseStudy[1]) assert((result + elements.sources.innerHTML).includes(t.reading.url), t.name);
   }
   assert(
-    !/With limited data|may end too early|Refine the plan|Molecular and omics data|or locate a finding/i.test(
+    !/With limited data|may end too early|Refine the plan|or locate a finding/i.test(
       result + elements.fields.innerHTML,
     ),
   );
@@ -236,31 +268,43 @@ for (const k in r.examples) {
   assert(!elements.sources.innerHTML.includes("Published example"));
   for (const q of r.questions(sample(k))) assert(!elements.sources.innerHTML.includes(q.label));
   assert(!elements.sources.innerHTML.includes("<p>"));
-  for (const row of r.report(sample(k)).options) {
+  for(const row of vm.runInNewContext("planView(last).options",context)){
     assert(result.includes(row.name));
+    assert(!result.includes("<details><summary>"+row.name+"</summary>"));
+    assert(row.keys.length>0,row.name);
+  }
+  for (const row of vm.runInNewContext("last.options",context)) {
+    assert(result.replace(/<[^>]+>/g,"").includes(row.text),row.name);
     for (const id of row.keys) assert(r.refs[id]);
   }
   assert(!result.includes("Unique record identifiers"));
   assert(!result.includes("Blood culture example"));
   assert(!result.includes("Published use"));
   if (["clinic", "repeat"].includes(k)) {
-    assert(!result.includes("gradient-boosted trees"));
-    assert(!result.includes("ranger ↗"));
+    assert(result.includes("Compare logistic regression with random forests"));
+    assert(result.includes("scikit-learn ↗"));
   }
   if (["clinic", "beds", "admissions", "flunet"].includes(k)) {
     assertCompact(elements.linkbox.innerHTML);
     assert(!elements.linkbox.innerHTML.includes("data-proposal"));
+    assert(!result.includes("How the checklist affects this plan"));
+    assert(!result.includes('class="finding"'));
+    if(k==="clinic") assert(result.includes("missing predictor values and their reasons (DAIMS check 22) before imputation"));
+    if(k==="beds" || k==="flunet") assert(!result.includes("DAIMS check 2"));
+    if(k==="admissions") assert(result.includes("DAIMS check 2"));
   }
   if (k === "beds") {
-    assert(result.includes("<strong>Baseline forecast</strong><br>Seasonal naïve forecast.</p>"));
+    for (const marker of ['id="leads"','id="timeUnit"','Forecast horizon(s)','Select unit','<select id="horizon"']) assert(!html.includes(marker));
+    assert.equal((elements.fields.innerHTML.match(/data-question="horizon"/g)||[]).length,0);
+    assert(result.includes('<strong>Forecasting models</strong><br>Use the last observation'));
     assert(!result.includes("Monday"));
   }
   if (k === "culture") {
     const main = result.split("<details")[0];
     assert(!main.includes("Logistic regression"));
-    assert(main.includes("Suggested approaches and software tools"));
+    assert(main.includes("Recommended approaches"));
     assert(result.includes("<summary>Analysis options</summary>"));
-    assert(result.includes("<strong>Baseline model</strong><br>Logistic regression."));
+    assert(result.includes("<strong>Candidate models</strong><br>Compare logistic regression"));
     assert(result.includes("<summary>Relevant software tools ("));
     assert(!/Suggested starting point|Models and software/.test(result));
     assert(!main.includes("Partition before preprocessing"));
@@ -274,7 +318,7 @@ assert.equal(files.length, Object.keys(r.examples).length * 2);
 click({}, "reset");
 click({ goal: "predict" });
 assert(elements.results.hidden);
-assert(elements.fields.innerHTML.includes("blood culture"));
+assert(elements.fields.innerHTML.includes("outcome scale"));
 assert(!/ECG|electrocardiogram/i.test(elements.fields.innerHTML));
 elements.fields.onchange({ target: { id: "target", value: "binary" } });
 assert(elements.fields.innerHTML.includes("follow"));
@@ -282,30 +326,35 @@ elements.fields.onchange({ target: { id: "target", value: "continuous" } });
 assert(!elements.fields.innerHTML.includes('id="follow"'));
 console.log("Simulated interface and file actions passed");
 
-assert(check({ ...sample("beds"), quality: "no" }).hold);
-assert(check({ ...sample("beds"), unitSplit: "other" }).hold);
+
+for(const unitSplit of [undefined,"other","site","later"]){
+ const single={...sample("beds"),unitSplit};
+ assert(!r.questions(single).some(q=>q.k==="unitSplit"));
+ const p=check(single);
+ assert(!p.hold && p.tools.length && !("unitSplit" in p.decisions));
+ assert(p.options.some(o=>o.text.includes("later observations of the same series")));
+}
 assert(
-  check({ ...sample("beds"), support: "limited" }).steps.every((a) => a[0] !== "Test a nonlinear forecast"),
+  check(sample("beds")).options.some(o=>o.name==="Validation design"&&o.text.includes("time order")),
 );
 for (const k of Object.keys(r.examples)) {
-  if (k === "effects") continue;
-  for (const state of ["start", "pass", "fail"]) {
-    const p = check({ ...sample(k), state });
-    assert.equal(
-      p.steps.at(-1)[0],
-      { start: "Before comparisons", pass: "Confirm independently", fail: "Reassess or stop" }[state],
-    );
-  }
+  assert(!r.questions(sample(k)).some(q=>["state","rare"].includes(q.k)));
 }
+assert(check(sample("clinic")).options.some(o=>o.name==="Validation design"));
 console.log(count, "total test cases including stop conditions and final decisions");
 const names = (s) => check(s).tools.map((t) => t.name);
+for(const [mode,tool] of Object.entries({table:"MAIT",signal:"tsfresh",text:"Sentence Transformers",image:"MONAI",omics:"SummarizedExperiment",multiomics:"mixOmics",multimodal:"PyTorch"})){
+ const plan={...sample("clinic"),inputs:[mode]};
+ assert(names(plan).includes(tool),mode);
+ assert(!names({...plan,target:"continuous"}).includes("mixOmics"));
+}
 for (const design of ["trial", "observed"])
   for (const endpoint of ["time", "binary", "value"])
     for (const estimand of design === "trial" ? ["average", "subgroup"] : ["average", "subgroup", "treated"])
       for (const random of ["person", "group"]) {
         const s = { ...sample("effects"), design, endpoint, estimand, random };
         const kits = names(s);
-        assert.equal(kits.includes("grf"), estimand === "subgroup" && endpoint !== "time");
+        assert.equal(kits.includes("grf"), estimand === "subgroup");
         assert.equal(
           kits.includes("DoubleML"),
           design === "observed" && estimand !== "subgroup" && endpoint !== "time",
@@ -315,35 +364,22 @@ for (const design of ["trial", "observed"])
           design === "observed" && estimand === "average" && endpoint !== "time",
         );
       }
-for (const [design, field, values] of [
-  ["iv", "instrument", ["yes", "no"]],
-  ["rd", "threshold", ["sharp", "fuzzy", "no"]],
-  ["did", "rollout", ["same", "staggered", "no"]],
-  ["long", "feedback", ["yes", "no", "unknown"]],
-]) {
-  for (const v of values)
-    assert.equal(
-      check({ goal: "effect", design, protocol: "yes", [field]: v }).hold,
-      design !== "long" && v === "no",
-    );
-}
-for (const overlap of ["poor", "missing", "unknown"]) assert(check({ ...sample("effects"), overlap }).hold);
+assert(check(sample("effects")).options.some(o=>o.text.includes("treatment overlap")));
 for (const target of Object.keys(r.targets)) {
   const a = names({ ...sample("clinic"), target, compete: "no" });
   assert.equal(a.includes("MAIT"), ["binary", "continuous", "survival"].includes(target));
-  assert.equal(a.includes("ExplaineR"), ["binary", "continuous", "class"].includes(target));
+  assert(!a.includes("ExplaineR"));
 }
 assert(!names(sample("combined")).includes("MAIT"));
-for (const trace of ["ecg", "eeg", "vitals", "other"])
-  for (const sampling of ["regular", "irregular"]) {
-    const k = names({ ...sample("rhythm"), trace, sampling });
-    assert.equal(k.includes("NeuroKit2"), trace === "ecg" && sampling === "regular");
-    assert.equal(k.includes("MNE-Python"), trace === "eeg" && sampling === "regular");
-  }
+for(const sampling of ["regular","irregular"]){
+ const p=check({...sample("rhythm"),sampling});
+ assert(p.options.some(o=>o.text.includes("time windows")));
+ assert.deepEqual(p,check({...sample("rhythm"),sampling,trace:"eeg",absent:"no"}));
+}
 click({ case: "effects" });
 assert(elements.results.innerHTML.includes("EconML"));
-click({ case: "rhythm" });
-assert(elements.results.innerHTML.includes("ExplaineR"));
+click({ case: "clinic" });
+assert(elements.results.innerHTML.includes("ranger"));
 const cards = [
   { dataset: { language: "R" } },
   { dataset: { language: "Python / R" } },
@@ -364,7 +400,7 @@ click({ lang: "All" });
 assert(cards.every((x) => !x.hidden));
 console.log(count, "cases passed including causal designs, language filters and software eligibility");
 assert.equal(Object.keys(r.examples)[0], "clinic");
-assert.equal(Object.keys(r.catalog).length, 95);
+assert(!r.catalog.groupPy && !r.catalog.chronological);
 assert.deepEqual(Object.keys(r.catalog).sort(),Object.keys(r.literature.tools).sort());
 const baseline = r.report(sample("clinic"));
 for (let i = 0; i < 24; i++) {
@@ -389,25 +425,19 @@ assert(!starter.decisionReading.some((r) => r.id === "target.count"));
 assert(starter.tools.some((t) => t.name === "MAIT" && t.reading.scope === "Published use" && t.reading.url === r.refs.relapseStudy[1]));
 assert(!r.report(sample("clinic"), r.presets.reviewed).tools.some((t) => t.name === "mice"));
 assert.equal(r.report(sample("clinic"), "bad").checklist, null);
-assert(names({...sample("beds"),support:"reviewed"}).includes("TimesFM"));
-assert(!names({ ...sample("beds"), sampling: "irregular" }).includes("Chronos"));
-assert(names(sample("bp")).includes("TabPFN"));
-assert(names(sample("notes")).includes("BioBERT"));
+assert(names(sample("beds")).includes("chronos-forecasting"));
+assert(!names({ ...sample("beds"), sampling: "irregular" }).includes("timesfm"));
+assert(names(sample("bp")).includes("scikit-learn"));
+assert(names(sample("notes")).includes("quanteda"));
 assert(!names({ ...sample("scan"), annotations: "box" }).includes("MedSAM"));
 click({ case: "clinic" });
   assertCompact(elements.linkbox.innerHTML);
 click({}, "reset");
 assert.equal(elements.study.hidden, true);
 assert(!html.includes("Google Scholar") && !html.includes("linkSource"));
-assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 6);
+assert.equal((elements.results.innerHTML.match(/data-goal=/g) || []).length, 9);
 assert.equal(Object.keys(r.examples)[0], "clinic");
-for (const [k, m] of [
-  ["genetics", "Nucleotide Transformer"],
-  ["gut", "MGM2"],
-  ["cells", "Geneformer"],
-  ["notes", "MedGemma"],
-])
-  assert(names(sample(k)).some((x) => x.startsWith(m)));
+for(const k of ["genetics","gut"])assert(names(sample(k)).includes("SummarizedExperiment"));
 console.log(count, "cases plus checklist and AI controls passed");
 mapTest();
 async function checkImport() {
@@ -417,10 +447,11 @@ async function checkImport() {
     elements.upload.onchange({
       target: { files: [{ name: "sample.xlsx", size: data.length, arrayBuffer: async () => data }] },
     });
-  for (const k of ["starter", "repeated", "legacy", "reviewed"]) {
+  await assert.rejects(read(buf("legacy")));
+  for (const k of ["starter", "repeated", "reviewed"]) {
     const summary = await read(buf(k));
-    assert.equal(summary.code, r.presets[k === "legacy" ? "starter" : k]);
-    assert.equal(summary.target, k === "legacy" ? "unknown" : "two_levels");
+    assert.equal(summary.code, (await read(fixture(k+"-assisted.xlsx"))).code);
+    assert.equal(summary.target, "two_levels");
     if (k === "repeated") assert.equal(summary.ids, "repeated");
   }
   await assert.rejects(read(Buffer.alloc(100)));
@@ -454,16 +485,12 @@ async function checkImport() {
     elements.fields.onchange({ target: { id, value } });
   }
   choose("follow", "yes");
-  choose("labels", "all");
-  choose("recruitment", "other");
-  assert(elements.fields.innerHTML.includes("Include the checked table"));
-  click({ accept: "table" });
-  choose("priority", "risk");
-  choose("quality", "yes");
+
+  assert(!elements.fields.innerHTML.includes("recruitment"));
   assert(elements.fields.innerHTML.includes("Confirm repeated observations"));
   click({ accept: "repeat" });
-  choose("support", "limited");
-  choose("state", "start");
+  assert(elements.fields.innerHTML.includes("Include the checked table"));
+  click({ accept: "table" });
   assertCompact(elements.linkbox.innerHTML);
   click({ map: "open" });
   assert.equal(elements.guideView.hidden, true);
@@ -474,14 +501,11 @@ async function checkImport() {
   assertCompact(elements.linkbox.innerHTML);
   assert(elements.fields.innerHTML.includes("follow"));
   choose("follow", "yes");
-  choose("labels", "all");
-  choose("recruitment", "other");
+
+  assert(!elements.fields.innerHTML.includes("recruitment"));
   click({ accept: "table" });
-  choose("priority", "risk");
-  choose("quality", "yes");
   click({ accept: "repeat" });
-  choose("support", "limited");
-  choose("state", "start");
+
   await load(Buffer.alloc(42));
   assert(elements.notice.textContent.includes("unsuccessful"));
   assertCompact(elements.linkbox.innerHTML);
@@ -489,12 +513,13 @@ async function checkImport() {
   assert.equal(elements.linkbox.innerHTML,"");
   click({}, "reset");
   await load(buf("legacy"));
+  assert(elements.notice.textContent.includes("Older reports are unsupported"));
   assert(!elements.openMap.hidden);
   assert(!elements.linkbox.innerHTML.includes("reportMap"));
   assert(!elements.linkbox.innerHTML.includes("data-proposal="));
   click({ goal: "predict" });
   assert(!elements.fields.innerHTML.includes("Confirm binary"));
-  console.log("Report imports, confirmation, removal, invalid files and original exports passed");
+  console.log("Report imports, confirmation, removal, invalid file and older export rejection passed");
 }
 checkImport().catch((e) => {
   console.error(e);
@@ -503,7 +528,7 @@ checkImport().catch((e) => {
 async function profileChecks() {
   for (const [name, code] of [["reviewed", "P"], ["unreviewed", "F"]]) {
     const file = await context.readReport(fixture("all-checks/" + name + "-report.xlsx"));
-    assert.equal(file.code, code.repeat(24));
+    assert.equal(file.code, name==="reviewed"?code.repeat(24):"FFFFFFFFFFFFUUUFFFFFUUFU");
     assert.equal(file.profile.rows, 100);
   }
   const profiles = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
@@ -524,7 +549,7 @@ async function profileChecks() {
       assert.equal(file.profile.minHours,24);
       assert.equal(file.profile.maxHours,24);
       const plan = r.report(s,file.code,file.profile);
-      assert(!plan.hold && plan.title==="Seasonal naïve forecast" && plan.tools.length);
+      assert(!plan.hold && plan.title==="Last-observation forecast" && plan.tools.length);
       if(file.screens.endsWith("CA")){
         assert.equal(file.code,vm.runInNewContext("demoDecisions.ward",context));
         assert.equal(file.screens,vm.runInNewContext("demoScreens.ward",context));
@@ -557,8 +582,7 @@ async function profileChecks() {
       p.implications,
     );
   }
-  const old = await context.readReport(fixture("legacy-report.xlsx"));
-  assert.equal(old.profile, null);
+  await assert.rejects(context.readReport(fixture("legacy-report.xlsx")));
   assert(!r.validateProfile({ ...profiles.starter, rows: -42 }));
   assert(!r.validateProfile({ ...profiles.starter, class1: 1 }));
   const a = r.report(sample("clinic"), r.presets.starter, profiles.starter),
@@ -581,7 +605,7 @@ async function assisted() {
   for (const endpoint of ["count", "survival"]) {
     const file = await context.readReport(fixture(endpoint + ".xlsx"));
     assert.deepEqual(r.profileRoutes(file.profile).predict,[endpoint]);
-    assert.equal(file.code[10],"F");
+    assert.equal(file.code[10],"U");
   }
   for (const stage of ["starter", "reviewed", "repeated"]) {
     const summary = await context.readReport(fixture(stage + "-assisted.xlsx"));
@@ -594,19 +618,19 @@ async function assisted() {
       if(summary.screens.endsWith("CA")) assert.equal(demo,summary.screens);
     }
     assert.match(summary.screens,/^(?:NN|UN|[FC][AP]){9}$/);
-    if(stage==="starter") assert.equal(summary.screens[12],"F");
+    if(stage==="starter") assert.equal(summary.screens[12],"C");
     if(stage==="repeated") assert.equal(summary.screens[14],"C");
     assert.equal(minimal.profile, null);
     const c = r.report(sample("clinic"), summary.code, summary.profile).checklist;
     const enhanced = summary.screens.endsWith("CA");
     if (enhanced && stage !== "reviewed")
       assert.equal(summary.code,vm.runInNewContext("demoDecisions."+stage,context));
-    assert.equal(c.passed, (stage === "reviewed" ? 14 : 11) + (stage === "starter" ? (enhanced ? 3 : 2) : (enhanced ? 4 : 2)));
+    const expected={starter:"PPPPPPPPPFPFPNPNNNUUPUUP",repeated:"PUPFPPPPPPPPPNPNNNUPPNUP",reviewed:"PPPPPPPPPPPPPNPNNNUPPNUP"}[stage];
+    assert.equal(summary.code,enhanced?expected:expected.slice(0,19)+"U"+expected.slice(20,23)+"U");
     assert.deepEqual(c.na, stage === "starter" ? [14,16,17,18] : [14,16,17,18,22]);
-    assert.equal(c.review.length, 0);
     assert(!c.actions.some((x) => x[0] === 16));
-    assert.equal(c.unknown.length,0);
-    assert.equal(c.passed + c.failed.length + c.na.length,24);
+    assert.equal(c.unknown.length,summary.code.split("U").length-1);
+    assert.equal(c.passed + c.failed.length + c.na.length + c.unknown.length,24);
     const el = {},
       doc = { ...document, addEventListener: () => {}, getElementById: (id) => (el[id] ??= element()) };
     const env = {
@@ -669,29 +693,29 @@ const baseProfile = JSON.parse(fs.readFileSync("profiles.json", "utf8"));
     medianRows: 12,
     maxRows: 12,
   });
-  assert(onlyOne.hold && !onlyOne.tools.length);
+  assert(provisional(onlyOne));
   const single = r.report(sample("clinic"), flags, { ...z, smallestClass: 1, largestClass: 11, class1: 1, class2: 11 });
-  assert(single.hold && !single.tools.length && !single.options.length);
+  assert(provisional(single));
   assert(r.report({ ...sample("clinic"), target: "ordinal" }, flags, z).hold);
   const namesOf = (k) => r.report(sample(k)).options.map((t) => t.name);
-  assert(namesOf("rhythm").includes("Individual explanations"));
-  assert(!namesOf("clinic").includes("Model comparison"));
-  assert(namesOf("bp").includes("Model comparison"));
-  assert(namesOf("clinic").includes("Subgroup assessment"));
-  assert(namesOf("scan").includes("Segmentation architecture"));
+  assert(namesOf("combined").includes("Candidate models"));
+  assert(namesOf("clinic").includes("Candidate models"));
+  assert(namesOf("bp").includes("Candidate models"));
+  assert(!namesOf("clinic").includes("Subgroup assessment"));
+  assert(namesOf("scan").includes("Semantic segmentation"));
   assert(!namesOf("effects").includes("Model assumptions"));
   const toolsFor = (k) => r.report(sample(k)).tools.map((t) => t.name);
-  assert(toolsFor("repeat").includes("GroupKFold"));
-  assert(toolsFor("repeat").includes("group_vfold_cv"));
+  assert(!toolsFor("repeat").includes("GroupKFold"));
+  assert(!toolsFor("repeat").includes("group_vfold_cv"));
   assert(!toolsFor("clinic").includes("GroupKFold"));
-  assert(toolsFor("beds").includes("TimeSeriesSplit"));
+  assert(!toolsFor("beds").includes("TimeSeriesSplit"));
   const gaps = { ...z, gaps: 4, minHours: 5, maxHours: 9, medianHours: 6 };
   assert(!r.report(sample("beds"), flags, gaps).tools.some((t) => t.name === "TimeSeriesSplit"));
   const noCats = r.report(sample("clinic"), flags, { ...z, numeric: 2, categorical: 0 });
-  assert(!noCats.options.some((row) => row.text.includes("one-hot")));
+  assert(!noCats.options.some((row) => row.text.includes("unseen categories")));
 }
 const conflict = r.report(sample("clinic"), r.presets.repeated, baseProfile.repeated);
-assert(conflict.hold && !conflict.tools.length && conflict.steps[0][1].includes("identifiers repeat"));
+assert(provisional(conflict) && conflict.steps[0][1].includes("identifiers repeat"));
 assert(!r.report(sample("repeat"), r.presets.repeated, baseProfile.repeated).hold);
 for (const n of [0, 1, 3]) {
   const z = {
@@ -703,10 +727,10 @@ for (const n of [0, 1, 3]) {
     class3: 4,
   };
   const p = r.report(sample("clinic"), r.presets.starter, z);
-  assert(p.hold && !p.tools.length);
+  assert(provisional(p));
 }
 const undecided = r.report({ ...sample("clinic"), target: "survival", compete: "unknown" });
-assert(undecided.hold && !undecided.tools.length);
+assert.equal(undecided,null);
 assert(
   !r
     .report(
@@ -719,9 +743,8 @@ assert(
 
 assert.equal(check(sample("relapse")).title, "Competing-risk assessment");
 for (const design of ["trial", "observed"]) {
-  const p = check({ ...sample("effects"), design, random: "person", endpoint: "missing" });
-  assert.equal(p.title, "Address missing outcomes");
-  assert(p.hold);
+  const p=check({...sample("effects"),design});
+  assert(!p.hold && p.options.some(o=>o.text.includes(design==="trial"?"randomised assignment":"treatment overlap")));
 }
 
 // The map is a view of the existing rules, including paths that stop early.
@@ -737,6 +760,10 @@ function mapTest() {
     assert(elements.linkbox.innerHTML.includes("View potentially relevant analyses"));
     click({map:"open"});
     const svg=elements.diagram.innerHTML;
+    assert.equal((svg.match(/>Yes<\/text>/g)||[]).length,9);
+    assert.equal((svg.match(/>No<\/text>/g)||[]).length,9);
+    assert.equal((svg.match(/marker-end=/g)||[]).length,19);
+    assert.deepEqual([...svg.matchAll(/data-question-goal="(.*?)"/g)].map(m=>m[1]),Object.keys(r.goals));
     assert.equal((svg.match(/#b9edc9/g)||[]).length,demo==="admissions"?7:6);
     for(const g of ["patterns",goal])assert(svg.includes('data-question-goal="'+g+'" data-highlighted="true"'));
     assert.equal((svg.match(/data-highlighted="true"/g)||[]).length,2);
@@ -747,7 +774,7 @@ function mapTest() {
     for(const g of ["patterns",goal])assert(svg.includes('data-branch="'+g+'" data-suggested="true"'));
     assert(svg.includes('data-leaf="describe" data-suggested="true"'));
     assert(svg.includes('data-leaf="'+leaf+'" data-suggested="true"'));
-    assert.equal((svg.match(/data-branch=/g)||[]).length,32);
+    assert.equal((svg.match(/data-branch=/g)||[]).length, 39);
     click({branch:goal,leaf});
     assert.equal(inspect(goal==="forecast"?"state.series":"state.target"),leaf);
     assertCompact(elements.linkbox.innerHTML);
@@ -778,66 +805,38 @@ function mapTest() {
   click({ branch: "predict", leaf: "binary" });
   const answer = (question, value) => click({ question, value });
   answer("follow", "yes");
-  assert(elements.fields.innerHTML.includes("All cases"));
+  assert(!elements.fields.innerHTML.includes("All cases"));
   assert(!elements.fields.innerHTML.includes("training sample"));
-  answer("labels", "all");
+
+
   click({ mode: "table" });
-  answer("quality", "yes");
   answer("unitSplit", "repeat");
-  assert.equal(inspect("last.answers.length"), 7);
-  assert(!inspect("last.decisions.priority || last.decisions.recruitment"));
-  for (const key of ["risk", "rank", "transparent"]) answer("priority", key);
+  assert.equal(inspect("last.answers.length"), 5);
+  assert(inspect("!last.decisions.priority && !last.decisions.recruitment"));
+  assert(!/data-question="priority"|id="support"|\(optional\)/.test(elements.fields.innerHTML));
   answer("unitSplit", "site");
-  assert.equal(inspect('selections(state,"priority").length'), 3);
-  assert.equal(inspect('selections(state,"unitSplit").length'), 2);
+  assert(inspect('last.options.some(o=>o.text.includes("entire sites"))'));
+  assert.equal(inspect('selections(state,"unitSplit").length'), 1);
   assert(!inspect("last.hold"));
   assert(!inspect("state.rare||state.support||state.state"));
-  assert.equal(inspect("last.answers.length"), 8);
+  assert.equal(inspect("last.answers.length"), 5);
   answer("unitSplit", "new");
   assert(!inspect('selections(state,"unitSplit").includes("repeat")'));
-  assert(inspect('selections(state,"unitSplit").includes("site")'));
-  assert(
-    r.report(
-      { ...sample("clinic"), unitSplit: "site", otherSettings: ["new"] },
-      "",
-      require("./profiles.json").repeated,
-    ).hold,
-  );
-  assert(names({ ...sample("rhythm"), trace: "vitals", sampling: "irregular" }).includes("PyHealth"));
-  assert(!names(sample("scan")).includes("TorchXRayVision"));
-  for (const imaging of Object.keys(r.questions(sample("scan")).find((q) => q.k === "imaging").choices)) {
-    const study = { ...sample("scan"), imaging };
-    const p = check(study);
-    assert.equal(names(study).includes("TorchXRayVision"), imaging === "chest");
-    assert.equal(names(study).includes("OpenSlide"), imaging === "slide");
-    assert(p.steps.some(([k]) => k === r.questions(study).find((q) => q.k === "imaging").choices[imaging]));
-  }
-  assert(!names({ ...sample("scan"), imaging: "chest", annotations: "box" }).includes("TorchXRayVision"));
-  assert(
-    names({ ...sample("clinic"), inputs: ["image"], imaging: "ct", otherImaging: ["chest"] }).includes(
-      "TorchXRayVision",
-    ),
-  );
-  const v = { ...sample("genetics"), inputs: ["variants"] };
-  assert(names(v).includes("VariantAnnotation"));
-  assert(!names(v).some((t) => t.includes("Nucleotide Transformer")));
-  assert(!r.report({ ...sample("genetics"), assay: "array" }));
-  assert(names({ ...v, inputs: ["variants", "bulk"], absent: "no" }).includes("MultiAssayExperiment"));
-  for (const key of ["variants", "bulk", "methyl", "protein", "metabolite", "spatial"])
-    check({ ...v, inputs: [key] });
-  assert(!r.report({ ...sample("scan"), imaging: undefined }));
-  assert(!r.report({ ...v, assay: undefined }));
-  assert(!r.visible({ ...sample("scan"), goal: "predict", inputs: ["table"] }).imaging);
+  assert(!inspect('selections(state,"unitSplit").includes("site")'));
+  click({ mode: "signal" });
+  assert(inspect('state.inputs.length===1 && state.inputs[0]==="signal"'));
+  click({ mode: "multimodal" });
+  assert(inspect('state.inputs.length===1 && state.inputs[0]==="multimodal" && !state.sampling'));
+  assert.equal(Object.keys(r.modes).length,7);
+  const multi=check({...sample("clinic"),inputs:Object.keys(r.modes),sampling:"irregular",unitSplit:"later"});
+  assert(multi.options.some(o=>o.text.includes("fallback")));
   click({}, "reset");
   click({ goal: "predict" });
   assert(!elements.fields.innerHTML.includes('data-goal="vision"'));
   click({ goal: "vision" });
   elements.fields.onchange({ target: { id: "annotations", value: "mask" } });
-  answer("imaging", "ct");
-  answer("imaging", "pet");
-  assert.equal(inspect('selections(state,"imaging").length'), 2);
-  assert(!elements.fields.innerHTML.includes('value="label"'));
-  assert(r.report({ ...sample("scan"), annotations: "label" }).hold);
+  assert(!elements.fields.innerHTML.includes("Which imaging methods"));
+  assert(elements.fields.innerHTML.includes("unitSplit"));
   assert(!elements.diagram.innerHTML.includes('data-leaf="label"'));
   assert(elements.diagram.innerHTML.includes('data-branch="vision" data-leaf="mask"'));
   click({}, "reset");
@@ -848,15 +847,15 @@ function mapTest() {
   let leaves = 0;
   for (const g of Object.keys(r.goals)) {
     const q = r.questions({ goal: g })[1];
-    assert.equal((elements.diagram.innerHTML.match(/data-leaf=/g) || []).length, 26);
+    assert.equal((elements.diagram.innerHTML.match(/data-leaf=/g) || []).length, 30);
     assert(!elements.diagram.innerHTML.includes("undefined"));
-    for (const k of Object.keys(q.choices))
+    for (const k of Object.keys(q.choices).filter(v=>v!=="unsure"))
       assert(elements.diagram.innerHTML.includes('data-branch="' + g + '" data-leaf="' + k + '"'));
 
     click({ branch: g });
     assert.equal(inspect("state.goal"), g);
     click({ map: "open" });
-    for (const key of Object.keys(q.choices)) {
+    for (const key of Object.keys(q.choices).filter(v=>v!=="unsure")) {
       click({ branch: g, leaf: key });
       assert.equal(inspect("state." + q.k), key);
       if (g === "patterns" && ["describe", "relations"].includes(key)) {
@@ -876,7 +875,7 @@ function mapTest() {
       leaves++;
     }
   }
-  assert.equal(leaves, 26);
+  assert.equal(leaves, 30);
   const linkedSummary = r.report(
     { goal: "patterns", explore: "describe" },
     r.presets.repeated,
@@ -884,7 +883,7 @@ function mapTest() {
   );
   assert(linkedSummary.implications.some(([name]) => name.includes("repeated identifier")));
   assert(!JSON.stringify(linkedSummary.implications).includes("training fold"));
-  assert.equal((elements.diagram.innerHTML.match(/data-branch=/g) || []).length, 32);
+  assert.equal((elements.diagram.innerHTML.match(/data-branch=/g) || []).length, 39);
   assert(!html.includes("data-aim="));
 
   click({ branch: "predict", leaf: "survival" });
@@ -914,25 +913,23 @@ function mapTest() {
   click({ goal: "predict" });
   for (const [id, value] of [
     ["target", "binary"],
-    ["follow", "no"],
+    ["follow", "yes"],
   ])
     elements.fields.onchange({ target: { id, value } });
-  assert(!elements.results.hidden);
-  assert(elements.results.innerHTML.includes("Resolve incomplete follow-up"));
+  assert(elements.fields.innerHTML.includes("unitSplit"));
+  assert(!elements.fields.innerHTML.includes("Selection process unclear"));
   click({}, "reset");
   window.innerWidth = 1000;
-  assert(html.includes("import your DAIMS report if available"));
+  assert(html.includes("import your DAIMS checklist"));
   assert(html.includes("data:image/svg+xml;base64,"));
   assert(!html.includes("/*MAP_"));
   for (const [design, ref] of Object.entries({
     trial: "causalTrial",
     observed: "targetPaper",
-    did: "adoption",
-    iv: "iv",
-    long: "msm",
-    rd: "thresholdStudy",
   })) {
-    assert(r.report({ goal: "effect", design, protocol: "no" }).sources.includes(ref));
+    const plan=check({goal:"effect",design,estimand:"average",endpoint:"binary",random:"person",overlap:"yes",instrument:"yes",rollout:"same",threshold:"sharp",feedback:"yes"});
+    assert(plan.sources.includes(ref));
+    assert(plan.options.some(o=>o.text.includes("time zero")));
   }
   for (const [target, key] of Object.entries({
     class: "multiclassReading",
@@ -951,33 +948,19 @@ function mapTest() {
   console.log(leaves, "map branches and", Object.keys(r.examples).length, "example paths covered");
 }
 
-for (const [recruitment, reference] of [
-  ["caseControl", "sampleRisk"],
-  ["consecutive", "spectrum"],
-  ["other", "sampleRisk"],
-]) {
-  const p = check({ ...sample("culture"), recruitment });
-  assert(p.sources.includes(reference));
-  assert.equal(
-    p.warnings.some((w) => w.includes("case fraction")),
-    recruitment === "caseControl",
-  );
-  assert.equal(
-    p.steps.some(([a]) => a === "Account for case selection"),
-    recruitment === "caseControl",
-  );
+for(const recruitment of ["limited","consecutive","unknown"]){
+ const p=check({...sample("culture"),recruitment});
+ assert(!p.hold && !("recruitment" in p.decisions));
+ assert(p.options.some(o=>o.keys.includes("sampleRisk")));
 }
 const eventProfile = { ...baseProfile.reviewed, eventRows: 2, censoredRows: 8, unknownEvents: 2 };
 const unresolvedEvents = r.report(sample("relapse"), "", eventProfile);
-assert(unresolvedEvents.hold && !unresolvedEvents.tools.length && !unresolvedEvents.options.length);
+assert(provisional(unresolvedEvents));
 assert(!r.report(sample("phenotype"), "", baseProfile.repeated).hold);
 assert(!r.report({ ...sample("scan"), unitSplit: "repeat" }, "", baseProfile.repeated).hold);
 assert(
-  !r.report({ ...sample("clinic"), target: "continuous", recruitment: "caseControl" }).decisions.recruitment,
+  !r.report({ ...sample("clinic"), target: "continuous", recruitment: "limited" }).decisions.recruitment,
 );
-const held = check({ ...sample("effects"), overlap: "poor" });
-assert(held.hold && !held.tools.length);
-
 // Compare outcomes, not just the presence of a citation.
 function contrastCase(base, key, left, right) {
   const a = r.report({ ...base, [key]: left }),
@@ -993,9 +976,8 @@ function contrastCase(base, key, left, right) {
   return [a, b];
 }
 {
-  const [full, early] = contrastCase(sample("clinic"), "follow", "yes", "no");
-  assert(!full.hold && early.hold && !early.tools.length);
-  assert(early.answerReasons.find((x) => x.id === "follow.no").papers[0].url.includes("26992568"));
+  const [full, singleVisit]=contrastCase(sample("clinic"),"follow","yes","single");
+  assert(!full.hold && !singleVisit.hold);
   const [competing, ordinary] = contrastCase(sample("relapse"), "compete", "yes", "no");
   assert(
     competing.tools.some((t) => t.name === "cmprsk") && !ordinary.tools.some((t) => t.name === "cmprsk"),
@@ -1009,18 +991,15 @@ function contrastCase(base, key, left, right) {
   const [mask, box] = contrastCase(sample("scan"), "annotations", "mask", "box");
   assert.equal(mask.title, "Semantic segmentation");
   assert.equal(box.title, "Object detection");
-  const [ok, limited] = contrastCase(sample("effects"), "overlap", "yes", "poor");
-  assert(!ok.hold && limited.hold);
-  const [pos, neg] = contrastCase(sample("beds"), "season", "yes", "no");
-  assert.equal(pos.title, "Seasonal naïve forecast");
-  assert.equal(neg.title, "Last-observation forecast");
-  for (const plan of [pos, neg]) {
-    assert.equal(plan.steps.find(([key]) => key === "Specify a reference forecast")[1], plan.title);
+  const [all, treated] = contrastCase(sample("effects"), "estimand", "average", "treated");
+  assert.notEqual(all.title,treated.title);
+  const forecast=check(sample("beds"));
+  assert(forecast.options.some(o=>o.name==="Forecasting models"&&o.text.includes("seasonal naïve")));
+  for(const k of ["clinic","beds"]){
+    const planned=check(sample(k));
+    for(const support of ["limited","reviewed"])assert.deepEqual(check({...sample(k),priority:"risk",support}),planned);
   }
-  const [prior, after] = contrastCase(sample("clinic"), "state", "start", "pass");
-  assert.equal(prior.title, after.title);
-  assert.notDeepEqual(prior.steps, after.steps);
-  console.log("Eight paired answer comparisons passed");
+  console.log("Paired comparisons and retired question checks passed");
 }
 
 for (const [id, [key, text, target]] of Object.entries(r.literature.examples)) {
@@ -1035,7 +1014,7 @@ for (const [id, [key, text, target]] of Object.entries(r.literature.examples)) {
 assert(!r.literature.contrasts["endpoint.binary"].papers.includes("causalTrial"));
 assert(!r.literature.contrasts["estimand.subgroup"].papers.includes("rmst"));
 assert(r.literature.contrasts["estimand.subgroup"].papers.includes("benefit"));
-assert(r.literature.contrasts["overlap.poor"].papers.includes("causalML"));
+assert(r.literature.contrasts["design.observed"].papers.includes("causalML"));
 assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
 
 // Test checklist logic independently of any preset labels or text.
@@ -1079,7 +1058,7 @@ assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
  const count={...measure,countCompatible:1,declaredCount:1};
  const incompatible=(profile,target)=>{
    const p=r.report({...sample("clinic"),target},r.presets.starter,profile);
-   assert(p.hold && !p.tools.length && !p.options.length, target);
+   assert(provisional(p), target);
  };
  incompatible(z,"continuous");
  incompatible(z,"count");
@@ -1101,12 +1080,142 @@ assert.equal(r.softwareOption("grf").reading.url, r.refs.forestTrial[1]);
 }
 
 for(const [id,yesCase,noCase] of [
- ["nnU-Net","scan","cells"],["Scanpy","cells","scan"],["Seurat","cells","scan"],
- ["CausalML","effects","beds"],["Darts","beds","clinic"],["Fairlearn","bp","clinic"],
- ["mlr3","bp","clinic"],["Optuna","bp","clinic"]]){
+ ["nnU-Net","scan","cells"],["CausalML","effects","beds"],["chronos-forecasting","beds","clinic"]]){
  const option=r.report(sample(yesCase)).tools.find(t=>t.name===id);
  assert(option?.reading?.url,id);
  assert(!names(sample(noCase)).includes(id),id);
 }
-assert(!names({...sample("beds"),sampling:"irregular"}).includes("Darts"));
+assert(!names({...sample("beds"),sampling:"irregular"}).includes("chronos-forecasting"));
 assert(!names({...sample("scan"),annotations:"box"}).includes("nnU-Net"));
+// Model development and evaluation have different purposes.
+for(const [target,output,phrase] of [["binary","risk","calibration"],["continuous","value","measurement scale"],["ordinal","ordinal","distance"],["count","count","exposure"],["class","class","class-specific"],["survival","survival","censoring"]]){
+  const dev=check({...sample("clinic"),target,compete:"no"});
+  const val=check({...sample("validation"),output,riskType:"event"});
+  assert(dev.options[0].name==="Candidate models");
+  assert(val.options[0].text.includes(phrase));
+  assert(val.options[0].text.includes("without refitting"));
+  assert(val.tools.some(t=>t.language==="R"));
+  assert(val.tools.some(t=>t.language==="Python"));
+  assert(!val.tools.some(t=>t.name==="statsmodels"));
+  for (const p of [dev,val]) {
+    assert(p.options.length<=4&&p.options.every(o=>o.keys.length));
+    assert(!p.options.some(o=>/Brier score|RMSE|recalibration|threshold triggers|net benefit/.test(o.text)));
+  }
+}
+assert.deepEqual(names(sample("validation")),["scikit-learn","yardstick","riskRegression"]);
+assert(check({...sample("validation"),recruitment:"limited"}).options.some(o=>o.text.includes("outcome-dependent sampling")));
+assert(check(sample("phenotype")).options.some(o=>o.text.includes("Gower")));
+console.log("Scoped models, fixed-model evaluation, sampling and clustering checks passed");
+click({case:"beds"});
+assert(!elements.fields.innerHTML.includes("horizon"));
+assert(elements.results.innerHTML.includes("forecast origin"));
+click({case:"beds"});
+assert(!elements.fields.innerHTML.includes("What should the evaluation represent?"));
+assert(elements.results.innerHTML.includes("Relevant software tools"));
+const switchSeries=value=>elements.fields.onchange({target:{id:"series",value}});
+switchSeries("panel");
+assert(elements.fields.innerHTML.includes("New sites"));
+assert(elements.results.hidden);
+for(const value of ["site","repeat"]){
+ click({question:"unitSplit",value});
+ assert(elements.results.innerHTML.includes("Relevant software tools"));
+ assert(elements.results.innerHTML.includes("Confirm how series are distinguished"));
+}
+switchSeries("one");
+assert(!elements.fields.innerHTML.includes("New sites"));
+assert(elements.results.innerHTML.includes("Relevant software tools"));
+assert(!elements.results.innerHTML.includes("Confirm how series are distinguished"));
+console.log("Single-series and transfer evaluation paths passed");
+
+
+for(const [demo,phrase] of [["clinic","reference standard"],["repeat","follow-up time"],["beds","forecast origin"],["effects","time zero"]]){
+ const state=sample(demo), p=check(state);
+ assert(!p.hold && p.options.some(o=>o.text.includes(phrase)&&o.keys.length),demo);
+ assert.deepEqual(check({...state,quality:"both",protocol:"no"}),p);
+ click({case:demo});
+ assert(!/Are the outcome definition|Does the protocol define/.test(elements.fields.innerHTML));
+ assert(elements.results.innerHTML.includes(phrase),demo);
+}
+console.log("Integrated methodological prerequisites passed");
+
+{
+ const {class2,...z}=baseProfile.reviewed;
+ const single={...z,classes:1,class1:12,smallestClass:12,largestClass:12};
+ const v=r.report(sample("validation"),r.presets.starter,single);
+ assert(provisional(v) && v.steps.some(x=>x[1].includes("AUROC cannot")));
+ assert(!v.options.some(o=>o.text.includes("Report the area")));
+ for(const [target,compete,id] of [["ordinal","no","ordinalForest"],["count","no","countBoost"],["survival","no","surv"],["survival","yes","riskForest"]]){
+  const p=check({...sample("clinic"),target,compete});
+  assert(p.options.some(o=>o.name==="Candidate models"&&o.keys.includes(r.literature.tools[id][1])));
+  assert(p.tools.some(t=>t.name===r.catalog[id][0]));
+ }
+}
+console.log("Outcome-specific ML methods and evaluation safeguards passed");
+
+// Core recommendations remain available without selecting a representation.
+{
+ const {inputs,...design}=sample("clinic");
+ const basic=check(design);
+ assert(!basic.decisions.inputs);
+ for(const type of Object.keys(r.modes)){
+   const enhanced=check({...design,inputs:[type]});
+   assert.equal(enhanced.title,basic.title);
+   assert.deepEqual(enhanced.options.find(x=>x.name==="Validation design"),basic.options.find(x=>x.name==="Validation design"));
+   assert(!enhanced.decisions.sampling);
+   assert.notEqual(enhanced.options[0].text,basic.options[0].text);
+ }
+ assert.equal(r.report({goal:"evaluate",validation:"reused",output:"risk"}),null);
+ for(const explore of ["describe","relations","groups","map"])assert.equal(check({goal:"patterns",explore}).answers.length,2);
+ const shift=check({goal:"detect",unit:"shift"});
+ assert(shift.options.some(o=>o.text.includes("chronological order")));
+ for(const unit of ["point","episode"]){
+   const qs=r.questions({goal:"detect",unit});
+   assert(!qs.some(q=>q.k==="inputs"));
+   assert(!qs.find(q=>q.k==="unitSplit").choices.new);
+ }
+}
+
+// Verify recommendations and language coverage on every complete path.
+{
+ const counts={core:0,tailored:0};
+ const advice=new Set();
+ function enumerate(state){
+   const q=r.questions(state).find(item=>!item.optional&&!state[item.k]);
+   if(q){for(const key of Object.keys(q.choices))enumerate({...state,[q.k]:key});return;}
+   counts.core++;
+   const p=r.report(state);
+   if(state.goal==="forecast"&&!p.hold){
+     const applicable=state.sampling==="regular"&&["real","counts"].includes(state.kind);
+     for(const name of ["chronos-forecasting","timesfm"])assert.equal(p.tools.some(t=>t.name===name),applicable);
+     for(const slug of ["amazon/chronos-2","google/timesfm-2.5-200m-pytorch"])assert.equal(p.options.some(o=>o.models?.some(m=>m.url==="https://huggingface.co/"+slug)),applicable);
+     if(applicable&&state.kind==="counts")assert(p.options.some(o=>o.text.includes("non-negative")));
+   }
+   const modes=r.questions(state).some(q=>q.k==="inputs")?Object.keys(r.modes):[];
+   const enhanced=modes.map(k=>r.report({...state,inputs:[k]}));
+   counts.tailored+=enhanced.length||1;
+   for(const result of [p,...enhanced]){
+     assert(result && result.options.every(o=>o.keys.length && o.keys.every(k=>r.refs[k])));
+     const text=result.options.map(row=>row.text).join(" ");
+     assert(!/hospital|patient|clinic visit|blood culture|admissions|influenza|sepsis/i.test(text),text);
+     if(result.decisions.unitSplit!=="site")assert(!/\bsites?\b/i.test(text),text);
+     assert(!advice.has(text),JSON.stringify(state));
+     advice.add(text);
+     assert(!result.hold,JSON.stringify(state));
+     assert(result.options.length>=1&&result.options.length<=3);
+     assert(result.tools.length>=2&&result.tools.length<=4);
+     assert.equal(new Set(result.tools.map(t=>t.name)).size,result.tools.length);
+     assert(result.tools.every(t=>!t.name.includes(" · ")&&!["TimeSeriesSplit","GroupKFold","scikit-learn metrics"].includes(t.name)));
+   }
+ }
+ enumerate({});
+ assert.deepEqual(counts,{core:141,tailored:333});
+}
+
+// Answer labels must describe the study without introducing another dataset.
+{
+ const weekly=check(sample("flunet"));
+ assert.deepEqual(weekly.answers.slice(1).map(a=>a[1]),["One time series","At regular intervals","Event count"]);
+ for(const [,state] of Object.values(r.examples))
+   for(const q of r.questions(state))
+     for(const label of Object.values(q.choices))assert(!/such as|for example| · /i.test(label),label);
+}

@@ -64,7 +64,9 @@ details.scope {
 }
 #diagram svg {
   width: 100%;
-  min-width: 1170px;
+  min-width: 1180px;
+  max-width: 1240px;
+  margin: auto;
   height: auto;
   display: block;
 }
@@ -124,3 +126,10 @@ details.scope {
 
 option.profileMatch {background:#b9edc9;color:#123852}
 .analysis .approach {padding:10px 12px;background:#f1f7f6;color:#123852;border-radius:6px}
+
+.route:is(:hover,:focus) text {fill:white}
+
+@media print {
+  #diagram { overflow: visible; border: 0 }
+  #diagram svg { width: 100%; max-height: 88vh; min-width: 0 }
+}

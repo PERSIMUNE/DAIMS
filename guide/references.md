@@ -2,6 +2,10 @@
 
 The review on 19 December 2026 covered question footnotes, answer explanations, checklist notes, software cards and exported plans. See the [passage index](evidence.md) for what each source supports. Run `node guide/reading.cjs > DAIMS-evidence-map.html` to browse the answers and citations offline.
 
+## Reference audit on 24 December 2026
+
+The audit compared source identities and topical relevance against bibliographic records, abstracts, available publications and official documentation. The evidence map covers all 24 checks, including sources for the underlying principles and notes on DAIMS design choices. Some records were verified through indexes or alternate pages. This was a targeted audit. It did not include full-text appraisal of every source or independent validation of DAIMS scoring and recommendations.
+
 ## Inclusion criteria
 
 1. Match the article to its title, authors and publication record. Check a relevant passage in the body, table, figure or named technical section. Bibliographic metadata and abstracts alone are insufficient.

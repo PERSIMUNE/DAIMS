@@ -4,6 +4,7 @@ import math
 from decimal import Decimal, InvalidOperation
 import pandas as pd
 from daims import NA_VALUES
+from daims_formats import parse_column, without_reasons
 
 MISSING = {str(x).lower() for x in NA_VALUES} | {"", "missing"}
 
@@ -14,6 +15,7 @@ def clean(col):
 
 
 def profile(data, dd, time=None, event=None):
+    data = without_reasons(data, dd)
     cols = {str(c).strip().lower(): c for c in data}
     d = dd.rename(columns=lambda c: str(c).strip().lower())
     fields = [
@@ -25,6 +27,13 @@ def profile(data, dd, time=None, event=None):
         )
         if key in cols
     ]
+
+    formats = {
+        str(r["variable name"]).strip().lower(): r for _, r in d.fillna("").iterrows()
+    }
+
+    def numeric(c):
+        return parse_column(data[c], formats[str(c).strip().lower()])
 
     def single(role):
         names = [(c, t) for c, r, t in fields if r == role]
@@ -94,9 +103,9 @@ def profile(data, dd, time=None, event=None):
         if kind == "continuous":
             out["numericOutcome"] = 1
             numbers = set()
-            invalid = 0
+            parsed, invalid, _, _ = numeric(target)
             integers = True
-            for value in y.dropna():
+            for value in parsed.dropna():
                 try:
                     v = Decimal(value)
                     if not v.is_finite() or not math.isfinite(float(v)) or "_" in value:
@@ -132,7 +141,7 @@ def profile(data, dd, time=None, event=None):
             measures.append(target)
         longest = 0
         for c in measures:
-            vals = pd.to_numeric(clean(data[c]), errors="coerce").astype(float)
+            vals = pd.to_numeric(numeric(c)[0], errors="coerce").astype(float)
             pairs = pd.DataFrame(
                 {"id": by, "t": ts, "v": vals.where(vals.map(math.isfinite))}
             ).dropna()
@@ -213,53 +222,16 @@ def hints(p):
         else (
             "two_levels"
             if p.get("classes") == 2
-            else "many_levels" if p.get("classes", 0) > 2 else "unknown"
+            else "many_levels"
+            if p.get("classes", 0) > 2
+            else "unknown"
         )
     )
     i = (
         "repeated"
         if p.get("repeatedIDs")
-        else "distinct" if p.get("uniqueIDs") else "unknown"
+        else "distinct"
+        if p.get("uniqueIDs")
+        else "unknown"
     )
     return t, i
-
-
-def write_profile(writer, sheet, p):
-    sheet.to_excel(writer, sheet_name="Sheet1")
-    target, ids = hints(p)
-    pd.DataFrame(
-        [["Outcome hint", target], ["Identifier hint", ids]],
-        columns=["DAIMS guide", "1"],
-    ).to_excel(writer, sheet_name="Guide", index=False)
-    rows = [
-        [key, val, LABELS.get(key, "Observed class size (ascending)")]
-        for key, val in p.items()
-    ]
-    rates = [
-        (
-            "predictorPct",
-            "missingCells",
-            p["rows"] * p["predictors"],
-            "Missing predictor cells (%)",
-        ),
-        ("outcomePct", "missingOutcomes", p["rows"], "Missing outcome values (%)"),
-    ]
-    for name, num, den, label in rates:
-        if den and num in p:
-            rows.append([name, round(100 * p[num] / den, 3), label])
-    pd.DataFrame(rows, columns=["DAIMS profile", "1", "Measure"]).to_excel(
-        writer, sheet_name="Dataset profile", index=False
-    )
-    ws = writer.sheets["Sheet1"]
-    wrap = writer.book.add_format({"text_wrap": True, "valign": "top"})
-    ws.set_column("A:A", 6)
-    ws.set_column("B:C", 24)
-    ws.set_column("D:D", 66, wrap)
-    ws.set_column("E:E", 55, wrap)
-    ws.freeze_panes(1, 1)
-    for name in ["Guide", "Dataset profile"]:
-        ws = writer.sheets[name]
-        ws.set_column("A:A", 25)
-        ws.set_column("B:B", 19)
-        ws.set_column("C:C", 54)
-        ws.freeze_panes(1, 0)
