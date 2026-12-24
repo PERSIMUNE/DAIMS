@@ -39,22 +39,26 @@ Both categories were flagged in 10 of 10 positive notes. Four of 10 controls als
 
 ## Laboratory scale advisory
 
-Check 20 can identify a distributional pattern when individual readings have no unit labels. For serum or plasma glucose, creatinine and albumin it uses the [CDC conversion factors](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm) of 1/0.0555, 88.4 and 10 respectively, expressed as the larger numerical scale divided by the smaller. The note does not determine the units, convert readings or change the score. It can appear alongside a pass for consistent labels.
+Check 20 can identify a distributional pattern when individual readings have no unit labels. The screen checks for 1,000-fold differences in 281 catalogue entries expressed as mass or amount per volume. This corresponds to a [metric prefix change](https://www.nist.gov/pml/owm/metric-si-prefixes) such as mg/L to µg/L. It also checks [CDC conversion factors](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm) for serum or plasma glucose, creatinine, albumin, globulin, total protein, total cholesterol, uric acid and total calcium. The note does not determine the units, convert readings or change the score. It can appear alongside a pass for consistent labels.
 
-The screen requires a recognised full name, no companion unit column, and either no dictionary unit or a supported scale. All nonmissing observations must parse as positive finite numbers. The largest eligible gap on the log scale must be at least log(2). Each side must contain at least 50 observations, 10% of the sample and eight distinct values. The absolute log difference between the observed and expected ratios must be at most log(1.10) for the medians and log(1.15) for both corresponding quartiles. These are exploratory DAIMS settings. They can miss small subgroups, overlapping distributions and changes in patient mix.
+The screen requires a recognised full name, no companion unit column, and either no dictionary unit or a recognised concentration unit. Specific pairs require one of the two scales if a unit is declared. All nonmissing observations must parse as positive finite numbers. The largest eligible gap on the log scale must be at least log(2). Each side must contain at least 50 observations, 10% of the sample and eight distinct values. The absolute log difference between the observed and expected ratios must be at most log(1.10) for the medians and log(1.15) for both corresponding quartiles. These are exploratory DAIMS settings. They can miss small subgroups, overlapping distributions and changes in patient mix.
 
 Download the [2015–16 chemistry](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BIOPRO_I.xpt), [2015–16 HbA1c](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/GHB_I.xpt), [2017–18 chemistry](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.xpt) and [2017–18 HbA1c](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.xpt) files into one directory. Run `python -m evaluation.scale_screen DIRECTORY` from the repository root.
 
 The [reproduction script](scale_screen.py) samples 100 columns per analyte and survey cycle for each condition. Samples can overlap. The counts measure flags per column, not patient-level accuracy.
 
-| Condition | Columns flagged |
-|---|---:|
-| 10% of 500 readings replaced with paired values in the other unit | 574/600 |
-| 50% replaced | 584/600 |
-| One unit throughout, both scales tested separately | 0/1,200 |
-| One unit, lowest and highest 100 of 500 readings | 0/600 |
-| One unit, equal samples from the bottom and top HbA1c deciles | 0/600 |
-| One unit, simulated threefold difference between groups | 0/600 |
-| One unit, simulated difference equal to the conversion factor | 584/600 |
+Of 13 chemistry measurements tested, we retained eight for specific unit pairs. Each flagged at least 86 of 100 mixed columns in each tested condition and survey cycle. Total bilirubin and triglycerides gave inconsistent results. Iron, phosphorus and blood urea nitrogen showed no separation under this rule. Selection and evaluation used the same data, so these results are exploratory.
 
-The last condition deliberately reproduces the mathematical signature of a unit change without changing units. The screen cannot distinguish those mechanisms. The observed rates do not estimate how often a flag will indicate an actual error in clinical practice.
+| Condition for the eight retained pairs | Columns flagged |
+|---|---:|
+| 10% of 500 readings replaced with paired values in the other unit | 1,550/1,600 |
+| 50% replaced | 1,585/1,600 |
+| One unit throughout, both scales tested separately | 0/3,200 |
+| One unit, lowest and highest 100 of 500 readings | 0/1,600 |
+| One unit, equal samples from the bottom and top HbA1c deciles | 0/1,600 |
+| One unit, simulated threefold difference between groups | 0/1,600 |
+| One unit, simulated difference equal to the conversion factor | 1,585/1,600 |
+
+The last condition deliberately reproduces the mathematical signature of a unit change without changing units. The screen cannot distinguish those mechanisms.
+
+In a separate test of the 1,000-fold rule across all 13 measurements, multiplying half the readings by 1,000 triggered 2,467 of 2,600 columns. None of the 7,800 uniform or HbA1c subgroup controls triggered the rule. The other catalogue entries were tested for software routing only. These simulations do not establish clinical accuracy or the probability that a flagged column contains errors.

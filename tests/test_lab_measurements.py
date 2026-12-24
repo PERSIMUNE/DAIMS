@@ -162,3 +162,27 @@ class ScalePatternTests(unittest.TestCase):
             data = self.low + [round(v * factor, 2) for v in self.low]
             result = assess(name, unit, data)
             self.assertIn("patient groups", result.checklist.at[20, "Notification"])
+
+    def test_prefix_screen_coverage(self):
+        from daims_formats import lab_catalogue, scale_advisory
+        sample = pd.Series(self.low + [1000 * v for v in self.low])
+        matched = {k for k in lab_catalogue() if scale_advisory(k, "", sample)}
+        self.assertEqual(len(matched), 281)
+        self.assertIn("serum ferritin", matched)
+        self.assertNotIn("hemoglobin a1c", matched)
+        for label in ["ALT", "hs_CRP_change", "unknown", "HbA1c"]:
+            self.assertIsNone(scale_advisory(label, "", sample))
+        self.assertIsNone(scale_advisory("serum_ferritin", "%", sample))
+        for label in ["hs_CRP", "serum_ferritin"]:
+            report = assess(label, "mg/L", list(sample))
+            self.assertIn("1,000-fold", report.checklist.at[20, "Notification"])
+
+    def test_expanded_pairs_and_weaker_candidates(self):
+        from daims_formats import SCALE_PAIRS, scale_advisory
+        self.assertEqual(len(SCALE_PAIRS), 8)
+        for name, (first, second, factor) in SCALE_PAIRS.items():
+            sample = pd.Series(self.low + [factor*v for v in self.low])
+            label = "serum_" + name.replace(" ", "_")
+            self.assertIn(second, scale_advisory(label, first, sample))
+        sample = pd.Series(self.low + [17.1*v for v in self.low])
+        self.assertIsNone(scale_advisory("total_serum_bilirubin", "", sample))

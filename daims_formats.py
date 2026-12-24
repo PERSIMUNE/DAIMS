@@ -263,53 +263,87 @@ SCALE_PAIRS = {
     "glucose": ("mmol/L", "mg/dL", 1 / 0.0555),
     "creatinine": ("mg/dL", "µmol/L", 88.4),
     "albumin": ("g/dL", "g/L", 10.0),
+    "globulin": ("g/dL", "g/L", 10.0),
+    "total protein": ("g/dL", "g/L", 10.0),
+    "total cholesterol": ("mmol/L", "mg/dL", 1 / 0.0259),
+    "uric acid": ("mg/dL", "µmol/L", 59.48),
+    "total calcium": ("mmol/L", "mg/dL", 4.0),
 }
 
 
-def scale_signal(values, factor):
-    """Check for two separated distributions related by a specified factor."""
+def _scale_pattern(values):
+    """Return log ratios of corresponding quartiles for a supported split."""
     import numpy as np
 
     if len(values) < 100:
-        return False
+        return None
     x = np.asarray(values, dtype=float)
     if not np.isfinite(x).all() or (x <= 0).any():
-        return False
+        return None
     log_values = np.sort(np.log(x))
     gaps = np.diff(log_values)
     minimum = max(50, (len(x) + 9) // 10)
     # Search only splits with enough evidence on both sides.
     eligible = gaps[minimum - 1:len(x) - minimum]
     if eligible.max() < np.log(2):
-        return False
+        return None
     cut = minimum + int(eligible.argmax())
     low, high = log_values[:cut], log_values[cut:]
     if min(np.unique(low).size, np.unique(high).size) < 8:
-        return False
+        return None
     q = [0.25, 0.5, 0.75]
-    error = np.quantile(high, q) - np.quantile(low, q) - np.log(factor)
-    return bool(np.all(np.abs(error) <= np.log([1.15, 1.10, 1.15])))
+    return np.quantile(high, q) - np.quantile(low, q)
+
+
+def _matches(pattern, factor):
+    import numpy as np
+
+    return pattern is not None and bool(
+        np.all(np.abs(pattern - np.log(factor)) <= np.log([1.15, 1.10, 1.15]))
+    )
+
+
+def scale_signal(values, factor):
+    """Test one conversion factor, also used by the reproduction script."""
+    return _matches(_scale_pattern(values), factor)
+
+
+def _scale_pair(label):
+    parts = label.split()
+    specimens = [p for p in parts if p in ("serum", "plasma")]
+    if len(specimens) == 1:
+        parts.remove(specimens[0])
+        return SCALE_PAIRS.get(" ".join(parts))
 
 
 def scale_advisory(column, declared, canonical):
-    """Only for serum/plasma concentrations with no row-level unit evidence."""
+    """Check selected pairs and SI prefix shifts without assigning units."""
+    if len(canonical) < 100:
+        return None
     label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
-    parts = label.split()
-    if len(parts) != 2 or not ({"serum", "plasma"} & set(parts)):
+    label = LAB_ALIASES.get(label, label)
+    pair = _scale_pair(label)
+    concentration = r"[munpf]?(g|mol)/(?:[dmu]?L)"
+    if not pair and not re.fullmatch(concentration, lab_catalogue().get(label, "")):
         return None
-    pair = next((SCALE_PAIRS[p] for p in parts if p in SCALE_PAIRS), None)
-    if not pair or len(canonical) < 100:
-        return None
-    small, large, factor = pair
-    if declared.strip() and comparison_unit(declared) not in {
-        comparison_unit(small), comparison_unit(large)
-    }:
+    unit = comparison_unit(declared)
+    if unit and not re.fullmatch(concentration, unit):
         return None
     values = pd.to_numeric(canonical.dropna(), errors="coerce")
-    if scale_signal(values.to_numpy(dtype=float, na_value=float("nan")), factor):
+    pattern = _scale_pattern(values.to_numpy(dtype=float, na_value=float("nan")))
+    if pattern is None:
+        return None
+    if pair:
+        small, large, factor = pair
+        if (not unit or unit in {comparison_unit(small), comparison_unit(large)}) and _matches(pattern, factor):
+            return (
+                f"Two groups of readings differ roughly {factor:.3g}-fold. "
+                f"This could reflect different patient groups or reporting in {small} and {large}. "
+                "Verify the original units before combining readings."
+            )
+    if _matches(pattern, 1000):
         return (
-            f"Two groups of readings differ roughly {factor:.3g}-fold. "
-            f"This could reflect different patient groups or reporting in {small} and {large}. "
-            "Verify the original units before combining readings."
+            "Two groups of readings differ roughly 1,000-fold. Check the original "
+            "unit prefixes and decimal notation. Patient groups can also differ."
         )
     return None

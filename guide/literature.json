@@ -655,6 +655,10 @@
     "checkSource17": [
       "Ozarda Y et al. Distinguishing reference intervals and clinical decision limits. 2018.",
       "https://pubmed.ncbi.nlm.nih.gov/30047297/"
+    ],
+    "checkSource18": [
+      "NIST. Metric (SI) Prefixes. Accessed 25 December 2026.",
+      "https://www.nist.gov/pml/owm/metric-si-prefixes"
     ]
   },
   "tools": {
@@ -1504,7 +1508,8 @@
         "checkSource12",
         "checkSource13",
         "checkSource14",
-        "checkSource15"
+        "checkSource15",
+        "checkSource18"
       ]
     ],
     "check.21": [

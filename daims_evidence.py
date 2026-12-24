@@ -18,6 +18,7 @@ REFERENCES = {
     15: ('NGSP. IFCC standardisation of HbA1c. Accessed 25 December 2026.', 'NGSP percentage and IFCC mmol/mol reporting scales', 'https://ngsp.org/ifccngsp.asp'),
     16: ('CDC. NHANES 2017–2018. High-Sensitivity C-Reactive Protein. Accessed 25 December 2026.', 'HSCRP_J, LBXHSCRP in mg/L', 'https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/HSCRP_J.htm'),
     17: ('Ozarda Y et al. Distinguishing reference intervals and clinical decision limits. 2018.', 'Interpretation of clinical reference intervals', 'https://pubmed.ncbi.nlm.nih.gov/30047297/'),
+    18: ('NIST. Metric (SI) Prefixes. Accessed 25 December 2026.', 'Decimal multiples and submultiples of SI units', 'https://www.nist.gov/pml/owm/metric-si-prefixes'),
 }
 
 # References, rationale, limits and recommended interpretation.
@@ -41,7 +42,7 @@ RULES = {
     17: ((4,), "Decimal conventions affect numeric interpretation.", "W3C permits a declared decimal character. Commas and points can both be valid. DAIMS requires two distinct unambiguous examples to infer the decimal mark. Declare grouping and ambiguous separators in the dictionary."),
     18: ((4,), "Language metadata can guide terminology review and text processing.", "Check declared scripts and language codes. Script estimates use Unicode letter names. The 50-letter minimum is a DAIMS setting. Retain multilingual originals and assess translation needs with domain experts."),
     19: ((1,3), "Versioned value sets constrain coded observations.", "Check exact membership in the local list. Check 12 can reuse approved codes when category labels are absent. Verify the code system, release and contextual validity."),
-    20: ((1,2,12,13,14,15), "Unit or label inconsistencies can separate equivalent values or combine incompatible ones.", "Compare suffixes, linked unit columns and dictionary units. Distinct groups of readings may reflect patient differences. Magnitudes alone cannot establish units."),
+    20: ((1,2,12,13,14,15,18), "Unit or label inconsistencies can separate equivalent values or combine incompatible ones.", "Compare suffixes, linked unit columns and dictionary units. Distinct groups of readings may reflect patient differences. Magnitudes alone cannot establish units."),
     21: ((1,4), "Nonfinite measurements and reversed event sequences can invalidate calculations.", "Only declared date relationships and parseable numbers are covered. Verify legitimate exceptions, time resolution and unrecorded dependencies."),
     22: ((9,), "Unknown, declined and unperformed observations have different meanings.", "HL7 supplies examples of distinct meanings. DAIMS uses local strings and reason lists. Verify the collection process without inferring the missingness mechanism."),
     23: ((10,), "Post-index information or outcome proxies can inflate apparent performance.", "Review feature availability, latency, proxies and split design even after a pass. Names and declared timing miss many forms of leakage."),

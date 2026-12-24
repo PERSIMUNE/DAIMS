@@ -43,7 +43,9 @@ Use one measurement per column. Check 20 compares units in values (such as `5 mm
 
 Equivalent spellings such as `µmol/L` and `umol/l` match, as do equivalent scales such as `ng/mL` and `µg/L`. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
 
-Without row-level units, Check 20 can add an unscored note for serum or plasma glucose, creatinine and albumin. It looks for two groups of at least 50 readings each whose distributions differ by a known conversion factor. Different patient populations can produce the same pattern. Verify units at the source. The [evaluation](../evaluation/reproducibility.md#laboratory-scale-advisory) describes the thresholds and limitations.
+For unlabelled readings, Check 20 looks for a 1,000-fold difference between groups across 281 concentration entries, including serum ferritin and high-sensitivity C-reactive protein. It also checks specific unit pairs for serum or plasma glucose, creatinine, albumin, globulin, total protein, total cholesterol, uric acid and total calcium. Use the full measurement name, for example `total_serum_cholesterol`.
+
+Each group needs at least 50 readings. Patient differences can produce the same pattern. The note is unscored and no units are inferred. See the [evaluation](../evaluation/reproducibility.md#laboratory-scale-advisory) for thresholds and limitations.
 
 ### Laboratory unit examples
 

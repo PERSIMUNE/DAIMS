@@ -14,10 +14,29 @@ import pandas as pd
 from daims_formats import SCALE_PAIRS, scale_signal
 
 
+# Retain the five weaker candidates here for reproducible comparisons only.
+CANDIDATES = {
+    "total bilirubin": ("mg/dL", "µmol/L", 17.1),
+    "triglycerides": ("mmol/L", "mg/dL", 1 / 0.0113),
+    "iron": ("µmol/L", "µg/dL", 1 / 0.1791),
+    "phosphorus": ("mmol/L", "mg/dL", 1 / 0.323),
+    "blood urea nitrogen": ("mmol/L", "mg/dL", 1 / 0.357),
+}
+
 FIELDS = {
     "glucose": ("LBDSGLSI", "LBXSGL"),
     "creatinine": ("LBXSCR", "LBDSCRSI"),
     "albumin": ("LBXSAL", "LBDSALSI"),
+    "globulin": ("LBXSGB", "LBDSGBSI"),
+    "total protein": ("LBXSTP", "LBDSTPSI"),
+    "total cholesterol": ("LBDSCHSI", "LBXSCH"),
+    "uric acid": ("LBXSUA", "LBDSUASI"),
+    "total calcium": ("LBDSCASI", "LBXSCA"),
+    "total bilirubin": ("LBXSTB", "LBDSTBSI"),
+    "triglycerides": ("LBDSTRSI", "LBXSTR"),
+    "iron": ("LBDSIRSI", "LBXSIR"),
+    "phosphorus": ("LBDSPHSI", "LBXSPH"),
+    "blood urea nitrogen": ("LBDSBUSI", "LBXSBU"),
 }
 
 
@@ -29,12 +48,12 @@ def run(root, repeats=100):
         ghb = pd.read_sas(root / f"GHB_{cycle}.xpt")
         cohort = data.merge(ghb, on="SEQN", validate="one_to_one")
         for name, fields in FIELDS.items():
-            factor = SCALE_PAIRS[name][2]
+            factor = {**CANDIDATES, **SCALE_PAIRS}[name][2]
             pairs = data[list(fields)].dropna().to_numpy()
             ranked = cohort[[*fields, "LBXGH"]].dropna().sort_values("LBXGH")
             tails_by_ghb = ranked[fields[0]].to_numpy()
             decile = len(ranked) // 10
-            hits = np.zeros(8, dtype=int)
+            hits = np.zeros(12, dtype=int)
             for _ in range(repeats):
                 rows = pairs[rng.choice(len(pairs), 500, replace=False)]
                 a, b = rows.T
@@ -50,7 +69,9 @@ def run(root, repeats=100):
                 for i, x in enumerate([a, b, tails, distinct, mimic,
                                        np.r_[a[:450], b[450:]], np.r_[a[:250], b[250:]], groups]):
                     hits[i] += scale_signal(x, factor)
-            print(cycle, name, "uniform A/B, tails, 3x, mimic, 10%, 50%, HbA1c extremes:", *hits,
+                for i, x in enumerate([a, b, groups, np.r_[a[:250], 1000 * a[250:]]], start=8):
+                    hits[i] += scale_signal(x, 1000)
+            print(cycle, name, "uniform A/B, tails, 3x, mimic, 10%, 50%, HbA1c extremes; prefix A/B, groups, injected:", *hits,
                   "per", repeats)
 
 
