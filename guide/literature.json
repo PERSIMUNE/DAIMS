@@ -1,0 +1,2381 @@
+{
+  "papers": {
+    "development": [
+      "Efthimiou O, Seo M, Chalkou K, Debray T, Egger M, Salanti G. Developing clinical prediction models: a step-by-step guide. BMJ. 2024;386:e078276.",
+      "https://doi.org/10.1136/bmj-2023-078276"
+    ],
+    "rolling": [
+      "Tashman LJ. Out-of-sample tests of forecasting accuracy: an analysis and review. Int J Forecast. 2000;16:437-50.",
+      "https://doi.org/10.1016/S0169-2070(00)00065-0"
+    ],
+    "anomaly": [
+      "Chandola V, Banerjee A, Kumar V. Anomaly detection: a survey. ACM Comput Surv. 2009;41:1-58.",
+      "https://doi.org/10.1145/1541880.1541882"
+    ],
+    "exploration": [
+      "Huebner M, Vach W, le Cessie S. A systematic approach to initial data analysis is good research practice. J Thorac Cardiovasc Surg. 2016;151:25-7.",
+      "https://doi.org/10.1016/j.jtcvs.2015.09.085"
+    ],
+    "clusters": [
+      "Xu R, Wunsch DC. Clustering algorithms in biomedical research: a review. IEEE Rev Biomed Eng. 2010;3:120-54.",
+      "https://doi.org/10.1109/RBME.2010.2083647"
+    ],
+    "image": [
+      "Maier-Hein L, Reinke A, Godau P, Tizabi MD, Buettner F, Christodoulou E, et al. Metrics reloaded: recommendations for image analysis validation. Nat Methods. 2024;21:195-212.",
+      "https://pubmed.ncbi.nlm.nih.gov/38347141/"
+    ],
+    "targetPaper": [
+      "Hernán MA, Robins JM. Using big data to emulate a target trial when a randomized trial is not available. Am J Epidemiol. 2016;183:758-64.",
+      "https://pubmed.ncbi.nlm.nih.gov/26994063/"
+    ],
+    "censor": [
+      "Vock DM, Wolfson J, Bandyopadhyay S, Adomavicius G, Johnson PE, Vazquez-Benitez G, et al. Adapting machine learning techniques to censored time-to-event health record data: A general-purpose approach using inverse probability of censoring weighting. J Biomed Inform. 2016;61:119-31.",
+      "https://pubmed.ncbi.nlm.nih.gov/26992568/"
+    ],
+    "multiclassReading": [
+      "Gehringer CK, Martin GP, Van Calster B, Hyrich KL, Verstappen SMM, Sergeant JC. How to develop, validate, and update clinical prediction models using multinomial logistic regression. J Clin Epidemiol. 2024;174:111481.",
+      "https://pubmed.ncbi.nlm.nih.gov/39067542/"
+    ],
+    "ord": [
+      "McCullagh P. Regression models for ordinal data. J R Stat Soc Series B Stat Methodol. 1980;42:109-27.",
+      "https://doi.org/10.1111/j.2517-6161.1980.tb01109.x"
+    ],
+    "ordinalReading": [
+      "Edlinger M, van Smeden M, Alber HF, Wanitschek M, Van Calster B. Risk prediction models for discrete ordinal outcomes: calibration and the impact of the proportional odds assumption. Stat Med. 2022;41:1334-60.",
+      "https://pubmed.ncbi.nlm.nih.gov/34897756/"
+    ],
+    "count": [
+      "Zeileis A, Kleiber C, Jackman S. Regression models for count data in R. J Stat Softw. 2008;27:1-25.",
+      "https://doi.org/10.18637/jss.v027.i08"
+    ],
+    "rs": [
+      "Cox DR. Regression models and life-tables. J R Stat Soc Series B Stat Methodol. 1972;34:187-202.",
+      "https://doi.org/10.1111/j.2517-6161.1972.tb00899.x"
+    ],
+    "competingValidation": [
+      "van Geloven N, Giardiello D, Bonneville EF, Teece L, Ramspek CL, van Smeden M, et al. Validation of prediction models in the presence of competing risks: a guide through modern methods. BMJ. 2022;377:e069249.",
+      "https://www.bmj.com/content/377/bmj-2021-069249"
+    ],
+    "calSurv": [
+      "Austin PC, Harrell FE, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for survival models. Stat Med. 2020;39:2714-42.",
+      "https://doi.org/10.1002/sim.8570"
+    ],
+    "clinical": [
+      "Collins GS, Dhiman P, Ma J, Schlussel MM, Archer L, Van Calster B, et al. Evaluation of clinical prediction models (part 1): from development to external validation. BMJ. 2024;384:e074819.",
+      "https://pubmed.ncbi.nlm.nih.gov/38191193/"
+    ],
+    "probast": [
+      "Moons KGM, Damen JAA, Kaul T, Hooft L, Andaur Navarro C, Dhiman P, et al. PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. BMJ. 2025;388:e082505.",
+      "https://pubmed.ncbi.nlm.nih.gov/40127903/"
+    ],
+    "spectrum": [
+      "Rutjes AW, Reitsma JB, Vandenbroucke JP, Glas AS, Bossuyt PM. Case-control and two-gate designs in diagnostic accuracy studies. Clin Chem. 2005;51:1335-41.",
+      "https://pubmed.ncbi.nlm.nih.gov/15961549/"
+    ],
+    "sampleRisk": [
+      "Staus P, von Cube M, Hazard D, Doerken S, Ershova K, Balmford J, et al. Inverse probability weighting enhances absolute risk estimation in three common study designs of nosocomial infections. Clin Epidemiol. 2022;14:1053-64.",
+      "https://pubmed.ncbi.nlm.nih.gov/36134385/"
+    ],
+    "rarePR": [
+      "Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS One. 2015;10:e0118432.",
+      "https://pubmed.ncbi.nlm.nih.gov/25738806/"
+    ],
+    "imbalance": [
+      "van den Goorbergh R, van Smeden M, Timmerman D, Van Calster B. The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression. J Am Med Inform Assoc. 2022;29:1525-34.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9382395/"
+    ],
+    "kahn": [
+      "Kahn MG, Callahan TJ, Barnard J, Bauck AE, Brown J, Davidson BN, et al. A harmonized data quality assessment terminology and framework for the secondary use of electronic health record data. EGEMS (Wash DC). 2016;4:1244.",
+      "https://pubmed.ncbi.nlm.nih.gov/27713905/"
+    ],
+    "sig": [
+      "Widmann A, Schröger E, Maess B. Digital filter design for electrophysiological data--a practical approach. J Neurosci Methods. 2015;250:34-46.",
+      "https://doi.org/10.1016/j.jneumeth.2014.08.002"
+    ],
+    "eegPaper": [
+      "Brookshire G, Kasper J, Blauch NM, Wu YC, Glatt R, Merrill DA, et al. Data leakage in deep learning studies of translational EEG. Front Neurosci. 2024;18:1373515.",
+      "https://pubmed.ncbi.nlm.nih.gov/38765672/"
+    ],
+    "leakage": [
+      "Davis SE, Matheny ME, Balu S, Sendak MP. A framework for understanding label leakage in machine learning for health care. J Am Med Inform Assoc. 2024;31:274-80.",
+      "https://pubmed.ncbi.nlm.nih.gov/37669138/"
+    ],
+    "tfidf": [
+      "Salton G, Buckley C. Term-weighting approaches in automatic text retrieval. Inf Process Manag. 1988;24:513-23.",
+      "https://doi.org/10.1016/0306-4573(88)90021-0"
+    ],
+    "textPaper": [
+      "Alsentzer E, Murphy J, Boag W, Weng WH, Jindi D, Naumann T, et al. Publicly available clinical BERT embeddings. In: Proceedings of the 2nd Clinical Natural Language Processing Workshop. Minneapolis: Association for Computational Linguistics; 2019. p. 72-8.",
+      "https://aclanthology.org/W19-1909/"
+    ],
+    "chestshift": [
+      "Zech JR, Badgeley MA, Liu M, Costa AB, Titano JJ, Oermann EK. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: A cross-sectional study. PLoS Med. 2018;15:e1002683.",
+      "https://doi.org/10.1371/journal.pmed.1002683"
+    ],
+    "variantData": [
+      "Obenchain V, Lawrence M, Carey V, Gogarten S, Shannon P, Morgan M. VariantAnnotation: a Bioconductor package for exploration and annotation of genetic variants. Bioinformatics. 2014;30:2076-8.",
+      "https://doi.org/10.1093/bioinformatics/btu168"
+    ],
+    "donor": [
+      "Zimmerman KD, Espeland MA, Langefeld CD. A practical solution to pseudoreplication bias in single-cell studies. Nat Commun. 2021;12:738.",
+      "https://doi.org/10.1038/s41467-021-21038-1"
+    ],
+    "batch": [
+      "Leek JT, Scharpf RB, Bravo HC, Simcha D, Langmead B, Johnson WE, et al. Tackling the widespread and critical impact of batch effects in high-throughput data. Nat Rev Genet. 2010;11:733-9.",
+      "https://doi.org/10.1038/nrg2825"
+    ],
+    "spatialData": [
+      "Righelli D, Weber LM, Crowell HL, Pardo B, Collado-Torres L, Ghazanfar S, et al. SpatialExperiment: infrastructure for spatially-resolved transcriptomics data in R using Bioconductor. Bioinformatics. 2022;38:3128-31.",
+      "https://doi.org/10.1093/bioinformatics/btac299"
+    ],
+    "split": [
+      "Roberts DR, Bahn V, Ciuti S, Boyce MS, Elith J, Guillera‐Arroita G, et al. Cross‐validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography. 2017;40:913-29.",
+      "https://doi.org/10.1111/ecog.02881"
+    ],
+    "chest": [
+      "Cohen JP, Viviano JD, Bertin P, Morrison P, Torabian P, Guarrera M, et al. TorchXRayVision: a library of chest X-ray datasets and models. Proc Mach Learn Res. 2022;172:231-49.",
+      "https://proceedings.mlr.press/v172/cohen22a.html"
+    ],
+    "stains": [
+      "Tellez D, Litjens G, Bándi P, Bulten W, Bokhorst JM, Ciompi F, et al. Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology. Med Image Anal. 2019;58:101544.",
+      "https://doi.org/10.1016/j.media.2019.101544"
+    ],
+    "nk": [
+      "Makowski D, Pham T, Lau ZJ, Brammer JC, Lespinasse F, Pham H, et al. NeuroKit2: a Python toolbox for neurophysiological signal processing. Behav Res Methods. 2021;53:1689-96.",
+      "https://doi.org/10.3758/s13428-020-01516-y"
+    ],
+    "mne": [
+      "Gramfort A, Luessi M, Larson E, Engemann DA, Strohmeier D, Brodbeck C, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci. 2013;7:267.",
+      "https://doi.org/10.3389/fnins.2013.00267"
+    ],
+    "care": [
+      "Agniel D, Kohane IS, Weber GM. Biases in electronic health record data due to processes within the healthcare system: retrospective observational study. BMJ. 2018;361:k1479.",
+      "https://doi.org/10.1136/bmj.k1479"
+    ],
+    "gaps": [
+      "Che Z, Purushotham S, Cho K, Sontag D, Liu Y. Recurrent neural networks for multivariate time series with missing values. Sci Rep. 2018;8:6085.",
+      "https://doi.org/10.1038/s41598-018-24271-9"
+    ],
+    "fusion": [
+      "Acosta JN, Falcone GJ, Rajpurkar P, Topol EJ. Multimodal biomedical AI. Nat Med. 2022;28:1773-84.",
+      "https://pubmed.ncbi.nlm.nih.gov/36109635/"
+    ],
+    "calibration": [
+      "Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW, Topic Group ‘Evaluating diagnostic tests and prediction models’ of the STRATOS initiative. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17:230.",
+      "https://pubmed.ncbi.nlm.nih.gov/31842878/"
+    ],
+    "curve": [
+      "Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26:565-74.",
+      "https://doi.org/10.1177/0272989X06295361"
+    ],
+    "shapley": [
+      "Lundberg SM, Lee SI. A unified approach to interpreting model predictions. Adv Neural Inf Process Syst. 2017;30:4765-74.",
+      "https://proceedings.neurips.cc/paper/2017/file/8a20a8621978632d76c43dfd28b67767-Paper.pdf"
+    ],
+    "interpret": [
+      "Janzing D, Minorics L, Bloebaum P. Feature relevance quantification in explainable AI: a causal problem. Proc Mach Learn Res. 2020;108:2907-16.",
+      "https://proceedings.mlr.press/v108/janzing20a.html"
+    ],
+    "identity": [
+      "Chaibub Neto E, Pratap A, Perumal TM, Tummalacherla M, Snyder P, Bot BM, et al. Detecting the impact of subject characteristics on machine learning-based diagnostic applications. NPJ Digit Med. 2019;2:99.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6789029/"
+    ],
+    "external": [
+      "Riley RD, Archer L, Snell KIE, Ensor J, Dhiman P, Martin GP, et al. Evaluation of clinical prediction models (part 2): how to undertake an external validation study. BMJ. 2024;384:e074820.",
+      "https://pubmed.ncbi.nlm.nih.gov/38224968/"
+    ],
+    "size": [
+      "Riley RD, Ensor J, Snell KIE, Harrell FE, Martin GP, Reitsma JB, et al. Calculating the sample size required for developing a clinical prediction model. BMJ. 2020;368:m441.",
+      "https://pubmed.ncbi.nlm.nih.gov/32188600/"
+    ],
+    "tidy": [
+      "Cawley GC, Talbot NLC. On over-fitting in model selection and subsequent selection bias in performance evaluation. J Mach Learn Res. 2010;11:2079-107.",
+      "https://jmlr.org/papers/v11/cawley10a.html"
+    ],
+    "ts": [
+      "Hyndman RJ, Khandakar Y. Automatic time series forecasting: the forecast package for R. J Stat Softw. 2008;27:1-22.",
+      "https://doi.org/10.18637/jss.v027.i03"
+    ],
+    "labAnomaly": [
+      "Spies NC, Farnsworth CW, Jackups R. Data-driven anomaly detection in laboratory medicine: past, present, and future. J Appl Lab Med. 2023;8:162-79.",
+      "https://pubmed.ncbi.nlm.nih.gov/36610428/"
+    ],
+    "episodes": [
+      "Tatbul N, Lee TJ, Zdonik S, Alam M, Gottschlich J. Precision and recall for time series. Adv Neural Inf Process Syst. 2018;31:1920-30.",
+      "https://mlanthology.org/neurips/2018/tatbul2018neurips-precision/"
+    ],
+    "shiftReview": [
+      "Guo LL, Pfohl SR, Fries J, Posada J, Fleming SL, Aftandilian C, et al. Systematic review of approaches to preserve machine learning performance in the presence of temporal dataset shift in clinical medicine. Appl Clin Inform. 2021;12:808-15.",
+      "https://pubmed.ncbi.nlm.nih.gov/34470057/"
+    ],
+    "iso": [
+      "Liu FT, Ting KM, Zhou ZH. Isolation forest. In: 2008 Eighth IEEE International Conference on Data Mining. Los Alamitos: IEEE Computer Society; 2008. p. 413-22.",
+      "https://doi.org/10.1109/ICDM.2008.17"
+    ],
+    "clusterStability": [
+      "Lange T, Roth V, Braun ML, Buhmann JM. Stability-based validation of clustering solutions. Neural Comput. 2004;16:1299-323.",
+      "https://pubmed.ncbi.nlm.nih.gov/15130251/"
+    ],
+    "pcaReview": [
+      "Jolliffe IT, Cadima J. Principal component analysis: a review and recent developments. Philos Trans A Math Phys Eng Sci. 2016;374:20150202.",
+      "https://pubmed.ncbi.nlm.nih.gov/26953178/"
+    ],
+    "umap": [
+      "McInnes L, Healy J, Saul N, Großberger L. UMAP: uniform manifold approximation and projection. J Open Source Softw. 2018;3:861.",
+      "https://doi.org/10.21105/joss.00861"
+    ],
+    "masks": [
+      "Ronneberger O, Fischer P, Brox T. U-Net: convolutional networks for biomedical image segmentation. In: Navab N, Hornegger J, Wells WM, Frangi AF, editors. Medical image computing and computer-assisted intervention – MICCAI 2015. Cham: Springer; 2015. p. 234-41.",
+      "https://doi.org/10.1007/978-3-319-24574-4_28"
+    ],
+    "causalTrial": [
+      "Hernán MA, Robins JM. Per-protocol analyses of pragmatic trials. N Engl J Med. 2017;377:1391-8.",
+      "https://pubmed.ncbi.nlm.nih.gov/28976864/"
+    ],
+    "rlm": [
+      "Lin W. Agnostic notes on regression adjustments to experimental data: reexamining Freedman’s critique. Ann Appl Stat. 2013;7:295-318.",
+      "https://doi.org/10.1214/12-AOAS583"
+    ],
+    "positive": [
+      "Westreich D, Cole SR. Invited commentary: positivity in practice. Am J Epidemiol. 2010;171:674-7.",
+      "https://doi.org/10.1093/aje/kwp436"
+    ],
+    "msm": [
+      "Robins JM, Hernán MA, Brumback B. Marginal structural models and causal inference in epidemiology. Epidemiology. 2000;11:550-60.",
+      "https://doi.org/10.1097/00001648-200009000-00011"
+    ],
+    "gr": [
+      "McGrath S, Lin V, Zhang Z, Petito LC, Logan RW, Hernán MA, et al. gfoRmula: an R package for estimating the effects of sustained treatment strategies via the parametric g-formula. Patterns (N Y). 2020;1:100008.",
+      "https://doi.org/10.1016/j.patter.2020.100008"
+    ],
+    "rd": [
+      "Calonico S, Cattaneo MD, Titiunik R. rdrobust: an R package for robust nonparametric inference in regression-discontinuity designs. R J. 2015;7:38-51.",
+      "https://doi.org/10.32614/RJ-2015-004"
+    ],
+    "local": [
+      "Imbens GW, Angrist JD. Identification and estimation of local average treatment effects. Econometrica. 1994;62:467-75.",
+      "https://doi.org/10.2307/2951620"
+    ],
+    "trialDesign": [
+      "Kutcher SA, Brophy JM, Banack HR, Kaufman JS, Samuel M. Emulating a randomised controlled trial with observational data: an introduction to the target trial framework. Can J Cardiol. 2021;37:1365-77.",
+      "https://pubmed.ncbi.nlm.nih.gov/34090982/"
+    ],
+    "w": [
+      "Austin PC, Stuart EA. Moving towards best practice when using inverse probability of treatment weighting (IPTW) using the propensity score to estimate causal treatment effects in observational studies. Stat Med. 2015;34:3661-79.",
+      "https://doi.org/10.1002/sim.6607"
+    ],
+    "match": [
+      "Ho DE, Imai K, King G, Stuart EA. MatchIt: nonparametric preprocessing for parametric causal inference. J Stat Softw. 2011;42:1-28.",
+      "https://doi.org/10.18637/jss.v042.i08"
+    ],
+    "econ": [
+      "Wager S, Athey S. Estimation and inference of heterogeneous treatment effects using random forests. J Am Stat Assoc. 2018;113:1228-42.",
+      "https://doi.org/10.1080/01621459.2017.1319839"
+    ],
+    "rmst": [
+      "Royston P, Parmar MK. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. BMC Med Res Methodol. 2013;13:152.",
+      "https://doi.org/10.1186/1471-2288-13-152"
+    ],
+    "dag": [
+      "Textor J, van der Zander B, Gilthorpe MS, Liskiewicz M, Ellison GT. Robust causal inference using directed acyclic graphs: the R package 'dagitty'. Int J Epidemiol. 2016;45:1887-94.",
+      "https://doi.org/10.1093/ije/dyw341"
+    ],
+    "dataQuality": [
+      "Schwabe D, Becker K, Seyferth M, Klaß A, Schaeffter T. The METRIC-framework for assessing data quality for trustworthy AI in medicine: a systematic review. NPJ Digit Med. 2024;7:203.",
+      "https://pubmed.ncbi.nlm.nih.gov/39097662/"
+    ],
+    "forecastScore": [
+      "Bracher J, Ray EL, Gneiting T, Reich NG. Evaluating epidemic forecasts in an interval format. PLoS Comput Biol. 2021;17:e1008618.",
+      "https://pubmed.ncbi.nlm.nih.gov/33577550/"
+    ],
+    "targetReport": [
+      "Cashin AG, Hansford HJ, Hernán MA, Swanson SA, Lee H, Jones MD, et al. Transparent reporting of observational studies emulating a target trial: the TARGET Statement. BMJ. 2025;390:e087179.",
+      "https://pubmed.ncbi.nlm.nih.gov/40903028/"
+    ],
+    "doubleML": [
+      "Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C, Newey W, et al. Double/debiased machine learning for treatment and structural parameters. Econom J. 2018;21:C1-C68.",
+      "https://academic.oup.com/ectj/article/21/1/C1/5056401"
+    ],
+    "bal": [
+      "Austin PC. Balance diagnostics for comparing the distribution of baseline covariates between treatment groups in propensity-score matched samples. Stat Med. 2009;28:3083-107.",
+      "https://doi.org/10.1002/sim.3697"
+    ],
+    "sepsis": [
+      "Fleuren LM, Klausch TLT, Zwager CL, Schoonmade LJ, Guo T, Roggeveen LF, et al. Machine learning for the prediction of sepsis: a systematic review and meta-analysis of diagnostic test accuracy. Intensive Care Med. 2020;46:383-400.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7067741/"
+    ],
+    "visits": [
+      "Gasparini A, Abrams KR, Barrett JK, Major RW, Sweeting MJ, Brunskill NJ, et al. Mixed-effects models for health care longitudinal data with an informative visiting process: a Monte Carlo simulation study. Stat Neerl. 2020;74:5-23.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6919310/"
+    ],
+    "iv": [
+      "Walker V, Sanderson E, Levin MG, Damraurer SM, Feeney T, Davies NM. Reading and conducting instrumental variable studies: guide, glossary, and checklist. BMJ. 2024;387:e078093.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11472180/"
+    ],
+    "thresholdStudy": [
+      "Venkataramani AS, Bor J, Jena AB. Regression discontinuity designs in healthcare research. BMJ. 2016;352:i1216.",
+      "https://doi.org/10.1136/bmj.i1216"
+    ],
+    "imm": [
+      "Hróbjartsson A, Boutron I, Hopewell S, Moher D, Schulz KF, Collins GS, et al. SPIRIT 2025 explanation and elaboration: updated guideline for protocols of randomised trials. BMJ. 2025;389:e081660.",
+      "https://www.bmj.com/content/389/bmj-2024-081660"
+    ],
+    "g": [
+      "Mansournia MA, Etminan M, Danaei G, Kaufman JS, Collins G. Handling time varying confounding in observational research. BMJ. 2017;359:j4587.",
+      "https://www.bmj.com/content/359/bmj.j4587"
+    ],
+    "dengue": [
+      "Zargari Marandi R, Leung P, Sigera C, Murray DD, Weeratunga P, Fernando D, et al. Development of a machine learning model for early prediction of plasma leakage in suspected dengue patients. PLoS Negl Trop Dis. 2023;17:e0010758.",
+      "https://doi.org/10.1371/journal.pntd.0010758"
+    ],
+    "relapseStudy": [
+      "Wagner T, Marandi RZ, Lauritsen J, Murray DD, Bandak M, Grønkær Toft B, et al. A unified machine learning model for relapse prediction in clinical stage I testicular cancer. Andrology. Published online 19 February 2026. doi:10.1111/andr.70195.",
+      "https://doi.org/10.1111/andr.70195"
+    ],
+    "cultureStudy": [
+      "Marandi RZ, Hertz FB, Thomassen JQ, Rasmussen SC, Frikke-Schmidt R, Frimodt-Møller N, et al. Prediction of bloodstream infection using machine learning based primarily on biochemical data. Sci Rep. 2025;15:17478.",
+      "https://doi.org/10.1038/s41598-025-01821-6"
+    ],
+    "transplant": [
+      "Zargari Marandi R, Jørgensen M, Ilett EE, Nørgaard JC, Noguera-Julian M, Paredes R, et al. Pre-transplant prediction of acute graft-versus-host disease using the gut microbiome. Cells. 2022;11:4089.",
+      "https://doi.org/10.3390/cells11244089"
+    ],
+    "benefit": [
+      "Heesen P, Schröder M, Desai RJ, Feuerriegel S. Causal machine learning for treatment effect heterogeneity: interpretation, benchmarking, validation. Am J Epidemiol. 2026. doi:10.1093/aje/kwag294.",
+      "https://doi.org/10.1093/aje/kwag294"
+    ],
+    "forestTrial": [
+      "Van Vogt E, Gordon AC, Diaz-Ordaz K, Cro S. Application of causal forests to randomised controlled trial data to identify heterogeneous treatment effects: a case study. BMC Med Res Methodol. 2025;25:50.",
+      "https://doi.org/10.1186/s12874-025-02489-2"
+    ],
+    "causalML": [
+      "Feuerriegel S, Frauen D, Melnychuk V, Schweisthal J, Hess K, Curth A, et al. Causal machine learning for predicting treatment outcomes. Nat Med. 2024;30:958-68.",
+      "https://doi.org/10.1038/s41591-024-02902-1"
+    ],
+    "path": [
+      "Kent DM, Paulus JK, van Klaveren D, D'Agostino R, Goodman S, Hayward R, et al. The Predictive Approaches to Treatment effect Heterogeneity (PATH) Statement. Ann Intern Med. 2020;172:35-45.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7531587/"
+    ],
+    "claim": [
+      "Tejani AS, Klontzas ME, Gatti AA, Mongan JT, Moy L, Park SH, et al. Checklist for Artificial Intelligence in Medical Imaging (CLAIM): 2024 Update. Radiol Artif Intell. 2024;6:e240300.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11304031/"
+    ],
+    "ntpaper": [
+      "Dalla-Torre H, Gonzalez L, Mendoza-Revilla J, Lopez Carranza N, Grzywaczewski AH, Oteri F, et al. Nucleotide Transformer: building and evaluating robust foundation models for human genomics. Nat Methods. 2025;22:287-97.",
+      "https://www.nature.com/articles/s41592-024-02523-z"
+    ],
+    "series": [
+      "Montero-Manso P, Hyndman RJ. Principles and algorithms for forecasting groups of time series: locality and globality. Int J Forecast. 2021;37:1632-53.",
+      "https://doi.org/10.1016/j.ijforecast.2021.03.004"
+    ],
+    "seasonBase": [
+      "Hyndman RJ, Athanasopoulos G. Some simple forecasting methods. In: Forecasting: principles and practice. 3rd ed. Melbourne: OTexts; 2021. https://otexts.com/fpp3/simple-methods.html. Accessed 19 Dec 2026.",
+      "https://otexts.com/fpp3/simple-methods.html"
+    ],
+    "density": [
+      "Ester M, Kriegel HP, Sander J, Xu X. A density-based algorithm for discovering clusters in large spatial databases with noise. In: Proceedings of the Second International Conference on Knowledge Discovery and Data Mining. Menlo Park: AAAI Press; 1996. p. 226-31.",
+      "https://cdn.aaai.org/KDD/1996/KDD96-037.pdf"
+    ],
+    "adoption": [
+      "Feng S, Ganguli I, Lee Y, Poe J, Ryan A, Bilinski A. Difference-in-differences for health policy and practice: a review of modern methods. Stat Med. 2025;44:e70247.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13358929/"
+    ],
+    "novelty": [
+      "Noto K, Brodley C, Slonim D. FRaC: a feature-modeling approach for semi-supervised and unsupervised anomaly detection. Data Min Knowl Discov. 2012;25:109-33.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3359096/"
+    ],
+    "rudin": [
+      "Rudin C. Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. Nat Mach Intell. 2019;1:206-15.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9122117/"
+    ],
+    "pipeline": [
+      "Scikit-learn developers. Common pitfalls and recommended practices. https://scikit-learn.org/stable/common_pitfalls.html. Accessed 19 Dec 2026.",
+      "https://scikit-learn.org/stable/common_pitfalls.html"
+    ],
+    "scaling": [
+      "Scikit-learn developers. Importance of feature scaling. https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html. Accessed 19 Dec 2026.",
+      "https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html"
+    ],
+    "encoding": [
+      "Scikit-learn developers. OneHotEncoder. https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html. Accessed 19 Dec 2026.",
+      "https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.OneHotEncoder.html"
+    ],
+    "nnunet": [
+      "Isensee F, Petersen J, Klein A, Zimmerer D, Jaeger PF, Kohl S, et al. nnU-Net: self-adapting framework for U-Net-based medical image segmentation. arXiv [preprint]. 2018;1809.10486.",
+      "https://arxiv.org/pdf/1809.10486"
+    ],
+    "scanpy": [
+      "Wolf FA, Angerer P, Theis FJ. SCANPY: large-scale single-cell gene expression data analysis. Genome Biol. 2018;19:15.",
+      "https://doi.org/10.1186/s13059-017-1382-0"
+    ],
+    "seurat": [
+      "Stuart T, Butler A, Hoffman P, Hafemeister C, Papalexi E, Mauck WM 3rd, et al. Comprehensive integration of single-cell data. Cell. 2019;177:1888-1902.e21.",
+      "https://doi.org/10.1016/j.cell.2019.05.031"
+    ],
+    "fairlearn": [
+      "Weerts H, Dudík M, Edgar R, Jalali A, Lutz R, Madaio M. Fairlearn: assessing and improving fairness of AI systems. J Mach Learn Res. 2023;24(257):1-8.",
+      "https://jmlr.org/papers/volume24/23-0389/23-0389.pdf"
+    ],
+    "darts": [
+      "Herzen J, Lässig F, Piazzetta SG, Neuer T, Tafti L, Raille G, et al. Darts: user-friendly modern machine learning for time series. J Mach Learn Res. 2022;23(124):1-6.",
+      "https://jmlr.org/papers/volume23/21-1177/21-1177.pdf"
+    ],
+    "causalml": [
+      "Chen H, Harinen T, Lee JY, Yung M, Zhao Z. CausalML: Python package for causal machine learning. arXiv [preprint]. 2020;2002.11631.",
+      "https://arxiv.org/pdf/2002.11631"
+    ],
+    "mlr3": [
+      "Lang M, Binder M, Richter J, Schratz P, Pfisterer F, Coors S, et al. mlr3: a modern object-oriented machine learning framework in R. J Open Source Softw. 2019;4(44):1903.",
+      "https://doi.org/10.21105/joss.01903"
+    ],
+    "optuna": [
+      "Akiba T, Sano S, Yanase T, Ohta T, Koyama M. Optuna: a next-generation hyperparameter optimization framework. arXiv [preprint]. 2019;1907.10902.",
+      "https://arxiv.org/pdf/1907.10902"
+    ],
+    "checkSource4": [
+      "W3C. Model for Tabular Data and Metadata on the Web. Recommendation, 2015.",
+      "https://www.w3.org/TR/tabular-data-model/"
+    ],
+    "checkSource3": [
+      "W3C. Metadata Vocabulary for Tabular Data. Recommendation, 2015.",
+      "https://www.w3.org/TR/tabular-metadata/"
+    ],
+    "checkSource5": [
+      "Greenland S, Mansournia MA, Altman DG. Sparse data bias: a problem hiding in plain sight. BMJ. 2016;352:i1981.",
+      "https://www.bmj.com/content/352/bmj.i1981"
+    ],
+    "checkSource6": [
+      "Tidymodels. recipes, step_other. Collapse infrequent categorical levels. Accessed 24 December 2026.",
+      "https://recipes.tidymodels.org/reference/step_other.html"
+    ],
+    "checkSource7": [
+      "Vatcheva KP et al. Multicollinearity in regression analyses conducted in epidemiologic studies. Epidemiology (Sunnyvale). 2016;6:227.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4888898/"
+    ],
+    "checkSource8": [
+      "NIST/SEMATECH. e-Handbook of Statistical Methods. What are outliers in the data? Accessed 24 December 2026.",
+      "https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm"
+    ],
+    "spanEval": [
+      "Meystre SM, Thibault J, Shen S, Hurdle JF, South BR. Automatically detecting medications and the reason for their prescription in clinical narrative text documents. Stud Health Technol Inform. 2010;160(Pt 2):944–948.",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3238676/"
+    ],
+    "clinicalNLP": [
+      "Bazoge A, Morin E, Daille B, Gourraud PA. Applying natural language processing to textual data from clinical data warehouses: systematic review. JMIR Med Inform. 2023;11:e42477.",
+      "https://doi.org/10.2196/42477"
+    ],
+    "modelUpdate": [
+      "Shipe ME, Deppen SA, Farjah F, Grogan EL. Developing prediction models for clinical use using logistic regression: an overview. J Thorac Dis. 2019;11:S574–84.",
+      "https://pubmed.ncbi.nlm.nih.gov/31032076/"
+    ],
+    "performance": [
+      "Van Calster B, Collins GS, Vickers AJ, et al. Evaluation of performance measures in predictive artificial intelligence models to support medical decisions. Lancet Digit Health. 2025;7:100916.",
+      "https://pubmed.ncbi.nlm.nih.gov/41391983/"
+    ],
+    "weighted": [
+      "Rentroia-Pacheco B, Bellomo D, Lakeman IMM, et al. Weighted metrics are required when evaluating the performance of prediction models in nested case-control studies. BMC Med Res Methodol. 2024;24:115.",
+      "https://pubmed.ncbi.nlm.nih.gov/38760688/"
+    ],
+    "accuracy": [
+      "Hyndman RJ, Athanasopoulos G. Forecasting principles and practice. 3rd ed. OTexts. 2021.",
+      "https://otexts.com/fpp3/accuracy.html"
+    ],
+    "scoring": [
+      "Gneiting T, Raftery AE. Strictly proper scoring rules, prediction, and estimation. J Am Stat Assoc. 2007;102:359-78.",
+      "https://doi.org/10.1198/016214506000001437"
+    ],
+    "countScores": [
+      "Czado C, Gneiting T, Held L. Predictive model assessment for count data. Biometrics. 2009;65:1254-61.",
+      "https://doi.org/10.1111/j.1541-0420.2009.01191.x"
+    ],
+    "timeScores": [
+      "Park SY, Park JE, Kim H, Park SH. Review of statistical methods for evaluating the performance of survival or other time-to-event prediction models (from conventional to deep learning approaches). Korean J Radiol. 2021;22:1697-707.",
+      "https://pubmed.ncbi.nlm.nih.gov/34269532/"
+    ],
+    "clusterTrial": [
+      "Campbell MK, Elbourne DR, Altman DG, CONSORT group. CONSORT statement: extension to cluster randomised trials. BMJ. 2004;328:702-8.",
+      "https://pubmed.ncbi.nlm.nih.gov/15031246/"
+    ],
+    "permute": [
+      "Fisher A, Rudin C, Dominici F. All models are wrong, but many are useful: learning a variable’s importance by studying an entire class of prediction models simultaneously. J Mach Learn Res. 2019;20(177):1–81.",
+      "https://www.jmlr.org/papers/v20/18-760.html"
+    ],
+    "ice": [
+      "Goldstein A, Kapelner A, Bleich J, Pitkin E. Peeking inside the black box: visualizing statistical learning with plots of individual conditional expectation. J Comput Graph Stat. 2015;24:44–65.",
+      "https://arxiv.org/abs/1309.6392"
+    ],
+    "integrated": [
+      "Sundararajan M, Taly A, Yan Q. Axiomatic attribution for deep networks. Proc Mach Learn Res. 2017;70:3319–28.",
+      "https://proceedings.mlr.press/v70/sundararajan17a.html"
+    ],
+    "sanity": [
+      "Adebayo J, et al. Sanity checks for saliency maps. NeurIPS. 2018.",
+      "https://papers.neurips.cc/paper_files/paper/2018/hash/294a8ed24b1ad22ec2e7efea049b8737-Abstract.html"
+    ],
+    "ordinalForest": [
+      "Hornung R. Ordinal forests. J Classif. 2020;37:4–17.",
+      "https://doi.org/10.1007/s00357-018-9302-x"
+    ],
+    "poissonBoost": [
+      "Scikit-learn developers. HistGradientBoostingRegressor. Poisson loss and log link. Accessed 22 December 2026.",
+      "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html"
+    ],
+    "survivalForest": [
+      "Ishwaran H, Kogalur UB, Blackstone EH, Lauer MS. Random survival forests. Ann Appl Stat. 2008;2:841–60.",
+      "https://doi.org/10.1214/08-AOAS169"
+    ],
+    "riskForest": [
+      "Ishwaran H, et al. Random survival forests for competing risks. Biostatistics. 2014;15:757–73.",
+      "https://doi.org/10.1093/biostatistics/kxu010"
+    ],
+    "pureNLP": [
+      "Zhong Z, Chen D. A Frustratingly Easy Approach for Entity and Relation Extraction. NAACL-HLT. 2021. pp. 50–61.",
+      "https://aclanthology.org/2021.naacl-main.5/"
+    ],
+    "contextNLP": [
+      "Harkema H, Dowling JN, Thornblade T, Chapman WW. ConText: an algorithm for determining negation, experiencer, and temporal status from clinical reports. J Biomed Inform. 2009;42(5):839–851.",
+      "https://doi.org/10.1016/j.jbi.2009.05.002"
+    ],
+    "sentenceBert": [
+      "Reimers N, Gurevych I. Sentence-BERT: sentence embeddings using Siamese BERT-networks. EMNLP-IJCNLP. 2019;3982-92.",
+      "https://aclanthology.org/D19-1410/"
+    ],
+    "multiReview": [
+      "Subramanian I, Verma S, Kumar S, Jere A, Anamika K. Multi-omics data integration, interpretation, and its application. Bioinform Biol Insights. 2020;14:1177932219899051.",
+      "https://pubmed.ncbi.nlm.nih.gov/32076369/"
+    ],
+    "diabloStudy": [
+      "Singh A, Shannon CP, Gautier B, Rohart F, Vacher M, Tebbutt SJ, et al. DIABLO: an integrative approach for identifying key molecular drivers from multi-omics assays. Bioinformatics. 2019;35:3055-62.",
+      "https://pubmed.ncbi.nlm.nih.gov/30657866/"
+    ],
+    "tabpfn": [
+      "Hollmann N, et al. Accurate predictions on small data with a tabular foundation model. Nature. 2025;637:319–326.",
+      "https://www.nature.com/articles/s41586-024-08328-6"
+    ],
+    "tabicl": [
+      "Qu J, Holzmüller D, Varoquaux G, Le Morvan M. TabICLv2: a better, faster, scalable, and open tabular foundation model. arXiv preprint. 2026;2602.11139.",
+      "https://arxiv.org/abs/2602.11139"
+    ],
+    "medgemmaReport": [
+      "Sellergren A, et al. MedGemma technical report. arXiv preprint. 2025;2507.05201.",
+      "https://arxiv.org/abs/2507.05201"
+    ],
+    "bioEncoder": [
+      "Lee J, et al. BioBERT: a pre-trained biomedical language representation model for biomedical text mining. Bioinformatics. 2020;36:1234–1240.",
+      "https://pubmed.ncbi.nlm.nih.gov/31501885/"
+    ],
+    "extractLLM": [
+      "Agrawal M, Hegselmann S, Lang H, Kim Y, Sontag D. Large language models are few-shot clinical information extractors. arXiv preprint. 2022;2205.12689.",
+      "https://arxiv.org/abs/2205.12689"
+    ],
+    "chronoPaper": [
+      "Ansari AF, et al. Chronos: learning the language of time series. arXiv preprint. 2024;2403.07815.",
+      "https://arxiv.org/abs/2403.07815"
+    ],
+    "timesPaper": [
+      "Das A, et al. A decoder-only foundation model for time-series forecasting. Proc Mach Learn Res. 2024;235.",
+      "https://proceedings.mlr.press/v235/das24c.html"
+    ],
+    "segmentPaper": [
+      "Ma J, et al. Segment anything in medical images. Nat Commun. 2024;15:654.",
+      "https://www.nature.com/articles/s41467-024-44824-z"
+    ],
+    "genePaper": [
+      "Theodoris CV, et al. Transfer learning enables predictions in network biology. Nature. 2023;618:616–624.",
+      "https://www.nature.com/articles/s41586-023-06139-9"
+    ],
+    "chronosTwo": [
+      "Ansari AF, et al. Chronos-2: from univariate to universal forecasting. arXiv preprint. 2025;2510.15821.",
+      "https://arxiv.org/abs/2510.15821"
+    ],
+    "countBenchmark": [
+      "Fiandrino S, et al. Are time series foundation models the new frontier for operational epidemic forecasting? medRxiv preprint. 2026.",
+      "https://doi.org/10.64898/2026.11.24.26368762"
+    ],
+    "momentStudy": [
+      "Goswami M, et al. MOMENT: a family of open time-series foundation models. Proc Mach Learn Res. 2024;235.",
+      "https://proceedings.mlr.press/v235/goswami24a.html"
+    ],
+    "limePaper": [
+      "Ribeiro MT, Singh S, Guestrin C. “Why Should I Trust You?” Explaining the Predictions of Any Classifier. KDD. 2016;1135–44.",
+      "https://arxiv.org/abs/1602.04938"
+    ],
+    "groupPerm": [
+      "Au Q, Herbinger J, Stachl C, Bischl B, Casalicchio G. Grouped feature importance and combined features effect plot. arXiv. 2021.",
+      "https://arxiv.org/abs/2104.11688"
+    ],
+    "alePaper": [
+      "Apley DW, Zhu J. Visualizing the effects of predictor variables in black box supervised learning models. J R Stat Soc Series B. 2020;82:1059–86.",
+      "https://arxiv.org/abs/1612.08468"
+    ],
+    "gradCam": [
+      "Selvaraju RR, Cogswell M, Das A, Vedantam R, Parikh D, Batra D. Grad-CAM: Visual explanations from deep networks via gradient-based localization. ICCV. 2017;618–26.",
+      "https://arxiv.org/abs/1610.02391"
+    ],
+    "glmPaper": [
+      "Nelder JA, Wedderburn RWM. Generalized linear models. J R Stat Soc Series A. 1972;135:370–84.",
+      "https://doi.org/10.2307/2344614"
+    ],
+    "oneClass": [
+      "Schölkopf B, Platt JC, Shawe-Taylor J, Smola AJ, Williamson RC. Estimating the support of a high-dimensional distribution. Neural Comput. 2001;13:1443–71.",
+      "https://pubmed.ncbi.nlm.nih.gov/11440593/"
+    ],
+    "checkSource2": [
+      "Broman KW, Woo KH. Data organization in spreadsheets. The American Statistician. 2018;72:2–10.",
+      "https://kbroman.org/Paper_DataOrg/manuscript.html"
+    ],
+    "checkSource9": [
+      "HL7 International. HL7 Terminology 7.5.0. DataAbsentReason. Accessed 24 December 2026.",
+      "https://terminology.hl7.org/en/CodeSystem-data-absent-reason.html"
+    ],
+    "checkSource11": [
+      "US Department of Health and Human Services, Office for Civil Rights. Guidance regarding methods for de-identification of protected health information. Accessed 24 December 2026.",
+      "https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html"
+    ]
+  },
+  "tools": {
+    "seaborn": null,
+    "ggplot": null,
+    "slides": null,
+    "variantData": [
+      "Software paper",
+      "variantData"
+    ],
+    "assayData": null,
+    "spatialData": [
+      "Software paper",
+      "spatialData"
+    ],
+    "multipleData": null,
+    "chest": [
+      "Software paper",
+      "chest"
+    ],
+    "records": null,
+    "chronos": [
+      "Model family paper",
+      "chronosTwo"
+    ],
+    "timesfm": [
+      "Model family paper",
+      "timesPaper"
+    ],
+    "medsam": [
+      "Model paper",
+      "segmentPaper"
+    ],
+    "bert": null,
+    "impute": null,
+    "mice": null,
+    "glmnet": null,
+    "ranger": null,
+    "xgb": null,
+    "lgb": [
+      "Published use",
+      "relapseStudy"
+    ],
+    "cat": [
+      "Published use",
+      "relapseStudy"
+    ],
+    "imb": null,
+    "life": null,
+    "pt": null,
+    "keras": null,
+    "tabpfn": [
+      "Model paper",
+      "tabpfn"
+    ],
+    "biostr": null,
+    "hf": null,
+    "tfidf": [
+      "Method paper",
+      "tfidf"
+    ],
+    "scipy": null,
+    "mait": [
+      "Published use",
+      "relapseStudy"
+    ],
+    "exp": null,
+    "shap": [
+      "Method paper",
+      "shapley"
+    ],
+    "sk": null,
+    "tidy": null,
+    "sm": null,
+    "glm": null,
+    "ord": [
+      "Method paper",
+      "ord"
+    ],
+    "ordered": [
+      "Method paper",
+      "ord"
+    ],
+    "surv": [
+      "Method paper",
+      "survivalForest"
+    ],
+    "rs": null,
+    "cr": null,
+    "rr": null,
+    "ts": [
+      "Method paper",
+      "ts"
+    ],
+    "fable": null,
+    "time": null,
+    "nk": [
+      "Software paper",
+      "nk"
+    ],
+    "mne": [
+      "Software paper",
+      "mne"
+    ],
+    "sig": [
+      "Method paper",
+      "sig"
+    ],
+    "text": null,
+    "bio": null,
+    "mon": null,
+    "tv": null,
+    "pyod": null,
+    "iso": [
+      "Method paper",
+      "iso"
+    ],
+    "river": null,
+    "cp": null,
+    "cluster": null,
+    "rcl": null,
+    "db": [
+      "Method paper",
+      "density"
+    ],
+    "pca": [
+      "Method paper",
+      "pcaReview"
+    ],
+    "rp": [
+      "Method paper",
+      "pcaReview"
+    ],
+    "dag": [
+      "Software paper",
+      "dag"
+    ],
+    "dowhy": null,
+    "dml": null,
+    "w": [
+      "Method paper",
+      "w"
+    ],
+    "bal": [
+      "Method paper",
+      "bal"
+    ],
+    "match": [
+      "Software paper",
+      "match"
+    ],
+    "tmle": null,
+    "grf": [
+      "Published use",
+      "forestTrial"
+    ],
+    "econ": [
+      "Method paper",
+      "econ"
+    ],
+    "dr": null,
+    "meta": null,
+    "gf": null,
+    "gr": [
+      "Software paper",
+      "gr"
+    ],
+    "did": null,
+    "fix": null,
+    "rd": [
+      "Software paper",
+      "rd"
+    ],
+    "iv": [
+      "Method paper",
+      "iv"
+    ],
+    "iivm": [
+      "Method paper",
+      "doubleML"
+    ],
+    "rlm": [
+      "Method paper",
+      "rlm"
+    ],
+    "nt": [
+      "Model family paper",
+      "ntpaper"
+    ],
+    "mgm": null,
+    "geneformer": [
+      "Model paper",
+      "genePaper"
+    ],
+    "medgemma": [
+      "Model family report",
+      "medgemmaReport"
+    ],
+    "nnunet": [
+      "Software paper",
+      "nnunet"
+    ],
+    "scanpy": [
+      "Software paper",
+      "scanpy"
+    ],
+    "seurat": [
+      "Software paper",
+      "seurat"
+    ],
+    "fairlearn": [
+      "Software paper",
+      "fairlearn"
+    ],
+    "darts": [
+      "Software paper",
+      "darts"
+    ],
+    "causalml": [
+      "Software paper",
+      "causalml"
+    ],
+    "mlr3": [
+      "Software paper",
+      "mlr3"
+    ],
+    "optuna": [
+      "Software paper",
+      "optuna"
+    ],
+    "evaluationMetrics": [
+      "Performance measures",
+      "external"
+    ],
+    "entities": [
+      "Clinical entity extraction",
+      "spanEval"
+    ],
+    "regressionGLM": [
+      "Method paper",
+      "glmPaper"
+    ],
+    "novelty": [
+      "Method paper",
+      "oneClass"
+    ],
+    "relianceTool": [
+      "Method paper",
+      "permute"
+    ],
+    "responseTool": [
+      "Method paper",
+      "ice"
+    ],
+    "captum": [
+      "Method paper",
+      "integrated"
+    ],
+    "ordinalForest": [
+      "Method paper",
+      "ordinalForest"
+    ],
+    "countBoost": [
+      "Software documentation",
+      "poissonBoost"
+    ],
+    "riskForest": [
+      "Method paper",
+      "riskForest"
+    ],
+    "yardstick": null,
+    "score": null,
+    "survScore": null,
+    "iml": null,
+    "grfTime": null,
+    "e1071": null,
+    "poisson": null,
+    "keypoint": null,
+    "mgcv": null,
+    "trialPy": null,
+    "hurdle": null,
+    "pscl": null,
+    "tokenNER": null,
+    "innsight": null,
+    "pure": [
+      "Method paper",
+      "pureNLP"
+    ],
+    "context": [
+      "Method paper",
+      "contextNLP"
+    ],
+    "contextual": null,
+    "sbert": [
+      "Model paper",
+      "sentenceBert"
+    ],
+    "tsf": null,
+    "assays": null,
+    "diablo": [
+      "Software paper",
+      "diabloStudy"
+    ],
+    "blocks": null,
+    "moment": [
+      "Model family paper",
+      "momentStudy"
+    ],
+    "lime": [
+      "Method paper",
+      "limePaper"
+    ]
+  },
+  "rules": {
+    "goal": [
+      "Primary objective",
+      "Choose the main output of the study. Nine routes organise overlapping research tasks. Use a separate plan for each objective.",
+      [
+        "development",
+        "causalML"
+      ]
+    ],
+    "target": [
+      "Outcome scale",
+      "Choose the model family by the outcome scale and observation process. Comparisons are candidates for evaluation.",
+      [
+        "development",
+        "rs",
+        "rarePR",
+        "imbalance"
+      ]
+    ],
+    "follow": [
+      "Binary outcome at a fixed time",
+      "An event-free record censored before the horizon does not establish a negative outcome. Review censoring and event times before using a binary model.",
+      [
+        "censor"
+      ]
+    ],
+    "compete": [
+      "Competing events",
+      "An event that prevents the outcome changes how absolute risk is estimated. Distinguish competing events from loss to follow-up.",
+      [
+        "competingValidation"
+      ]
+    ],
+    "inputs": [
+      "Input representation",
+      "Match the representation to the measurements. Evaluate the contribution of each source before combining inputs.",
+      [
+        "fusion",
+        "development"
+      ]
+    ],
+    "sampling": [
+      "Observation times",
+      "Check whether measurement timing reflects the underlying condition. Visit-process evidence applies to longitudinal clinical data.",
+      [
+        "visits",
+        "gaps"
+      ]
+    ],
+    "unitSplit": [
+      "Evaluation setting",
+      "Group dependent observations and test transfer to later periods or other sites when that matches intended use.",
+      [
+        "identity",
+        "split",
+        "external"
+      ]
+    ],
+    "series": [
+      "One or multiple series",
+      "Distinguish local forecasts from models fitted across series. A single series cannot evaluate transfer to other series.",
+      [
+        "series",
+        "rolling"
+      ]
+    ],
+    "kind": [
+      "Forecast target",
+      "Match the error measure to the forecast. Distinguish counts from separate occurrence and positive magnitude models. Intermittent-demand evidence comes from inventory forecasting.",
+      [
+        "count",
+        "forecastScore"
+      ]
+    ],
+    "unit": [
+      "Anomaly definition",
+      "Choose the unit before evaluation. Record-level screening, episode detection and population changes have different error definitions.",
+      [
+        "anomaly",
+        "episodes",
+        "shiftReview"
+      ]
+    ],
+    "truth": [
+      "Anomaly labels",
+      "Verified examples from both classes permit supervised comparison. Normal-only examples support novelty detection. Unlabelled outlier scores need independent review.",
+      [
+        "anomaly",
+        "novelty",
+        "iso"
+      ]
+    ],
+    "explore": [
+      "Exploratory aim",
+      "Separate descriptive summaries, clustering and projection. Assess stability before treating a cluster as reproducible.",
+      [
+        "exploration",
+        "clusters",
+        "clusterStability",
+        "pcaReview"
+      ]
+    ],
+    "annotations": [
+      "Image annotations",
+      "Choose a reference annotation that matches the required spatial output.",
+      [
+        "image",
+        "claim"
+      ]
+    ],
+    "design": [
+      "Causal design",
+      "Distinguish randomised assignment from observational treatment decisions at baseline. Other designs require separate identification strategies.",
+      [
+        "targetPaper",
+        "adoption",
+        "thresholdStudy",
+        "iv",
+        "msm",
+        "clusterTrial",
+        "g",
+        "local"
+      ]
+    ],
+    "estimand": [
+      "Population and effect",
+      "Distinguish population averages, effects among treated people and conditional effects. Subgroup effects require prespecification and assessment of heterogeneity.",
+      [
+        "doubleML",
+        "path",
+        "benefit"
+      ]
+    ],
+    "endpoint": [
+      "Causal endpoint",
+      "Use the planned outcome scale. For censored event times specify a horizon, contrast and censoring assumptions. Missing fixed-time outcomes require a missing-data analysis.",
+      [
+        "targetPaper",
+        "rmst",
+        "imm"
+      ]
+    ],
+    "target.binary": [
+      "Binary prediction",
+      "Compare logistic regression with penalised models and boosted trees. Assess calibration and discrimination independently.",
+      [
+        "development"
+      ]
+    ],
+    "target.class": [
+      "Unordered categories",
+      "Use a multinomial reference and assess class-specific calibration. Compare multiclass boosting on identical splits.",
+      [
+        "multiclassReading"
+      ]
+    ],
+    "target.ordinal": [
+      "Ordered categories",
+      "Examine proportional odds and calibration by cumulative threshold before choosing a proportional odds model.",
+      [
+        "ord",
+        "ordinalReading"
+      ]
+    ],
+    "target.continuous": [
+      "Continuous measurements",
+      "Compare a linear baseline with flexible functions for nonlinear associations. Assess errors on the measurement scale.",
+      [
+        "development"
+      ]
+    ],
+    "target.count": [
+      "Event counts",
+      "Use a log offset for exposure when estimating rates. Examine overdispersion before choosing a negative binomial model.",
+      [
+        "count"
+      ]
+    ],
+    "target.survival": [
+      "Event times",
+      "Define time origin and censoring. Compare appropriate survival models using time-specific calibration and censoring-aware errors.",
+      [
+        "rs",
+        "censor"
+      ]
+    ],
+    "compete.yes": [
+      "Event precluded by another event",
+      "Use cumulative incidence for absolute risk. A Fine–Gray subdistribution model is one option. Specify the target before choosing a hazard model.",
+      [
+        "competingValidation"
+      ]
+    ],
+    "inputs.text": [
+      "Clinical notes",
+      "Compare sparse text features with encoders. Biomedical publications and clinical notes have different distributions. Verify extraction with independently annotated records.",
+      [
+        "leakage",
+        "tfidf",
+        "textPaper"
+      ]
+    ],
+    "inputs.signal": [
+      "Repeated signals",
+      "Keep recordings from one patient together when estimating performance for unseen patients.",
+      [
+        "sig",
+        "eegPaper"
+      ]
+    ],
+    "inputs.image": [
+      "Whole-image prediction",
+      "Match evaluation to image labels and patient grouping. A classification label does not provide lesion boundaries.",
+      [
+        "claim",
+        "chestshift"
+      ]
+    ],
+    "inputs.table": [
+      "Tabular predictors",
+      "Fit learned transformations in the training folds. Choose encoding by variable type and scaling by model.",
+      [
+        "kahn",
+        "leakage",
+        "pipeline",
+        "encoding",
+        "scaling"
+      ]
+    ],
+    "unit.row": [
+      "Record screening",
+      "Verify flagged records against independent information. An outlier score cannot establish a diagnosis.",
+      [
+        "labAnomaly",
+        "anomaly"
+      ]
+    ],
+    "unit.point": [
+      "Point anomaly",
+      "Compare single-observation deviations with a reference appropriate to the time series.",
+      [
+        "anomaly"
+      ]
+    ],
+    "unit.episode": [
+      "Episode anomaly",
+      "Evaluate intervals using an explicit overlap or matching rule and alert delays.",
+      [
+        "episodes"
+      ]
+    ],
+    "unit.shift": [
+      "Population change",
+      "Separate retrospective change points, online changes in means and outbreak counts. Ascertainment can change over time.",
+      [
+        "shiftReview"
+      ]
+    ],
+    "truth.normal": [
+      "Normal reference only",
+      "Learn the support of normal observations. Estimate false alarms on held-out normal data.",
+      [
+        "novelty",
+        "anomaly"
+      ]
+    ],
+    "truth.mixed": [
+      "Unlabelled sample",
+      "Compare isolation and local-density scores. Examine contamination and verify flagged cases.",
+      [
+        "iso",
+        "novelty"
+      ]
+    ],
+    "explore.groups": [
+      "Subgroup discovery",
+      "Check scaling, distance and stability under resampling. Use mixed-variable dissimilarities where warranted.",
+      [
+        "clusters",
+        "clusterStability"
+      ]
+    ],
+    "explore.map": [
+      "Dimension reduction",
+      "Use principal components for linear structure. Test sensitivity to neighbourhoods and initialisation for nonlinear projections.",
+      [
+        "pcaReview",
+        "umap"
+      ]
+    ],
+    "annotations.mask": [
+      "Segmentation",
+      "Compare a segmentation baseline with a prompted model only if equivalent prompts are available at evaluation.",
+      [
+        "image",
+        "masks"
+      ]
+    ],
+    "annotations.box": [
+      "Object detection",
+      "Match boxes and assess detection at prespecified overlap criteria. Region proposals are one candidate architecture.",
+      [
+        "image"
+      ]
+    ],
+    "annotations.point": [
+      "Landmarks",
+      "Measure localisation errors in meaningful physical units under a prespecified matching rule.",
+      [
+        "image"
+      ]
+    ],
+    "design.observed": [
+      "Baseline observational contrast",
+      "Use a causal diagram to identify an adjustment set. Compare weighting, standardisation or doubly robust estimators under justified assumptions.",
+      [
+        "targetPaper",
+        "causalML",
+        "positive"
+      ]
+    ],
+    "design.trial": [
+      "Randomised assignment",
+      "Estimate the assignment effect by randomised arm and justify any covariate adjustment.",
+      [
+        "causalTrial"
+      ]
+    ],
+    "estimand.subgroup": [
+      "Effect heterogeneity",
+      "Specify the population and effect scale. Assess whether estimated treatment benefits vary across groups and how well they are calibrated.",
+      [
+        "path",
+        "econ",
+        "benefit",
+        "forestTrial"
+      ]
+    ],
+    "estimand.treated": [
+      "Effect among treated participants",
+      "Matching or weighting must target the treated population. Document exclusions and resulting population changes.",
+      [
+        "w",
+        "match"
+      ]
+    ],
+    "endpoint.time": [
+      "Survival contrasts",
+      "Compare risks by a specified time or restricted mean survival under declared censoring assumptions.",
+      [
+        "rmst"
+      ]
+    ],
+    "unitSplit.site": [
+      "New sites",
+      "Evaluate on sites excluded from development and quantify uncertainty.",
+      [
+        "external",
+        "split"
+      ]
+    ],
+    "unitSplit.repeat": [
+      "Repeated observations",
+      "Keep observations from the same person in the same partition when estimating performance for unseen people.",
+      [
+        "identity"
+      ]
+    ],
+    "unitSplit.later": [
+      "Later observations",
+      "Respect temporal order. Define which patients or series can recur.",
+      [
+        "rolling",
+        "split"
+      ]
+    ],
+    "check.1": [
+      "Dictionary coverage",
+      "A field without a definition can be misinterpreted or silently excluded. Check dictionary coverage against the analysis plan. A name match cannot verify meaning or the unit of observation.",
+      [
+        "checkSource2",
+        "checkSource3"
+      ]
+    ],
+    "check.2": [
+      "Observation keys",
+      "A declared row key should distinguish observations. Declare the observation key using Row key = yes. Otherwise the screen uses identifiers together with the time index, if supplied. Repeated person identifiers alone do not prove duplicate visits.",
+      [
+        "kahn",
+        "checkSource3"
+      ]
+    ],
+    "check.3": [
+      "Character integrity",
+      "Text must survive import and export without corruption. Unicode is valid. Replacement and control characters are warning signs. Some decoding errors leave plausible text. Confirm against the source.",
+      [
+        "checkSource4"
+      ]
+    ],
+    "check.4": [
+      "Duplicates",
+      "Repeated records or identical fields can duplicate information. Inspect normalized matches against event keys and source data. Coincident visits and identical constant fields can be legitimate.",
+      [
+        "kahn"
+      ]
+    ],
+    "check.5": [
+      "Identifier roles",
+      "A known key lets software link records consistently. W3C describes named keys without prescribing first position. Check the observation unit. Exact predictor copies are flagged. A transformed ID may be missed.",
+      [
+        "checkSource3"
+      ]
+    ],
+    "check.6": [
+      "Outcome roles",
+      "An explicit target helps separate outcomes from inputs. Neither source requires last position. Verify roles by name, including for multiple outcomes. Position cannot prevent leakage.",
+      [
+        "checkSource3",
+        "leakage"
+      ]
+    ],
+    "check.7": [
+      "Numeric formatting",
+      "Simple tokens reduce ambiguous numeric imports. Signs and exponents are supported. Declare grouped thousands. Check 17 distinguishes separators and checks 11 and 21 verify bounds and parsing.",
+      [
+        "checkSource2",
+        "checkSource4"
+      ]
+    ],
+    "check.8": [
+      "Missing-value codes",
+      "Unmapped missing tokens can enter analyses as observed values. The marker list and empty-field policy are local. Map source tokens explicitly and preserve reasons for absence.",
+      [
+        "checkSource2",
+        "checkSource9"
+      ]
+    ],
+    "check.9": [
+      "Empty rows and columns",
+      "Empty records and fields can indicate failed extraction. Check extraction and eligibility first. Structural absence is possible. This test cannot quantify partial missingness or its mechanism.",
+      [
+        "kahn",
+        "dataQuality"
+      ]
+    ],
+    "check.10": [
+      "Definitions and units",
+      "Measurement units are needed to compare and interpret values. A populated units cell does not establish correctness. Use an explicit unitless label for dimensionless fields in this template.",
+      [
+        "checkSource2",
+        "checkSource3"
+      ]
+    ],
+    "check.11": [
+      "Numeric ranges",
+      "Declared limits can identify incompatible measurements. Bounds are inclusive and supplied locally. Missing or invalid bounds prevent verification. Check units, population and provenance before correction.",
+      [
+        "kahn",
+        "checkSource3"
+      ]
+    ],
+    "check.12": [
+      "Category labels",
+      "Unexpected levels can change denominators or split groups. Category labels ignore case. Without a category list, approved codes are matched exactly. Check the original spelling against the versioned dictionary.",
+      [
+        "kahn",
+        "checkSource2"
+      ]
+    ],
+    "check.13": [
+      "Rare categories",
+      "Sparse outcome and covariate combinations can destabilize estimation. The default 5% threshold is configurable. It has a software precedent. Check missing tokens and counts by outcome before pooling. Preserve clinically important rare levels.",
+      [
+        "checkSource5",
+        "checkSource6"
+      ]
+    ],
+    "check.14": [
+      "Correlated measurements",
+      "Near-linear dependence can expose redundant or derived measurements. The 0.999 cutoff is local. Three varying paired observations permit computation only. Inspect derivation and model diagnostics. Centred rank checks use complete cases and can miss dependencies.",
+      [
+        "checkSource7"
+      ]
+    ],
+    "check.15": [
+      "Extreme values",
+      "Outer fences identify extreme values for investigation. NIST describes the 3 IQR fence. Two observations are a local minimum. Skew, small samples or zero IQR can mislead. Verify the source before exclusion.",
+      [
+        "checkSource8"
+      ]
+    ],
+    "check.16": [
+      "Date formats",
+      "An explicit pattern reduces day and month ambiguity. A match verifies syntax only. Confirm time zone, precision and clinical meaning. Spreadsheet conversion can hide the source notation.",
+      [
+        "checkSource2",
+        "checkSource4"
+      ]
+    ],
+    "check.17": [
+      "Decimal notation",
+      "Decimal conventions affect numeric interpretation. W3C permits a declared decimal character. Commas and points can both be valid. DAIMS requires two distinct unambiguous examples to infer the decimal mark. Declare grouping and ambiguous separators in the dictionary.",
+      [
+        "checkSource4"
+      ]
+    ],
+    "check.18": [
+      "Language and script",
+      "Language metadata can guide terminology review and text processing. Check declared scripts and language codes. Script estimates use Unicode letter names. The 50-letter minimum is a DAIMS setting. Retain multilingual originals and assess translation needs with domain experts.",
+      [
+        "checkSource4"
+      ]
+    ],
+    "check.19": [
+      "Approved codes",
+      "Versioned value sets constrain coded observations. Check exact membership in the local list. Check 12 can reuse approved codes when category labels are absent. Verify the code system, release and contextual validity.",
+      [
+        "kahn",
+        "checkSource3"
+      ]
+    ],
+    "check.20": [
+      "Units and category labels",
+      "Unit or label inconsistencies can separate equivalent values or combine incompatible ones. Suffix and case checks miss silent changes between sites. Verify mappings, conversions and source units. Coverage depends on enabled detectors.",
+      [
+        "kahn",
+        "checkSource2"
+      ]
+    ],
+    "check.21": [
+      "Numeric values and date order",
+      "Nonfinite measurements and reversed event sequences can invalidate calculations. Only declared date relationships and parseable numbers are covered. Verify legitimate exceptions, time resolution and unrecorded dependencies.",
+      [
+        "kahn",
+        "checkSource4"
+      ]
+    ],
+    "check.22": [
+      "Reasons for missing values",
+      "Unknown, declined and unperformed observations have different meanings. HL7 supplies examples of distinct meanings. DAIMS uses local strings and reason lists. Verify the collection process without inferring the missingness mechanism.",
+      [
+        "checkSource9",
+        "care"
+      ]
+    ],
+    "check.23": [
+      "Predictor timing and leakage",
+      "Post-index information or outcome proxies can inflate apparent performance. Review feature availability, latency, proxies and split design even after a pass. Names and declared timing miss many forms of leakage.",
+      [
+        "leakage"
+      ]
+    ],
+    "check.24": [
+      "Sensitive information",
+      "Structured fields and free text may disclose identities. US guidance illustrates disclosure risks. Patterns miss combinations and indirect identifiers. Require independent disclosure review before sharing. Neither a pass nor the score establishes anonymity or legal compliance.",
+      [
+        "checkSource11"
+      ]
+    ],
+    "output": [
+      "Prediction scale",
+      "Match evaluation metrics to the original prediction target.",
+      [
+        "external",
+        "calibration"
+      ]
+    ],
+    "validation": [
+      "Evaluation sample",
+      "State how observations were separated from development.",
+      [
+        "clinical",
+        "external"
+      ]
+    ],
+    "riskType": [
+      "Survival prediction",
+      "Observed and predicted probabilities must use the same event definition, time and treatment of competing events.",
+      [
+        "calSurv",
+        "competingValidation"
+      ]
+    ],
+    "analysis.comparison": [
+      "Model comparison",
+      "Additional models require sufficient data for tuning and independent evaluation. Clinical sample size calculations do not establish forecasting requirements.",
+      [
+        "size",
+        "tidy",
+        "clinical",
+        "external"
+      ]
+    ],
+    "analysis.use": [
+      "Prediction use",
+      "Evaluate calibration, prioritisation and explanation according to the intended use.",
+      [
+        "calibration",
+        "curve",
+        "rarePR",
+        "interpret",
+        "shapley",
+        "rudin"
+      ]
+    ],
+    "analysis.quality": [
+      "Predictor availability",
+      "Define the outcome and prediction time. Use only information available at that time.",
+      [
+        "leakage",
+        "sepsis"
+      ]
+    ],
+    "analysis.protocol": [
+      "Time zero and eligibility",
+      "Align eligibility, treatment assignment and follow-up. For observational studies specify the target trial and report deviations.",
+      [
+        "targetPaper",
+        "trialDesign",
+        "targetReport"
+      ]
+    ],
+    "focus": [
+      "Model interpretation",
+      "Choose a method that matches the model output and the level of explanation.",
+      [
+        "shapley",
+        "permute",
+        "ice",
+        "integrated",
+        "sanity"
+      ]
+    ],
+    "inputs.omics": [
+      "Single-omics data",
+      "Account for assay batches, related samples and donor identity.",
+      [
+        "batch",
+        "donor"
+      ]
+    ],
+    "analysis.validation": [
+      "Model evaluation",
+      "Preserve the original model and evaluate any changes independently.",
+      [
+        "modelUpdate",
+        "external"
+      ]
+    ],
+    "analysis.images": [
+      "Image preparation",
+      "Check patient grouping and assess staining variation in whole-slide images.",
+      [
+        "stains",
+        "claim",
+        "split"
+      ]
+    ],
+    "textTask": [
+      "Text extraction",
+      "Distinguish mentions, relationships between mentions and properties of individual mentions.",
+      [
+        "spanEval",
+        "pureNLP",
+        "contextNLP"
+      ]
+    ],
+    "inputs.multiomics": [
+      "Multi-omics data",
+      "Match samples across layers and assess each layer separately before integration.",
+      [
+        "multiReview",
+        "batch"
+      ]
+    ],
+    "analysis.pretrainedtabpfn": [
+      "Tabular prediction with pretrained models",
+      "Check input compatibility and compare with task-specific baselines on held-out data.",
+      [
+        "tabpfn",
+        "tabicl"
+      ]
+    ],
+    "analysis.pretrainedbioEncoder": [
+      "Text extraction with pretrained models",
+      "Check input compatibility and compare with task-specific baselines on held-out data.",
+      [
+        "bioEncoder",
+        "extractLLM",
+        "medgemmaReport"
+      ]
+    ],
+    "analysis.pretrainedchronoPaper": [
+      "Forecasting with pretrained models",
+      "Check input compatibility and compare with task-specific baselines on held-out data.",
+      [
+        "chronoPaper",
+        "timesPaper"
+      ]
+    ],
+    "analysis.pretrainedsegmentPaper": [
+      "Medical image segmentation with pretrained models",
+      "Check input compatibility and compare with task-specific baselines on held-out data.",
+      [
+        "segmentPaper"
+      ]
+    ],
+    "analysis.pretrainedgenePaper": [
+      "Molecular representations with pretrained models",
+      "Check input compatibility and compare with task-specific baselines on held-out data.",
+      [
+        "genePaper",
+        "ntpaper"
+      ]
+    ],
+    "analysis.countBenchmarks": [
+      "Forecasting counts",
+      "Evaluate non-negative forecasts alongside count models. A point forecast does not specify a probability distribution over counts.",
+      [
+        "count",
+        "countBenchmark"
+      ]
+    ],
+    "analysis.samplingRisk": [
+      "Outcome-dependent sampling",
+      "Account for outcome-based selection when estimating absolute risks or assessing calibration.",
+      [
+        "sampleRisk",
+        "weighted",
+        "spectrum"
+      ]
+    ]
+  },
+  "contrasts": {
+    "goal.predict": {
+      "scope": "Method",
+      "action": "Choose a model by outcome type.",
+      "why": "The aim is to predict an observed outcome for a case. Accuracy alone cannot establish what would happen under a different intervention.",
+      "papers": [
+        "development"
+      ]
+    },
+    "goal.forecast": {
+      "scope": "Method",
+      "action": "Define a forecast origin and horizon.",
+      "why": "The target occurs later in a series. Using future observations to predict the past would distort performance.",
+      "papers": [
+        "rolling"
+      ]
+    },
+    "goal.detect": {
+      "scope": "Method",
+      "action": "Define the anomaly and the available reference examples.",
+      "why": "An unusual observation can merit review even when no diagnostic label exists.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "goal.patterns": {
+      "scope": "Method",
+      "action": "Choose a summary, projection or clustering method.",
+      "why": "The aim is to describe variation or relationships without a prespecified prediction target.",
+      "papers": [
+        "exploration",
+        "clusters"
+      ]
+    },
+    "goal.vision": {
+      "scope": "Method",
+      "action": "Specify the spatial output and matching reference annotations.",
+      "why": "A whole-image prediction cannot establish where a finding is located.",
+      "papers": [
+        "image",
+        "claim"
+      ]
+    },
+    "goal.effect": {
+      "scope": "Method",
+      "action": "Define the intervention, comparator and causal contrast.",
+      "why": "Outcomes observed under one treatment do not reveal what would have happened under another. Identification requires assumptions about assignment.",
+      "papers": [
+        "causalML",
+        "targetPaper"
+      ]
+    },
+    "target.binary": {
+      "scope": "Method",
+      "action": "Start with logistic regression for a two-category outcome.",
+      "why": "Logistic regression estimates the probability of one of two mutually exclusive outcomes.",
+      "papers": [
+        "development",
+        "performance"
+      ]
+    },
+    "target.class": {
+      "scope": "Method",
+      "action": "Start with multinomial logistic regression.",
+      "why": "Three or more unordered categories require class probabilities without an assumed ranking.",
+      "papers": [
+        "multiclassReading"
+      ]
+    },
+    "target.ordinal": {
+      "scope": "Method",
+      "action": "Consider ordinal logistic regression and check proportional odds.",
+      "why": "An ordered scale supports cumulative probabilities. The spacing between adjacent grades need not be equal.",
+      "papers": [
+        "ord",
+        "ordinalReading",
+        "scoring"
+      ]
+    },
+    "target.continuous": {
+      "scope": "Method",
+      "action": "Start with linear regression and check the shape of the relationship.",
+      "why": "The target is a measurement on a numerical scale. A flexible mean function can capture a curved relationship.",
+      "papers": [
+        "development"
+      ]
+    },
+    "target.count": {
+      "scope": "Method",
+      "action": "Start with Poisson regression and check dispersion and exposure.",
+      "why": "Counts are nonnegative integers. More observation time can create more events even at the same rate.",
+      "papers": [
+        "count",
+        "countScores"
+      ]
+    },
+    "target.survival": {
+      "scope": "Method",
+      "action": "Use time-to-event methods and check for competing events.",
+      "why": "The time of the event matters. A patient observed without an event contributes information until censoring.",
+      "papers": [
+        "rs",
+        "censor",
+        "timeScores"
+      ]
+    },
+    "follow.yes": {
+      "scope": "Study design",
+      "action": "Verify event status at the specified time.",
+      "why": "A fixed horizon requires adequate follow-up to classify event-free participants.",
+      "papers": [
+        "censor"
+      ]
+    },
+    "compete.yes": {
+      "scope": "Method",
+      "action": "For absolute risk, estimate cumulative incidence with competing events.",
+      "why": "Death before relapse rules out subsequent relapse. Treating death as ordinary censoring in a Kaplan–Meier risk estimate can overstate relapse risk.",
+      "papers": [
+        "competingValidation"
+      ]
+    },
+    "compete.no": {
+      "scope": "Method",
+      "action": "Consider standard survival methods such as Cox regression.",
+      "why": "Without a precluding event, ordinary survival methods can estimate event risk under appropriate censoring and model assumptions.",
+      "papers": [
+        "rs",
+        "calSurv"
+      ]
+    },
+    "inputs.table": {
+      "scope": "Data preparation",
+      "action": "Check units, encoding and availability before comparing tabular models.",
+      "why": "Numerical codes can represent categories. Learning preprocessing from evaluation data can leak information.",
+      "papers": [
+        "kahn",
+        "leakage"
+      ]
+    },
+    "inputs.signal": {
+      "scope": "Data preparation",
+      "action": "Specify the signal type and sampling schedule.",
+      "why": "Filters and time windows depend on how measurements are spaced. Repeated recordings from one patient can also leak across splits.",
+      "papers": [
+        "sig",
+        "eegPaper"
+      ]
+    },
+    "inputs.text": {
+      "scope": "Data preparation",
+      "action": "Check note dates and compare text representations.",
+      "why": "A later note can reveal the outcome. Word frequencies and contextual embeddings represent different aspects of the text.",
+      "papers": [
+        "leakage",
+        "tfidf",
+        "textPaper",
+        "sentenceBert"
+      ]
+    },
+    "inputs.image": {
+      "scope": "Data preparation",
+      "action": "Identify acquisition method and group related images.",
+      "why": "Image features can reflect the hospital or scanner as well as disease. The prediction target determines the model task.",
+      "papers": [
+        "claim",
+        "chestshift"
+      ]
+    },
+    "sampling.regular": {
+      "scope": "Data preparation",
+      "action": "Use fixed time steps and inspect gaps.",
+      "why": "On a regular schedule, a lag corresponds to a known duration. Missing scheduled values still need review.",
+      "papers": [
+        "gaps"
+      ]
+    },
+    "sampling.irregular": {
+      "scope": "Data preparation",
+      "action": "Use elapsed time and examine the observation process.",
+      "why": "The previous visit may be hours or months earlier. Visit frequency can depend on health status.",
+      "papers": [
+        "visits"
+      ]
+    },
+    "unitSplit.new": {
+      "scope": "Evaluation",
+      "action": "Resample independent cases.",
+      "why": "Confirm that each observation represents an independent case.",
+      "papers": [
+        "identity",
+        "split"
+      ]
+    },
+    "unitSplit.repeat": {
+      "scope": "Evaluation",
+      "action": "Keep all records from the same case in a single partition.",
+      "why": "Splitting related observations across development and evaluation can inflate apparent performance.",
+      "papers": [
+        "identity"
+      ]
+    },
+    "unitSplit.later": {
+      "scope": "Evaluation",
+      "action": "Evaluate observations after a chronological cutoff.",
+      "why": "The question concerns future performance. Random splits can let later observations inform earlier predictions.",
+      "papers": [
+        "rolling",
+        "split"
+      ]
+    },
+    "unitSplit.site": {
+      "scope": "Evaluation",
+      "action": "Hold out entire sites.",
+      "why": "Splitting within each site cannot measure transfer to a new site.",
+      "papers": [
+        "external",
+        "split"
+      ]
+    },
+    "series.one": {
+      "scope": "Method",
+      "action": "Backtest at successive times within the series.",
+      "why": "Only one history is available. Additional predictors do not create independent series.",
+      "papers": [
+        "rolling",
+        "series",
+        "external"
+      ]
+    },
+    "series.panel": {
+      "scope": "Method",
+      "action": "Compare separate forecasts with a shared model.",
+      "why": "Several related series allow parameters to be shared. Pooled error can conceal poor performance in an individual series.",
+      "papers": [
+        "series"
+      ]
+    },
+    "kind.real": {
+      "scope": "Method",
+      "action": "Compare continuous forecasts on a regular schedule.",
+      "why": "A continuous measurement can vary on a numerical scale without integer restrictions.",
+      "papers": [
+        "ts",
+        "seasonBase",
+        "accuracy"
+      ]
+    },
+    "kind.counts": {
+      "scope": "Method",
+      "action": "Consider count models and check for overdispersion.",
+      "why": "Counts are nonnegative integers. The variance may exceed the mean assumed by a Poisson model.",
+      "papers": [
+        "count"
+      ]
+    },
+    "kind.sparse": {
+      "scope": "Method",
+      "action": "Consider separate models for occurrence and positive magnitude.",
+      "why": "The probability of any event and the number given an event can depend on different predictors. Unobserved intervals are not zeros.",
+      "papers": [
+        "count"
+      ]
+    },
+    "unit.row": {
+      "scope": "Method",
+      "action": "Screen records for unusual combinations of features.",
+      "why": "A combination can be unusual even when individual results are plausible. Clinical confirmation is still required.",
+      "papers": [
+        "labAnomaly",
+        "anomaly"
+      ]
+    },
+    "unit.point": {
+      "scope": "Method",
+      "action": "Compare each observation with its past-only expectation.",
+      "why": "A value can be unusual for that time even when it lies within the overall range.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "unit.episode": {
+      "scope": "Evaluation",
+      "action": "Match contiguous intervals and measure delay.",
+      "why": "Repeated flags can refer to one event. Counting each time point separately can distort detection performance.",
+      "papers": [
+        "episodes"
+      ]
+    },
+    "unit.shift": {
+      "scope": "Method",
+      "action": "Monitor aggregate distributions or rates over time against a fixed reference period.",
+      "why": "A population change can affect many observations without any one record being extreme.",
+      "papers": [
+        "shiftReview"
+      ]
+    },
+    "truth.both": {
+      "scope": "Method",
+      "action": "Compare a supervised classifier with a threshold rule.",
+      "why": "Verified examples from both classes allow the model to learn which features distinguish them.",
+      "papers": [
+        "anomaly"
+      ]
+    },
+    "truth.normal": {
+      "scope": "Method",
+      "action": "Fit a novelty detector to verified normal examples.",
+      "why": "The reference sample describes normal variation. With no labelled anomalies, sensitivity cannot be estimated from that sample alone.",
+      "papers": [
+        "novelty",
+        "anomaly",
+        "oneClass"
+      ]
+    },
+    "truth.mixed": {
+      "scope": "Method",
+      "action": "Compare unsupervised outlier scores.",
+      "why": "An unlabelled sample may include anomalies. Scores indicate unusual observations, not confirmed diagnoses.",
+      "papers": [
+        "iso",
+        "novelty"
+      ]
+    },
+    "explore.describe": {
+      "scope": "Method",
+      "action": "Summarise distributions and missing values.",
+      "why": "The objective is to characterise individual variables. Model training is unnecessary for these summaries.",
+      "papers": [
+        "exploration"
+      ]
+    },
+    "explore.relations": {
+      "scope": "Method",
+      "action": "Examine feature relationships and possible information leakage.",
+      "why": "The objective concerns how variables vary together. Such associations alone cannot identify causal effects.",
+      "papers": [
+        "exploration",
+        "leakage"
+      ]
+    },
+    "explore.groups": {
+      "scope": "Method",
+      "action": "Compare partitioning, hierarchical or density-based methods according to the expected group structure.",
+      "why": "Similarity defines the groups. Scaling and distance can alter membership, so assess stability.",
+      "papers": [
+        "clusters",
+        "clusterStability",
+        "density"
+      ]
+    },
+    "explore.map": {
+      "scope": "Method",
+      "action": "Start with principal component analysis for suitable numerical data.",
+      "why": "The objective is a lower-dimensional representation. Separated points on a plot do not establish clinical subgroups.",
+      "papers": [
+        "pcaReview",
+        "umap"
+      ]
+    },
+    "annotations.mask": {
+      "scope": "Method",
+      "action": "Compare segmentation models using overlap and boundary errors.",
+      "why": "Masks specify the extent of a region, allowing comparison of predicted and reference boundaries.",
+      "papers": [
+        "image",
+        "masks"
+      ]
+    },
+    "annotations.box": {
+      "scope": "Method",
+      "action": "Assess object detection by matching predicted and reference boxes.",
+      "why": "Boxes locate objects but do not determine exact lesion borders. A pixel-level boundary score would lack a reference.",
+      "papers": [
+        "image"
+      ]
+    },
+    "annotations.point": {
+      "scope": "Method",
+      "action": "Assess localisation error after matching landmarks.",
+      "why": "A point specifies location without extent. Distance to the reference point can be measured directly.",
+      "papers": [
+        "image"
+      ]
+    },
+    "design.trial": {
+      "scope": "Method",
+      "action": "Use randomised assignment as the starting contrast.",
+      "why": "Randomisation supports comparison by assigned group. Adherence and missing outcomes require separate consideration.",
+      "papers": [
+        "causalTrial"
+      ]
+    },
+    "design.observed": {
+      "scope": "Method",
+      "action": "Specify the target trial and examine confounding and overlap.",
+      "why": "Clinical treatment assignment can depend on prognosis. Unadjusted group differences may reflect selection.",
+      "papers": [
+        "targetPaper",
+        "causalML",
+        "positive"
+      ]
+    },
+    "estimand.average": {
+      "scope": "Method",
+      "action": "Target an average contrast in the eligible population.",
+      "why": "All eligible people contribute to the target population. In a randomised trial the primary contrast here concerns assignment.",
+      "papers": [
+        "doubleML",
+        "w"
+      ]
+    },
+    "estimand.treated": {
+      "scope": "Method",
+      "action": "Target the effect among treated people.",
+      "why": "The treated group defines the covariate distribution to represent. Weighting or matching must target that population.",
+      "papers": [
+        "w",
+        "match"
+      ]
+    },
+    "estimand.subgroup": {
+      "scope": "Method",
+      "action": "Estimate conditional average effects. Assess variation in benefit and calibration.",
+      "why": "Treatment effects can vary across groups defined by baseline characteristics. Individual causal effects cannot be observed directly.",
+      "papers": [
+        "path",
+        "econ",
+        "benefit",
+        "forestTrial"
+      ]
+    },
+    "endpoint.binary": {
+      "scope": "Method",
+      "action": "Compare risks at the specified time.",
+      "why": "A fully observed yes-or-no outcome permits a direct risk contrast on a common time horizon.",
+      "papers": [
+        "targetPaper"
+      ]
+    },
+    "endpoint.value": {
+      "scope": "Method",
+      "action": "Compare means on the measurement scale.",
+      "why": "A continuous response has interpretable units. A mean contrast preserves that scale.",
+      "papers": [
+        "rlm"
+      ]
+    },
+    "endpoint.time": {
+      "scope": "Method",
+      "action": "Compare risks over a common horizon or restricted mean survival.",
+      "why": "Observation can end before the event. An analysis of observed event times alone omits censored participants.",
+      "papers": [
+        "rmst"
+      ]
+    },
+    "goal.evaluate": {
+      "scope": "Method",
+      "action": "Apply the existing model unchanged before considering updates.",
+      "why": "Changing parameters on the evaluation data obscures performance of the original model.",
+      "papers": [
+        "external",
+        "calibration"
+      ]
+    },
+    "output.risk": {
+      "scope": "Method",
+      "action": "Evaluate calibration and discrimination.",
+      "why": "A model can rank cases well while giving inaccurate probabilities.",
+      "papers": [
+        "calibration",
+        "external",
+        "performance"
+      ]
+    },
+    "output.value": {
+      "scope": "Method",
+      "action": "Quantify error in the original units.",
+      "why": "Large errors influence root mean squared error more than mean absolute error.",
+      "papers": [
+        "external",
+        "accuracy"
+      ]
+    },
+    "output.survival": {
+      "scope": "Method",
+      "action": "Assess performance at a specified horizon.",
+      "why": "Censoring affects what is known about event status at that horizon.",
+      "papers": [
+        "calSurv",
+        "competingValidation",
+        "timeScores"
+      ]
+    },
+    "validation.external": {
+      "scope": "Method",
+      "action": "Assess transport to the specified population.",
+      "why": "Case mix and measurement practice can change across settings.",
+      "papers": [
+        "external"
+      ]
+    },
+    "validation.held": {
+      "scope": "Method",
+      "action": "Report an internal holdout evaluation.",
+      "why": "A random split from a single development sample gives limited evidence about transfer.",
+      "papers": [
+        "clinical"
+      ]
+    },
+    "riskType.survival": {
+      "scope": "Method",
+      "action": "Compare predicted and observed event-free survival.",
+      "why": "Observed and predicted probabilities must use the same event definition, time and treatment of competing events.",
+      "papers": [
+        "calSurv",
+        "competingValidation"
+      ]
+    },
+    "riskType.incidence": {
+      "scope": "Method",
+      "action": "Use cumulative incidence for the event of interest.",
+      "why": "Observed and predicted probabilities must use the same event definition, time and treatment of competing events.",
+      "papers": [
+        "calSurv",
+        "competingValidation"
+      ]
+    },
+    "follow.single": {
+      "scope": "Study design",
+      "action": "Check the reference standard.",
+      "why": "At a single assessment, incomplete or selective verification may bias evaluation.",
+      "papers": [
+        "probast",
+        "spectrum"
+      ]
+    },
+    "output.class": {
+      "scope": "Evaluation",
+      "action": "Check calibration and errors by category.",
+      "why": "Class frequencies and decision costs affect summary measures.",
+      "papers": [
+        "multiclassReading",
+        "scoring"
+      ]
+    },
+    "output.ordinal": {
+      "scope": "Evaluation",
+      "action": "Evaluate ordered category probabilities and cumulative thresholds.",
+      "why": "Errors across distant categories can carry different consequences.",
+      "papers": [
+        "ordinalReading",
+        "scoring"
+      ]
+    },
+    "output.count": {
+      "scope": "Evaluation",
+      "action": "Verify exposure and evaluate count predictions.",
+      "why": "Rates and counts require different denominators.",
+      "papers": [
+        "count",
+        "countScores"
+      ]
+    },
+    "riskType.event": {
+      "scope": "Evaluation",
+      "action": "Match the event risk to the original time horizon.",
+      "why": "One minus survival gives risk for that endpoint when competing events do not preclude it.",
+      "papers": [
+        "timeScores",
+        "calSurv"
+      ]
+    },
+    "goal.explain": {
+      "scope": "Method",
+      "action": "Specify the fitted model and output to explain.",
+      "why": "An explanation describes model behaviour. It cannot establish the effect of an intervention.",
+      "papers": [
+        "interpret",
+        "rudin"
+      ]
+    },
+    "focus.local": {
+      "scope": "Method",
+      "action": "Explain a single prediction using feature attribution or a local surrogate model.",
+      "why": "SHAP depends on the reference distribution and output scale. LIME depends on how the neighbourhood is defined.",
+      "papers": [
+        "shapley",
+        "limePaper",
+        "interpret"
+      ]
+    },
+    "focus.importance": {
+      "scope": "Method",
+      "action": "Estimate how a selected score changes after permutation.",
+      "why": "Performance loss measures reliance on a feature for a particular model and dataset.",
+      "papers": [
+        "permute",
+        "groupPerm"
+      ]
+    },
+    "focus.curves": {
+      "scope": "Method",
+      "action": "Compare individual curves with their average.",
+      "why": "An average can conceal different responses across cases.",
+      "papers": [
+        "ice",
+        "alePaper"
+      ]
+    },
+    "focus.saliency": {
+      "scope": "Method",
+      "action": "Inspect attribution maps and test their sensitivity to the model.",
+      "why": "A visually plausible heatmap may persist after the learned weights are randomised.",
+      "papers": [
+        "integrated",
+        "gradCam",
+        "sanity"
+      ]
+    },
+    "inputs.omics": {
+      "scope": "Data preparation",
+      "action": "Check assay quality, scale and batch effects before combining samples.",
+      "why": "Differences between batches and repeated sampling of donors can mimic a biological signal.",
+      "papers": [
+        "batch",
+        "donor"
+      ]
+    },
+    "inputs.multimodal": {
+      "scope": "Data preparation",
+      "action": "Align sources by case and time and compare combined models with each source alone.",
+      "why": "A combined model may rely on a source that is unavailable at prediction time.",
+      "papers": [
+        "fusion",
+        "split"
+      ]
+    },
+    "goal.nlp": {
+      "scope": "Method",
+      "action": "Define the information to extract from each document.",
+      "why": "Document classification alone cannot identify mentions or link them to each other.",
+      "papers": [
+        "clinicalNLP"
+      ]
+    },
+    "textTask.entities": {
+      "scope": "Method",
+      "action": "Define entity types and boundaries.",
+      "why": "A correct document label gives no evidence that individual mentions were extracted correctly.",
+      "papers": [
+        "spanEval",
+        "clinicalNLP"
+      ]
+    },
+    "textTask.relations": {
+      "scope": "Method",
+      "action": "Define the eligible entity pairs and relation types.",
+      "why": "Recognising two mentions does not establish a relationship between them.",
+      "papers": [
+        "pureNLP"
+      ]
+    },
+    "textTask.attributes": {
+      "scope": "Method",
+      "action": "Define each attribute and its permitted values.",
+      "why": "Context can change the meaning of an entity mention.",
+      "papers": [
+        "contextNLP"
+      ]
+    },
+    "inputs.multiomics": {
+      "scope": "Data preparation",
+      "action": "Match samples and normalise each layer within training folds.",
+      "why": "Assays may differ in scale, coverage and batch structure.",
+      "papers": [
+        "multiReview",
+        "batch"
+      ]
+    }
+  },
+  "examples": {
+    "target.survival": [
+      "relapseStudy",
+      "In stage I testicular cancer, the investigators modelled both relapse status and time to relapse."
+    ],
+    "target.binary": [
+      "cultureStudy",
+      "Researchers used routine biochemical measurements to predict whether a blood culture would be positive."
+    ],
+    "follow.yes": [
+      "dengue",
+      "A dengue study restricted time-varying predictors to measurements through day 3 of fever.",
+      "binary"
+    ],
+    "inputs.omics": [
+      "transplant",
+      "Researchers used gut microbial abundances before transplantation to predict acute graft-versus-host disease.",
+      "binary"
+    ]
+  }
+}

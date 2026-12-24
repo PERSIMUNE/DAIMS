@@ -3,9 +3,8 @@
 import json
 import pandas as pd
 from daims_review import review_dataset
-from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]
-CODES = {"Pass": "P", "Fail": "F", "": "U", "Not applicable": "N"}
+from study_guide import CODES
+from evaluation.public_examples import ROOT
 
 
 def control():

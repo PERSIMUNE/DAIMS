@@ -1,0 +1,157 @@
+{
+  "platform": "Darwin arm64",
+  "python": "3.12.16",
+  "pandas": "3.1.2",
+  "flu_sha256": "c492575408412c4d94b7a6a6ef3467518afa7117953b2ff53016d0557504fde4",
+  "resources": {
+    "1000": [
+      [
+        0.477,
+        207.3
+      ],
+      [
+        0.42,
+        207.0
+      ],
+      [
+        0.427,
+        206.8
+      ]
+    ],
+    "10000": [
+      [
+        0.721,
+        215.0
+      ],
+      [
+        0.692,
+        215.1
+      ],
+      [
+        0.72,
+        215.2
+      ]
+    ],
+    "101766": [
+      [
+        3.811,
+        291.6
+      ],
+      [
+        4.012,
+        293.5
+      ],
+      [
+        3.816,
+        289.5
+      ]
+    ]
+  },
+  "patients": {
+    "code": "PFPFPPPPPPFPFPFNNNPPPNPF",
+    "rows": 101766,
+    "passed": 14,
+    "failed": 6,
+    "inapplicable": 4,
+    "ids": 71518,
+    "repeated": 16773,
+    "routes": {
+      "patterns": [
+        "describe"
+      ],
+      "predict": [
+        "class",
+        "ordinal"
+      ]
+    },
+    "results": [
+      {
+        "hold": true,
+        "title": "Reconcile the study design and dataset"
+      },
+      {
+        "hold": false,
+        "title": "Multinomial logistic regression"
+      }
+    ]
+  },
+  "encounters": {
+    "code": "PPPPPPPPPPFPFPFNNNPPPNPF",
+    "rows": 101766,
+    "passed": 16,
+    "failed": 4,
+    "inapplicable": 4,
+    "ids": 101766,
+    "repeated": 0,
+    "routes": {
+      "patterns": [
+        "describe"
+      ],
+      "predict": [
+        "class",
+        "ordinal"
+      ]
+    },
+    "results": [
+      {
+        "hold": false,
+        "title": "Multinomial logistic regression"
+      },
+      {
+        "hold": false,
+        "title": "Multinomial logistic regression"
+      }
+    ]
+  },
+  "flu": {
+    "source": "NONSENTINEL",
+    "missing": 0,
+    "interval_days": {
+      "7.0": 364
+    },
+    "first": "2018-01-01",
+    "last": "2024-12-23",
+    "projection_sha256": "a2b134c71cbab7b2d06799ce3a140ca614e77081f249602f22cf30e8f9e66d68",
+    "code": "PFPPPPPPPPFNNNFPNNNPPNPP",
+    "rows": 365,
+    "passed": 14,
+    "failed": 3,
+    "inapplicable": 7,
+    "ids": 1,
+    "repeated": 1,
+    "routes": {
+      "patterns": [
+        "describe"
+      ],
+      "forecast": [
+        "one"
+      ]
+    },
+    "results": [
+      {
+        "hold": false,
+        "title": "Last-observation forecast"
+      }
+    ]
+  },
+  "duplicate_week": {
+    "code": "PFPFPPPPPPFNNNFPNNNPPNPP",
+    "rows": 366,
+    "passed": 13,
+    "failed": 4,
+    "inapplicable": 7,
+    "ids": 1,
+    "repeated": 1,
+    "routes": {
+      "patterns": [
+        "describe"
+      ]
+    },
+    "results": [
+      {
+        "hold": true,
+        "title": "Reconcile the study design and dataset"
+      }
+    ]
+  }
+}

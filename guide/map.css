@@ -1,0 +1,135 @@
+header img {
+  width: 53px;
+  height: 46px;
+  object-fit: contain;
+}
+header > div {
+  padding-block: 11px;
+}
+#openMap {
+  margin-left: auto;
+  background: #103d60;
+  color: white;
+  border-color: #103d60;
+}
+#openMap:hover {
+  background: #036d71;
+}
+.answering {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.answering .form {
+  max-height: none;
+  overflow: visible;
+}
+details.scope {
+  margin: 12px auto 0;
+  max-width: 970px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  color: #39566a;
+}
+.scope summary {
+  width: fit-content;
+}
+.scope p {
+  max-width: 84ch;
+}
+#mapView {
+  --wire: #80a1b3;
+  --line: 2px solid var(--wire);
+  padding-top: 14px;
+}
+#mapHeading {
+  margin: 0;
+  font-size: clamp(23px, 2.4vw, 30px);
+}
+#mapView .sub {
+  font-size: 14px;
+  color: #425f71;
+  padding: 9px 0;
+}
+#mapView > .row + .row {
+  margin-top: 5px;
+}
+
+#diagram {
+  overflow: auto;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #d5e0e6;
+}
+#diagram svg {
+  width: 100%;
+  min-width: 1180px;
+  max-width: 1240px;
+  margin: auto;
+  height: auto;
+  display: block;
+}
+.route {
+  cursor: pointer;
+}
+.route:hover rect,
+.route:focus rect,
+.route[aria-current="true"] rect {
+  fill: #07527a;
+  stroke: #ad0057;
+  stroke-width: 3;
+}
+@media print {
+  #diagram svg {
+    min-width: 0;
+  }
+  #mapView button {
+    display: none;
+  }
+}
+
+#openMap[hidden] {display:none}
+#reportMap {
+  border:none;
+  background:transparent;
+  color:#075667;
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+#reportMap:hover {background:#e2f1f0}
+.route[data-suggested]:is(:focus,:hover) rect:first-of-type {
+  fill:#ad0057;
+  stroke-width:2;
+}
+.route[data-suggested]:is(:focus,:hover) rect:last-of-type {
+  fill:#b9edc9;
+  stroke:none;
+}
+.aims button:has(.suggestedAim) {
+  background:#b9edc9;
+  border-color:#123852;
+}
+.aims button:has(.suggestedAim) span {color:#123852}
+.legendDot {
+  display:inline-block;
+  vertical-align:middle;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:1px solid #123852;
+  margin-right:8px;
+  background:#b9edc9;
+  print-color-adjust:exact;
+}
+
+option.profileMatch {background:#b9edc9;color:#123852}
+.analysis .approach {padding:10px 12px;background:#f1f7f6;color:#123852;border-radius:6px}
+
+.route:is(:hover,:focus) text {fill:white}
+
+@media print {
+  #diagram { overflow: visible; border: 0 }
+  #diagram svg { width: 100%; max-height: 88vh; min-width: 0 }
+}

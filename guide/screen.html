@@ -1,0 +1,518 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAIMS · Data-centric ML/AI Guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:#142e42;font:15px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1260px;margin:auto;padding:0 3% 35px}
+header{background:#102e43;color:white}header>div{max-width:1260px;margin:auto;padding:18px 3%;display:flex;align-items:center;gap:12px}header b{font-size:21px;letter-spacing:1.6px}svg{width:33px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,37px);letter-spacing:-1.1px;line-height:1.18;margin:28px 0 8px}p{color:#40586b}button,select{font:inherit;color:inherit;background:white;border:1px solid #bdcdd6;border-radius:8px;cursor:pointer;padding:9px 13px}button:hover,select:hover{border-color:#007b80;color:#00656a}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #df6084;outline-offset:3px}button{font-weight:600;font-size:14px}button[aria-pressed=true],.primary{background:#036d71;color:white;border-color:#036d71}.primary:hover{color:white;background:#07535b}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.examples{margin:22px 0}.examples button{border-radius:24px;padding:7px 13px}.eyebrow{font-size:11px;letter-spacing:1.55px;color:#076b70;font-weight:750;text-transform:uppercase}.layout{display:grid;grid-template-columns:minmax(310px,38fr) minmax(0,62fr);gap:22px;align-items:start}.panel{background:white;border:1px solid #d5e0e6;border-radius:15px;overflow:hidden;box-shadow:0 5px 16px #0e324505}.pad{padding:22px}h2{font-size:22px;letter-spacing:-.4px;line-height:1.25}h3{font-size:16px;line-height:1.35;margin-bottom:5px}.between{justify-content:space-between}#reset{border:0;color:#00666a}select{width:100%;margin-top:7px;font-size:15px;text-overflow:ellipsis;min-height:43px}label,legend{font-weight:600;font-size:14px}fieldset{border:0;margin:0;padding:0}legend{margin-bottom:8px}.question{margin-top:19px}.muted,small{font-size:13px;color:#536879}.hint{margin-top:13px;font-size:13px;color:#52687a}.bar{height:5px;background:#e8eff3;border-radius:6px;margin:12px 0 6px}.bar div{height:100%;background:#008287;border-radius:inherit}.banner{background:#e2f4f1;padding:20px 24px;border-bottom:1px solid #cce4e0}.banner h2{margin:5px 0}.warning{background:#fff5e3;border-left:4px solid #b67713;padding:12px 14px;margin:12px 0;color:#694709}.step{display:grid;grid-template-columns:31px 1fr;gap:13px;padding:17px 0;border-bottom:1px solid #e4ebef}.num{height:29px;width:29px;border-radius:50%;background:#e2f4f1;display:grid;place-items:center;color:#07676a;font-size:13px;font-weight:750}.tools{margin:16px 0 0}.steps{padding-top:2px}summary,a{color:#00696e;cursor:pointer}details{margin-top:16px}a{display:block;margin:7px 0}footer{margin-top:20px}.tag{border-left:3px solid #cd1261;padding-left:9px}.exampleNote{color:#933254;margin-bottom:9px;font-weight:600;font-size:13px}.empty{padding:25px}.empty p{margin:7px 0 18px}.empty button{display:block;text-align:left;width:100%;margin-top:10px;padding:13px}.empty button span{font-weight:400;display:block;font-size:13px;color:#546a7a}.empty button:hover{background:#f2fbfb}.empty button b{float:right;color:#087579}.foot{margin-top:18px;font-size:13px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.pad,.banner,.empty{padding:17px}header span{display:none}.examples{gap:6px}main{padding:0 14px 28px}}
+@media print{body{background:white;font-size:11pt}button,.examples,header,#intro,.form{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;overflow:visible}.step,.warning{break-inside:avoid}details a[href^="https"]:after{content:" (" attr(href) ")"}#printanswers,.kit .tool[hidden]{display:block!important}.options,.scope,#linkbox,#notice{display:none!important}.tool a, #sources a{overflow-wrap:anywhere}}
+.kit{border:1px solid #c9dee2;background:#f6fafb;border-radius:12px;padding:15px;margin-top:18px}.kit a{font-weight:650;margin:0;display:inline}.tool{padding:10px 0;border-top:1px solid #dce8eb;font-size:14px}.tool small{float:right;color:#13586a;background:#e1f1f3;border-radius:6px;padding:2px 6px}.tool p{margin-top:4px;clear:both}.guidehelp{font-size:13px;margin:6px 0;color:#516976}.kit .row{margin:10px 0}.kit button{font-size:13px;padding:5px 10px}.examplebox{padding:12px 0 0;font-size:14px}.tool[hidden]{display:none}@media print{.tool[hidden]{display:block}.tool{break-inside:avoid}.kit a{overflow-wrap:anywhere}.kit a:after{content:" (" attr(href) ")";font-size:11px}}
+.welcome{max-width:970px;margin:auto}.options{margin:18px auto 22px}.options select{width:auto;max-width:100%;margin:0}.options #pick{color:#036d71;font-weight:650}#intro,.options,#notice,#linkbox{max-width:970px;margin-left:auto;margin-right:auto}.aims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.aims button{min-height:96px;font-size:16px}.aims span{padding:5px 16px 0 0}.attached{background:#e2f4f1;border-radius:12px;padding:12px 19px;margin:12px 0 20px}.attached button{padding:5px 9px}.question button[data-accept]{color:#056365;background:#e2f4f1;text-align:left}.form{max-height:85vh;overflow:auto}#notice{font-size:14px;color:#79410b}#notice:empty{display:none}#fields>.question:last-of-type{border-left:3px solid #087c79;padding-left:10px}.options [hidden],[hidden]{display:none}.form .hint{font-size:12px}.software summary{font-weight:bold}.software summary:hover{text-decoration:underline}@media(max-width:820px){.aims{grid-template-columns:1fr}.form{max-height:none}.aims button{min-height:74px}}@media print{.options,#notice{display:none}}
+/*MAP_CSS*/
+.questionEnd{white-space:nowrap}
+sup.cite{display:inline;font-size:.77em;line-height:0;vertical-align:super}
+.cite a{display:inline;margin:0;padding:3px 2px 3px 1px;color:#006563;font-weight:700;text-decoration:none}
+.cite a:hover,.cite a:focus-visible{text-decoration:underline;background:#d6eeeb}
+#footnotes{border-top:1px solid #cbd9df;margin:22px auto;padding:12px 0;font-size:14px}
+#footnotes summary{font-weight:600;color:#194e58;cursor:pointer}
+#footnotes ol{padding-left:28px}
+#footnotes li{overflow-wrap:anywhere;padding:10px 12px;scroll-margin-block:28px;break-inside:avoid}
+#footnotes li:focus{background:#e8f4f3;outline:2px solid #26746c;border-radius:6px}
+#footnotes p{margin:4px 0;color:#435968}
+#footnotes a{color:#065e78;display:block;width:fit-content;margin:4px 0}
+#footnotes a.back{font-size:13px;margin-top:8px}
+@media print{#footnotes .back{display:none}#footnotes ol{display:block}}
+.methodSummary{margin:16px 0 0}.notes h3{margin:17px 0 4px}.notes p{margin:4px 0}.steps>details{border-top:1px solid #dfe7ea;padding-top:12px}.steps>details>summary{font-weight:600}
+.analysis p{margin:8px 0 12px;line-height:1.55}.analysis .approach+.approach{margin-top:14px}.analysis strong{color:#194e58}
+#footnotes a.back[hidden]{display:none}
+.reportConnection{color:#315f5b;font-size:.92rem;margin:6px 0}.reportConnection button{padding:5px 10px;font-size:inherit}@media print{#linkbox{display:none}}
+.question .muted{font-size:13px;font-weight:400}
+.dataAdvice{margin-top:1.2rem;padding-top:1rem;border-top:1px solid #d5e0df}.dataAdvice summary{font-weight:650;color:#286665;cursor:pointer}.dataAdvice[open] summary{margin-bottom:1rem}
+.scope{border-top:1px solid #cbd9df;margin:22px auto;padding:12px 0;font-size:14px;color:#435968}.scope summary{cursor:pointer;color:#286665;font-weight:650}.scope p{margin:10px 0 0;max-width:90ch;line-height:1.55}
+.analysis .approach > a{display:inline;margin:0;font-weight:600;overflow-wrap:anywhere;text-underline-offset:2px}
+/* Shared layout for study controls and results */
+#intro h1{font-size:clamp(24px,3vw,33px);line-height:1.2;text-wrap:balance}
+.options{gap:10px;margin:16px auto 18px}
+.options select{flex:1 1 210px;min-width:0}
+.options button,.options select{min-height:44px}
+.options #reset{order:5}
+#fields fieldset>.row{align-items:stretch}
+#fields fieldset button[data-question]{text-align:left;line-height:1.4;min-height:44px}
+#fields fieldset button[data-question]:not([data-question=compete]){flex:1 1 100%}
+#fields fieldset button[data-question=compete]{flex:1;text-align:center}
+#fields fieldset button[data-mode]{min-height:44px}
+#fields>.question:last-of-type{border:0;padding-left:0}
+#fields .questionEnd{white-space:normal}
+sup.cite{margin-left:.22em;white-space:nowrap;font-size:11px;color:#516976;letter-spacing:0}
+.cite a{font-weight:550;color:#366365;padding:3px 1px}
+#results,#study{scroll-margin-top:12px}
+.banner{padding:14px 20px}
+.steps>.analysis{border-top:0;padding-top:0}
+.steps>.software{margin-top:16px;padding:12px 0 0}
+.steps>.software summary,.steps>.analysis summary{font-size:16px;color:#175b60}
+.kit{margin-top:10px;padding:12px}
+.kit .row{margin:0 0 10px}
+.tools button{min-height:42px}
+.form{max-height:none;overflow:visible}
+#fitChart,.jump,.editStudy{display:none}
+.route[data-suggested]:is(:focus,:hover) text{fill:#123852}
+.route[data-suggested]:is(:focus,:hover) rect:last-of-type{fill:#b9edc9;stroke:#8c1644;stroke-width:2}
+@media screen and (max-width:1150px){
+ #fitChart{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;color:#245964;font-size:15px}
+ #fitChart input{width:18px;height:18px;margin:0;accent-color:#286668}
+ #overview:has(#fitChart input:checked) #diagram svg{min-width:0}
+ #diagram{max-width:100%;overscroll-behavior-x:contain}
+}
+@media screen and (min-width:1151px){#diagram svg{min-width:0}}
+@media screen and (max-width:820px){
+ #intro{margin-top:16px}
+ .options{gap:8px;margin:12px auto}
+ .options #cases{order:-1;flex:1 1 100%;width:100%}
+ .options button{flex:1 1 auto;padding:9px 10px;font-size:14px}
+ .reportConnection{margin:8px 0 14px;gap:6px}
+ .reportConnection>.row{gap:2px}
+ #reportMap{padding-left:0}
+ .form .jump:not([hidden]){display:block;width:100%;margin:16px 0 0;min-height:44px}
+ .banner .editStudy{display:inline-block;background:transparent;color:#18575a;border:0;text-decoration:underline;padding:4px 0;margin:0;font-size:14px}
+ #study h2,.banner h2{font-size:21px}
+ .tools{gap:6px}
+ .tools button{flex:1 1 auto;padding:9px 10px}
+ .question select{font-size:16px}
+}
+@media screen and (max-width:480px){
+ .options #pick,.options #openMap{flex:1 1 44%;font-size:13px;padding:8px 5px}
+ .options #reset{flex:0 0 auto}
+ .options #pick:has(~ #reset:not([hidden])){flex-basis:100%}
+ .options:has(#openMap[hidden]) #pick{flex:1 1 auto}
+ #mapHeading{font-size:20px}
+ #mapView [data-map=close]{padding:9px 10px;font-size:13px}
+}
+</style>
+<header><div><img alt="" src="data:image/svg+xml;base64,__LOGO__"><b>DAIMS</b><span>Datasheets for Artificial Intelligence and Medical Datasets</span></div></header>
+<main>
+<section id="mapView" hidden aria-labelledby="mapHeading">
+<div class="row between"><h1 id="mapHeading" tabindex="-1">Study design flowchart</h1><div class="row"><button class="primary" data-map="close">Back to guide</button></div></div>
+<div id="overview"><p class="sub" id="mapHint"></p><label id="fitChart"><input type="checkbox" aria-controls="diagram">Fit entire flowchart to screen</label><div id="diagram" tabindex="0" role="region" aria-labelledby="mapHeading"></div></div>
+
+</section>
+<div id="guideView">
+<div id="intro"><h1>Data-centric ML/AI Guide</h1><p>Choose a study objective or import your DAIMS checklist.</p></div>
+<div class="row options">
+<button id="pick">Import checklist (.xlsx)</button><input id="upload" type="file" accept=".xlsx" hidden>
+<button id="current" hidden>Reconnect current checklist</button>
+<select id="cases" aria-label="Try an example"></select>
+<button id="reset">Reset</button>
+<button id="openMap" data-map="open" aria-controls="mapView">Study design flowchart</button>
+</div>
+<div id="notice" role="status"></div>
+<div id="linkbox" aria-live="polite"></div>
+<div class="layout" id="workspace">
+<section class="panel pad form" id="study" tabindex="-1"><h2>Study design</h2><div id="fields"></div><button id="jump" class="jump primary" data-jump="results" hidden>View recommendations ↓</button></section>
+<section class="panel" id="results" tabindex="-1"></section>
+</div>
+<details id="footnotes" hidden><summary>Relevant references</summary><ol id="sources"></ol></details>
+<details class="scope"><summary>Scope and limitations</summary>
+<p>DAIMS provides methodological guidance for clinical machine learning and artificial intelligence studies. It covers study design, data preparation, analysis and evaluation.</p>
+<p>The list of suggested approaches and software tools is not exhaustive. Assess each recommendation against your research question, available data and intended application.</p>
+<p>Pretrained models are research examples. Check input compatibility, licensing, data governance and possible overlap with pretraining data. Fix prompts and model settings before testing. Evaluate performance in the intended population.</p></details>
+</div>
+</main>
+<script>
+/*RULES*/
+/*IMPORT*/
+const $=id=>document.getElementById(id);
+const hints={
+ patterns:"Which features, groups or lower-dimensional representations emerge from the data?",
+ explain:"Which inputs contribute to predictions, and how stable are the explanations?",
+ predict:"What label, value or risk should the model predict for each case?",
+ forecast:"What values come next in an ordered series?",
+ detect:"Which observations, episodes or shifts merit review?",
+ vision:"Where are the target regions, objects or landmarks?",
+ nlp:"Which entities, relationships or attributes appear in the text?",
+ effect:"How would outcomes differ under alternative interventions?",
+ evaluate:"How well does a fixed model perform in another sample?"
+};
+let binaryPrefilled=false;
+let state={},example="",last=null,source="",imported=null,serial=0;
+const demoProfiles=/*DEMOS*/;
+const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
+// Snapshots checked against fresh exports in guide/test.js.
+const demoScreens={infection:"NNCANNCACACACPCACA",ward:"CANNNNNNCACANNCACA",starter:"NNNNNNUNCPCACPCPCA",repeated:"NNNNNNUNCACANNCPCA"};
+const liveScreens="__SCREENS__";
+const liveCode="__STATUS_ONLY__";
+const liveHints="__REPORT_HINTS__";
+const publicReports=/*PUBLIC_REPORTS*/;
+const demoReports={clinic:"infection",beds:"ward",admissions:"admissions",flunet:"flunet"};
+const exampleGroups=[
+ ["Examples with DAIMS Checklist",["clinic","admissions","flunet"]],
+ ["Other study examples",["relapse","phenotype","monitor","scan","extract","effects","validation","attribution"]]
+];
+const choices={admissions:"Hospital readmissions checklist",flunet:"Danish influenza checklist",infection:"Clinic visits checklist",ward:"Ward occupancy checklist",starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
+$("current").hidden=!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
+const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
+const demoDecisions={infection:"PPPPPPPPPPPPPPPNPNPPPUPP",ward:"PPPPPPPPPPPNNNPPNNNPPNPP",starter:"PPPPPPPPPFPFPNPNNNUUPUUP",repeated:"PUPFPPPPPPPPPNPNNNUPPNUP"};
+for(const [key,report] of Object.entries(publicReports)){
+ demoProfiles[key]=report.profile;
+ demoDecisions[key]=report.code;
+ demoScreens[key]=report.screens;
+}
+function codeNow(){return imported?.code||demoDecisions[source]||presets[source]||""}
+function screeningRows(){
+ const codes=imported?.screens||demoScreens[source];
+ if(!/^(?:NN|UN|[FC][AP]){9}$/.test(codes))return [];
+ const labels=["Date format","Decimal notation","Script and language","Approved codes","Units and label case","Finite values and date order","Missing markers or reason labels","Identifiers and predictor timing","Potential identifiers"];
+ return labels.map((label,i)=>({
+  check:i+16,label,
+  result:({F:"Flagged",C:"No flag detected",U:"Not assessed",N:"Not applicable"})[codes[i*2]],
+  coverage:({A:"Rule applied",P:"Partial",N:"None"})[codes[i*2+1]]
+ }));
+}
+function linked(){
+ const codes=codeNow();
+ $("current").hidden=source==="live"||!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
+ const showMapLink=!!codes && Object.keys(profileRoutes(activeProfile())).length>0;
+ $("openMap").hidden=showMapLink;
+ if(!codes){$("linkbox").innerHTML="";return}
+ const z=activeProfile();
+ let routes="";
+ if(!state.goal){
+  const options=profileRoutes(z).predict||[];
+  if(options.length){
+   const names={binary:"Binary prediction",class:"Unordered categories",ordinal:"Ordered categories",continuous:"Continuous measurement",count:"Event count",survival:"Time to event"};
+   routes='<div class="row"><span>Possible prediction tasks</span>'+options.map(k=>button("proposal",k,names[k])).join("")+'</div>';
+  }else if(z && (z.outcomes===0 || z.missingOutcomes===z.rows || z.classes===1)){
+   routes=button("proposal","describe","Explore distributions");
+  }
+ }
+ if(last?.hold && z?.uniqueIDs>1 && z?.repeatedIDs && selections(state,"unitSplit").includes("new")){
+  routes=button("accept","repeat","Confirm repeated observations per case");
+ }
+ const mapLink=showMapLink?'<button id="reportMap" data-map="open" aria-controls="mapView">View potentially relevant analyses →</button>':"";
+ $("linkbox").innerHTML='<div class="row between reportConnection"><div class="row"><span>'+choices[source]+' connected</span>'+mapLink+'</div><button data-unlink="yes">Remove report</button></div>'+routes;
+}
+function attach(info,type){
+ if(example||imported||source){state={};example="";binaryPrefilled=false}
+ imported=info;source=type;
+ if(state.goal==="predict"&&!state.target)state=startObjective(state);
+ $("notice").textContent="";
+ draw()
+}
+$("pick").onclick=()=>$("upload").click();
+$("upload").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const token=++serial;e.target.value="";
+ $("notice").textContent="Checking workbook…";
+ try{
+  if(!/\.xlsx$/i.test(file.name)||file.size>8388608)throw Error();
+  const info=await readReport(await file.arrayBuffer());
+  if(serial===token)attach(info,"file");
+ }catch(err){
+  if(serial===token)$("notice").textContent="Import unsuccessful. Export a new DAIMS Checklist (.xlsx, up to 8 MB) with the DAIMS Checklist and References sheets. Older reports are unsupported. Your current plan is unchanged.";
+ }
+};
+$("current").onclick=()=>{
+ if(!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode))return;
+ const [target,ids]=liveHints.split(",");
+ serial++;attach({code:liveCode,target,ids,profile:liveProfile,screens:liveScreens},"live")
+};
+if(/^[PFUN]{15}[PFURN]{9}$/.test(liveCode)){
+ const [target,ids]=liveHints.split(",");
+ imported={code:liveCode,target,ids,profile:liveProfile,screens:liveScreens};source="live"
+}
+function activeProfile(){return imported?.profile||demoProfiles[source]||null}
+function clearReport(){
+ if(binaryPrefilled){delete state.target;state=visible(state)}
+ binaryPrefilled=false;serial++;imported=null;source="";$("notice").textContent="";
+}
+function exampleLoad(k){
+ if(!Object.hasOwn(examples,k))return;
+ clearReport();example=k;source=demoReports[k]||"";
+ state=visible(examples[k][1]);draw();
+ $("results").focus({preventScroll:true});if(window.innerWidth<=820)$("results").scrollIntoView()
+}
+$("cases").onchange=e=>exampleLoad(e.target.value);
+function hintFor(k){
+ if(!source)return "";
+ const z=activeProfile();
+ if(z&&"eventRows" in z&&k==="target")return '<p class="hint">Verify event coding, time origin and duration before selecting time to event.</p>';
+ if(k==="target" && (!z || z.missingOutcomes!==z.rows)){
+  if(imported?.target==="two_levels" && (!z || profileRoutes(z).predict?.includes("binary")))return button("accept","binary","Confirm binary outcome at the intended time");
+  if(imported?.target==="numeric" && profileRoutes(z).predict?.includes("continuous"))return button("accept","continuous","Confirm continuous measurement");
+  if(imported?.target==="many_levels" && !z?.caseConflicts)return '<p class="hint">The report suggests several categories. Choose ordered or unordered.</p>'
+ }
+ if(k==="inputs"&&z?.predictors>0&&z.missingCells<z.predictors*z.rows&&!state.inputs?.length)return button("accept","table","Include the checked table as predictors");
+ if(k==="unitSplit"&&state.goal!=="forecast"&&z?.uniqueIDs!==1&&(z?.repeatedIDs>0||imported?.ids==="repeated")&&!selections(state,k).includes("repeat"))return button("accept","repeat","Confirm repeated observations per case");
+ return ""
+}
+function modelText(text,models=[],markdown=false){
+ for(const {label,url} of models){
+  text=text.replace(label,markdown?"["+label+"]("+url+")":'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+ }
+ return text;
+}
+function analysisDetails(p){
+ if(!p.options.length)return "";
+ const rows=p.options.map(({name,text,keys,models},idx)=>{
+  const numbers=[...new Set(keys.map(key=>bibliography.get(refs[key][1]).number))].sort((a,b)=>a-b);
+  const links=numbers.map(i=>'<a id="option-'+i+'-'+idx+'" href="#note-'+i+'">'+i+'</a>');
+  const cite=links.length?'<sup class="cite">['+links.join(", ")+']</sup>':"";
+  return '<p class="approach"><strong>'+name+'</strong><br>'+modelText(text,models)+cite+'</p>';
+ }).join("");
+ return '<details class="analysis" open><summary>Analysis options</summary>'+rows+'</details>';
+}
+function startObjective(initial){
+ const z=activeProfile();
+ binaryPrefilled=initial.goal==="predict" && !initial.target &&
+    profileRoutes(z).predict?.includes("binary")===true &&
+    z.missingOutcomes===0 && z.smallestClass>1 && !z.numericOutcome;
+ return binaryPrefilled?{...initial,target:"binary"}:initial;
+}
+function change(k,v){
+ if(k==="goal"){state=startObjective({goal:v});example=""}
+ if(example && (k==="inputs" || state[k]!==v))example="";
+ if(k==="target")binaryPrefilled=false;
+ if(k==="series" && state.series!==v){delete state.unitSplit;}
+ if(k==="inputs"){if(state.inputs?.includes(v))delete state.inputs;else state.inputs=[v]}
+ else state[k]=v;
+ state=visible(state);
+ draw();
+}
+function paperLink(p){
+ return '<a target="_blank" rel="noopener noreferrer" href="'+p.url+'">'+p.label+' ↗</a>';
+}
+function toolCards(p){
+ if(!p.tools.length)return "";
+ const langs=["All","Python","R","Model card"].filter(l=>l==="All"||p.tools.some(t=>t.language.includes(l)));
+ const filters=langs.length>2 && p.tools.some(t=>!t.language.includes("R")||!t.language.includes("Python"))?'<div class="row">'+langs.map(l=>'<button data-lang="'+l+'" aria-pressed="'+(l==="All")+'">'+l+'</button>').join("")+'</div>':"";
+ return '<section class="kit">'+filters+p.tools.map(t=>'<div class="tool" data-language="'+t.language+'"><small>'+t.language+'</small><a target="_blank" rel="noopener noreferrer" href="'+t.url+'">'+t.name+' ↗</a><p>'+t.why+'</p>'+'</div>').join("")+'</section>'
+}
+/*MAP_JS*/
+function questionTip(s,k){
+ if(k==="goal")return "";
+ if(k==="inputs")return tips.inputs;
+
+ if(k==="unit"&&s.unit&&s.unit!=="row")return "";
+
+
+ return tips[k]||"";
+}
+function questionPapers(q){
+ if(q.optional&&!state[q.k])return [];
+ const values=q.k==="inputs"?state.inputs||[]:selections(state,q.k);
+ const chosen=values.map(value=>contrast(q,value,state)).filter(Boolean);
+ const links=chosen.length?chosen.flatMap(x=>x.example?[...x.papers,x.example]:x.papers):literature.rules[q.k][2].map(paper);
+ return links;
+}
+// Number each publication once in first-citation order for the current plan.
+const bibliography=new Map(),questionNumbers=new Map();
+function indexReferences(shown,p){
+ bibliography.clear();
+ questionNumbers.clear();
+ function add(source,k){
+  if(!bibliography.has(source.url))bibliography.set(source.url,{...source,number:bibliography.size+1,first:k});
+  return bibliography.get(source.url).number;
+ }
+ for(const q of shown){
+  const numbers=new Set(questionPapers(q).map(source=>add(source,q.k)));
+  questionNumbers.set(q.k,[...numbers].sort((a,b)=>a-b));
+ }
+ if(p){
+  for(const key of p.sources)add(paper(key));
+  for(const group of p.decisionReading)for(const source of group.papers)add(source);
+  for(const {reading} of p.tools)if(reading&&!isApplication(reading))add(reading);
+ }
+ return [...bibliography.values()].map(item=>{
+  const back=item.first?'<a class="back" href="#cite-'+item.first+'-'+item.number+'">↑ Back to question</a>':"";
+  return '<li id="note-'+item.number+'" tabindex="-1">'+paperLink(item)+(back||'<a class="back" hidden>↑ Back to analysis</a>')+'</li>';
+ }).join("");
+}
+function jumpToNote(e){
+ const link=e.target.closest('a[href^="#note-"],a[href^="#cite-"],a[href^="#option-"]');
+ if(!link)return;
+ const target=$(link.hash.slice(1));
+ if(!target)return;
+ e.preventDefault();
+ if(link.id.startsWith("cite-")||link.id.startsWith("option-")){
+  const back=target.querySelector(".back");
+  back.hidden=false;
+  back.textContent=link.id.startsWith("option-")?"↑ Back to analysis":"↑ Back to question";
+  back.setAttribute("href","#"+link.id);
+ }
+ for(let section=target.closest("details");section;section=section.parentElement?.closest("details"))section.open=true;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:"center"});
+}
+$("fields").onclick=jumpToNote;
+$("results").onclick=jumpToNote;
+$("footnotes").onclick=jumpToNote;
+function renderQuestion({k,label,choices},n){
+ const links=(questionNumbers.get(k)||[]).map(i=>'<a id="cite-'+k+'-'+i+'" href="#note-'+i+'" aria-label="Reference '+i+' for question '+n+'">'+i+'</a>');
+ const citation=links.length?'<sup class="cite">['+links.join(", ")+']</sup>':"";
+ // Keep the last word, question mark and citation together even in narrow columns.
+ const heading=label.replace(/\S+\?/,word=>'<span class="questionEnd">'+word+citation+'</span>');
+ const value=state[k];
+ const buttons=k==="inputs" || Object.keys(choices).length<=4;
+ const routes=k==="goal"?profileRoutes(activeProfile()):{};
+ let body;
+ if(buttons){
+ const option=([v,title])=>{
+ const pressed=k==="inputs"?state.inputs?.includes(v):value===v;
+ const attr=k==="inputs"?'data-mode="'+v+'"':'data-question="'+k+'" data-value="'+v+'"';
+ return '<button id="'+(k==="inputs"?"mode":k+"-option")+'-'+v+'" '+attr+' aria-pressed="'+!!pressed+'">'+title+'</button>';
+ };
+ const items=Object.entries(choices);
+ const group=list=>'<div class="row">'+list.map(option).join("")+'</div>';
+ body='<fieldset><legend>'+heading+'</legend>';
+ body+=group(items);
+ body+='</fieldset>';
+ }else{
+ body='<label for="'+k+'">'+heading+'</label><select id="'+k+'">'+'<option value="">Select an answer</option>'+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+(Object.hasOwn(routes,v)?' class="profileMatch"':'')+'>'+t+'</option>').join("")+'</select>';
+ }
+ if(k==="target"&&binaryPrefilled)body+='<small class="hint">Suggested from two observed outcome categories. Change if needed.</small>';
+ const help=!value&&questionTip(state,k);
+ return '<div class="question" '+(buttons?'id="'+k+'" tabindex="-1"':'')+'>'+body+(help?'<p class="guidehelp">'+help+'</p>':'')+(!state[k]?hintFor(k):"")+'</div>';
+}
+function renderPlanFields(qs){
+ const answered=q=>!!state[q.k];
+ const first=qs.findIndex(q=>!answered(q));
+ const shown=first<0?qs:qs.slice(0,first+1);
+ $("footnotes").hidden=!state.goal;
+ $("footnotes").open=false;
+ $("sources").innerHTML=indexReferences(state.goal?shown:[],last);
+ const core=qs.filter(q=>!q.optional);
+ const progress=core.filter(answered).length;
+ const extra=shown.find(q=>q.optional);
+ const data=extra ? '<details class="dataAdvice" '+(state.inputs?'open':'')+'><summary>Tailor the plan to your data'+(state.inputs?' · '+modes[state.inputs[0]]:'')+'</summary>'+renderQuestion(extra,core.length+1)+'</details>' : "";
+ return '<div class="bar"><div style="width:'+100*progress/core.length+'%"></div></div><div class="muted">'+progress+' of '+core.length+' questions answered</div>'+shown.filter(q=>!q.optional).map((q,i)=>renderQuestion(q,i+1)).join("")+data;
+}
+function draw(){
+ $("cases").innerHTML='<option value="">Try an example…</option>'+exampleGroups.map(([group,keys])=>
+  '<optgroup label="'+group+'">'+keys.map(k=>
+   '<option value="'+k+'" '+(k===example?'selected':'')+'>'+examples[k][0]+'</option>'
+  ).join("")+'</optgroup>'
+ ).join("");
+ $("study").hidden=!state.goal;
+ $("workspace").className=state.goal?"layout":"welcome";
+ $("reset").hidden=!state.goal&&!source;
+ const qs=questions(state);
+ last=report(state,codeNow(),activeProfile());
+ $("jump").hidden=!last;
+ $("jump").textContent=last?.hold?"Review checklist conflict ↓":"View recommendations ↓";
+ $("fields").innerHTML=renderPlanFields(qs);
+ linked();
+ if(last?.checklist)last.checklist.source=choices[source];
+ $("results").hidden=!!state.goal&&!last;
+ if(state.goal&&!last){$("workspace").className="answering";$("results").innerHTML="";return}
+ if(!state.goal){
+ const routes=profileRoutes(activeProfile());
+ $("results").innerHTML='<div class="empty"><h2>What is the primary objective of your study?</h2>'+(Object.keys(routes).length?'<small><span class="legendDot" aria-hidden="true"></span>Highlighted questions may be relevant to your dataset</small>':'')+'<div class="aims">'+Object.entries(goals).map(([k,v])=>button("goal",k,(Object.hasOwn(routes,k)?'<b class="suggestedAim" aria-label="Suggested by dataset profile"></b>':'<b>→</b>')+v+'<span>'+hints[k]+'</span>')).join("")+'</div></div>';return}
+ $("results").innerHTML=renderResult(last);
+}
+function resultSteps(p){
+ const issues=p.steps.filter(([name])=>name==="Resolve this first");
+ return issues.length?issues:p.steps;
+}
+function isApplication(source){
+ return source && Object.values(literature.examples).some(([key])=>refs[key][1]===source.url);
+}
+function answerCitations(p){
+ return questions(p.decisions).filter(q=>p.decisions[q.k]).map(q=>{
+  const numbers=questionNumbers.get(q.k);
+  return numbers?.length?" ["+numbers.join(", ")+"]":"";
+ });
+}
+// Presentation order is shared by the screen and both exports.
+function planView(p){
+ return p.hold?{...p,steps:resultSteps(p)}:{...p,title:"Recommended approaches",steps:[]};
+}
+function renderResult(plan){
+ const p=planView(plan);
+ const marks=answerCitations(p);
+ const main=p.steps;
+ const summary=main.map(([,text])=>{
+   const prefix=p.title+". ";
+   return '<p class="methodSummary">'+(text.startsWith(prefix)?text.slice(prefix.length):text)+'</p>';
+ }).join("");
+ const software=p.tools.length?'<details class="software" open><summary>Relevant software tools ('+p.tools.length+')</summary>'+toolCards(p)+'</details>':"";
+ return '<div class="banner">'+(p.hold?'<div class="eyebrow">Provisional analysis plan</div>':'')+'<h2>'+p.title+'</h2><button class="editStudy" data-jump="study">Edit answers ↑</button></div><div class="pad steps"><div id="printanswers" hidden>'+p.answers.map(([a,b],i)=>'<p>'+a+marks[i]+' · '+b+'</p>').join("")+'</div>'+summary+p.warnings.map(t=>'<div class="warning">'+t+'</div>').join("")+analysisDetails(p)+software+'<div class="row tools"><button class="primary" data-save="md" title="Save plan as Markdown (.md)" aria-label="Save plan as Markdown">Save plan</button><button data-save="json" title="Export decisions as JSON (.json)" aria-label="Export decisions as JSON">Export</button><button data-print="yes">Print</button></div></div>';
+}
+function download(format){
+ if(!last)return;
+ const {steps,illustration,decisionReading,answerReasons,evidence,sources,tools,...rest}=planView(last);
+ const p={...rest,tools:tools.map(t=>isApplication(t.reading)?{...t,reading:null}:t),example:example?examples[example][0]:"",steps,
+  checklist:last.checklist?{...last.checklist,actions:last.checklist.actions.map(([n,t,f])=>[n,t,f])}:null,
+  sources:sources.map(k=>refs[k]),
+  decisionReading:decisionReading.map(({id,topic,papers})=>({id,topic,papers})),
+  answerReasons:answerReasons.map(({id,question,answer,papers,example})=>({id,question,answer,papers:example?[...papers,{label:example.label,url:example.url}]:papers}))};
+ if(p.checklist && screeningRows().length)p.checklist.screens=screeningRows();
+ p.references=Array.from(bibliography.values(),({number,label,url})=>({number,label,url}));
+ const marks=answerCitations(p);
+ const md=["# DAIMS · "+p.title,...(p.hold?["**Provisional analysis plan**"]:[]),...(p.example?[p.example]:[]),...p.steps.map(([,text])=>text),
+  ...p.warnings.map(x=>"> "+x),
+  ...(p.options.length?["## Analysis options",...p.options.map(({name,text,keys,models})=>"- **"+name+"** "+modelText(text,models,true)+(keys.length?" ["+keys.map(key=>bibliography.get(refs[key][1]).number).sort((a,b)=>a-b).join(", ")+"]":""))]:[]),
+  "## Study design",...p.answers.map(([a,b],i)=>"- "+a+marks[i]+" · "+b),
+  ...(p.tools.length?["## Relevant software tools",...p.tools.map(t=>"- ["+t.name+"]("+t.url+") ("+t.language+") · "+t.why)]:[]),
+  "## References",...p.references.map(({number,label,url})=>number+". ["+label+"]("+url+")")].join("\n\n");
+ const url=URL.createObjectURL(new Blob([format==="md"?md:JSON.stringify(p,null,2)],{type:format==="md"?"text/markdown;charset=utf-8":"application/json"}));
+ let a=document.createElement("a");a.href=url;a.download="DAIMS-"+state.goal+"."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+$("fields").onchange=e=>{const k=e.target.id,done=!!last;
+ change(k,e.target.value);
+ if(last&&!done){
+   $("results").focus({preventScroll:true});
+   $("results").scrollIntoView({block:"start"});
+ }else $(k)?.focus({preventScroll:true})};
+function focusField(k){const field=$(k==="inputs"?"mode-table":k);const a=field?.querySelector?.("button")||field;a?.focus();a?.scrollIntoView({block:"center"})}
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches?.(".route")){e.preventDefault();mapClick(e.target.dataset)}});
+document.addEventListener("click",e=>{
+ let b=e.target.closest("button, .route");if(!b)return;let d=b.dataset;
+ if(d.jump){
+  const destination=$(d.jump);
+  destination.focus({preventScroll:true});
+  destination.scrollIntoView({block:"start"});return
+ }
+ if(d.map||d.branch){mapClick(d);return}
+ if(d.lang){
+  document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lang===d.lang)));
+  document.querySelectorAll("[data-language]").forEach(x=>x.hidden=d.lang!=="All"&&!x.dataset.language.includes(d.lang));
+ }
+ if(d.proposal && !state.goal && imported){
+  if(d.proposal==="describe" && activeProfile() && (activeProfile().outcomes===0 || activeProfile().classes===1 || activeProfile().missingOutcomes===activeProfile().rows))state={goal:"patterns",explore:"describe"};
+  else if(profileRoutes(activeProfile()).predict?.includes(d.proposal))state={goal:"predict",target:d.proposal};
+  else return;
+  draw();
+  const next=questions(state).find(q=>!state[q.k]);
+  if(next)focusField(next.k);
+ }
+ if(d.unlink){clearReport();example="";draw()}
+ if(d.accept){const k=d.accept==="repeat"?"unitSplit":d.accept==="table"?"inputs":"target";change(k,d.accept)}
+ if(d.case)exampleLoad(d.case);
+ if(d.goal){
+ change("goal",d.goal);
+ focusField(questions(state)[1].k)
+}
+ if(d.question){
+ const k=d.question,v=d.value;
+ change(k,v);
+ $(k+"-option-"+v)?.focus({preventScroll:true});
+ if(last?.hold)$("results").scrollIntoView({block:"start"});
+ }
+ if(d.mode){
+ change("inputs",d.mode);
+ const control=$("mode-"+d.mode);
+ if(control){const group=control.closest?.("details");if(group)group.open=true;control.focus({preventScroll:true})}
+}
+
+ if(d.save)download(d.save);
+ if(d.print){
+ const panels=[...document.querySelectorAll("#results details:not([open]),#footnotes:not([open])")];
+ panels.forEach(x=>x.open=true);
+ window.addEventListener("afterprint",()=>panels.forEach(x=>x.open=false),{once:true});
+ window.print()
+ }
+ if(b.id==="reset"){clearReport();state={};example="";draw();focusField("goal")}
+
+});
+draw();
+if(window.location?.hash==="#map"||/*OPEN_MAP*/false)mapView(true);
+</script></html>

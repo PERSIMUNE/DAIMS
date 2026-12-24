@@ -1,0 +1,161 @@
+// Narrow reader for DAIMS Excel exports. No workbook content is inserted as HTML.
+const expectedItems = DAIMS_EXPECTED_ITEMS;
+async function readReport(buffer) {
+  const bad = () => {
+    throw Error("Choose a new DAIMS Checklist export with 24 items and a References sheet.");
+  };
+  const bytes = new Uint8Array(buffer),
+    dv = new DataView(bytes.buffer);
+  const u16 = (i) => dv.getUint16(i, true),
+    u32 = (i) => dv.getUint32(i, true);
+  if (bytes.length > 8388608 || bytes.length < 22) bad();
+  let i = bytes.length - 22;
+  while (i >= 0 && i >= bytes.length - 65557 && u32(i) !== 0x06054b50) i--;
+  if (i < 0 || u32(i) !== 0x06054b50 || u16(i + 10) > 200) bad();
+  const decode = (b) => new TextDecoder().decode(b);
+  const entries = new Map();
+  let pos = u32(i + 16);
+  for (let j = 0; j < u16(i + 10); j++) {
+    if (u32(pos) !== 0x02014b50) bad();
+    let n = u16(pos + 28),
+      name = decode(bytes.subarray(pos + 46, pos + 46 + n));
+    if (entries.has(name)) bad();
+    entries.set(name, pos);
+    pos += 46 + n + u16(pos + 30) + u16(pos + 32);
+  }
+  async function xml(name) {
+    const n = entries.get(name);
+    if (n === undefined) bad();
+    const a = u32(n + 42),
+      size = u32(n + 24),
+      method = u16(n + 10),
+      len = u32(n + 20);
+    if (u32(a) !== 0x04034b50 || size > 4194304 || u16(n + 8) & 1) bad();
+    let start = a + 30 + u16(a + 26) + u16(a + 28),
+      part = bytes.subarray(start, start + len);
+    if (method === 8) {
+      if (typeof DecompressionStream === "undefined")
+        throw Error("Please use a current browser with ZIP decompression support.");
+      let reader = new Blob([part]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+      part = new Uint8Array(size);
+      let offset = 0;
+      while (true) {
+        let { done, value } = await reader.read();
+        if (done) break;
+        if (offset + value.length > size) {
+          await reader.cancel();
+          bad();
+        }
+        part.set(value, offset);
+        offset += value.length;
+      }
+      if (offset !== size) bad();
+    } else if (method !== 0 || part.length !== size) bad();
+    let crc = -1;
+    for (const b of part) {
+      crc ^= b;
+      for (let t = 0; t < 8; t++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    if (~crc >>> 0 !== u32(n + 16)) bad();
+    const s = decode(part);
+    if (/<!DOCTYPE|<!ENTITY/i.test(s)) bad();
+    return s;
+  }
+  const unesc = (v) =>
+    v
+      .replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, u) =>
+        String.fromCodePoint(u[0] === "x" ? parseInt(u.slice(1), 16) : +u),
+      )
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&apos;", "'")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&amp;", "&");
+  const textOf = (x) =>
+    Array.from(x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g), (m) => unesc(m[1])).join("");
+  const strings = entries.has("xl/sharedStrings.xml")
+    ? Array.from((await xml("xl/sharedStrings.xml")).matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g), (m) =>
+        textOf(m[1]),
+      )
+    : [];
+  async function sheet(num) {
+    const tab = await xml("xl/worksheets/sheet" + num + ".xml"),
+      rows = new Map();
+    for (const [, attrs, content] of tab.matchAll(/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const address = /\br="([A-H])(\d+)"/.exec(attrs);
+      if (!address || !content) continue;
+      let [, col, r] = address;
+      if (+r > 500) bad();
+      if (!rows.has(+r)) rows.set(+r, {});
+      let row = rows.get(+r);
+      if (Object.hasOwn(row, col)) bad();
+      if (/<f\b/.test(content)) {
+        bad();
+      }
+      let raw = /<v>([^<]*)<\/v>/.exec(content)?.[1] || "";
+      row[col] =
+        (/\bt="s"/.test(attrs)
+          ? strings[+raw]
+          : /\bt="inlineStr"/.test(attrs)
+            ? textOf(content)
+            : unesc(raw)
+        )?.trim() || "";
+    }
+    return rows;
+  }
+  const workbook = await xml("xl/workbook.xml");
+  const names = Array.from(workbook.matchAll(/<sheet\s+[^>]*?\bname="([^"]+)"/g), m => m[1]);
+  if (names.join("|") !== "DAIMS Checklist|References") bad();
+  const rows = await sheet(1);
+  const payload = rows.get(30);
+  if (payload?.A !== "DAIMS-guide-v1" || !payload.B) bad();
+  rows.delete(30);
+  if (rows.get(4)?.B !== "Checklist item") bad();
+  const currentItems = expectedItems;
+  const screenCodes = {
+    "Issue detected": "FA",
+    "Issue detected during partial screening": "FP",
+    "No issue detected": "CA",
+    "Partial coverage": "CP",
+    "Not assessed": "UN",
+    "Not applicable": "NN"
+};
+  const header = rows.get(4);
+  if (header.A !== "No." || header.C !== "Result" || header.D !== "Findings" || header.E !== "Recommended action" || header.F !== "Rationale" || header.G !== "References") bad();
+  const codes = Array(24).fill(""), flags = Array(9).fill("");
+  let ids = "unknown", target = "unknown", profile = null;
+  for (const [i, row] of rows) {
+    if (i <= 4) continue;
+    const n = Number(row.A);
+    const lines=(row.D||"").split(/\r?\n/);
+    const pending=lines[0]==="Evidence needed", manual=lines[0]==="Documented decision";
+    if (!Number.isInteger(n) || n < 1 || n > 24 || codes[n-1] ||
+        row.B !== currentItems[n-1] || (pending ? !!row.C : !["Pass","Fail","Not applicable"].includes(row.C)) ||
+        (manual && (row.C==="Not applicable" || !row.H?.trim()))) bad();
+    codes[n-1] = pending ? "U" : row.C[0];
+    if (n >= 16) {
+      const first=lines[pending||manual?1:0]?.trim();
+      if (!Object.hasOwn(screenCodes,first)) bad();
+      const flag = screenCodes[first];
+      if ((row.C === "Not applicable") !== (flag === "NN") ||
+          (!manual && row.C === "Pass" && flag !== "CA") ||
+          (!manual && row.C === "Fail" && !["FA","FP"].includes(flag)) ||
+          (pending && flag==="CA")) bad();
+      flags[n-16] = flag;
+    }
+  }
+  if (codes.includes("") || flags.includes("")) bad();
+  const refs = await sheet(2);
+  if (refs.get(2)?.B !== "Reference") bad();
+  const raw = JSON.parse(payload.B);
+  if (raw !== null) {
+    if (typeof raw !== "object" || Array.isArray(raw)) bad();
+    profile = validateProfile(raw);
+    if (!profile || Object.keys(raw).length !== Object.keys(profile).length) bad();
+    target = profile.numericOutcome ? "numeric" : profile.classes === 2 ? "two_levels" :
+        profile.classes > 2 ? "many_levels" : "unknown";
+    ids = profile.repeatedIDs ? "repeated" : profile.uniqueIDs ? "distinct" : "unknown";
+  }
+  return {code: codes.join(""), ids, target, profile, screens: flags.join("")};
+}
+if (typeof module !== "undefined") module.exports = readReport;

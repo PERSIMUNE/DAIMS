@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "daims-validation"
-version = "0.2.0a2"
-description = "DAIMS dataset checklist"
+version = "0.2.0a3"
+description = "DAIMS dataset checklist and Data-centric ML/AI Guide"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -31,6 +31,10 @@ screening = ['presidio-analyzer>=2.2.363,<2.3', 'lingua-language-detector>=2.1.1
 
 app = ["streamlit>=1.68", 'presidio-analyzer>=2.2.363,<2.3', 'lingua-language-detector>=2.1.1,<3', 'python-stdnum>=2.1,<3', 'email-validator>=2.2,<3', 'Pint>=0.24,<0.26']
 
+[project.scripts]
+daims-guide = "daims_guide:main"
+daims-app = "daims_guide:launch"
+
 [project.urls]
 Repository = "https://github.com/PERSIMUNE/DAIMS"
 Documentation = "https://github.com/PERSIMUNE/DAIMS#readme"
@@ -38,4 +42,10 @@ Issues = "https://github.com/PERSIMUNE/DAIMS/issues"
 "Research paper" = "https://arxiv.org/abs/2501.14094"
 
 [tool.setuptools]
-py-modules = ["daims", "daims_review", "daims_profile", "daims_screening", "daims_evidence", "daims_formats", "daims_workbook"]
+packages = ["daims_resources"]
+package-dir = {daims_resources = "guide"}
+include-package-data = false
+py-modules = ["daims_app", "daims_guide", "daims", "daims_evidence", "daims_formats", "daims_workbook", "daims_review", "daims_profile", "daims_screening"]
+
+[tool.setuptools.package-data]
+daims_resources = ["screen.html", "DAIMSlogo.svg", "map.css", "import.js", "rules.js", "map.js", "*.json", "sample/*.csv"]
