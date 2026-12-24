@@ -31,3 +31,11 @@ Include the fields relevant to each variable.
 | Available at prediction | `yes` or `no` according to when the predictor becomes available |
 
 [How DAIMS uses these fields in the 24 checks](../guide/evidence.md)
+
+## Laboratory measurements
+
+Use **Units** for the source unit. For continuous variables, **Categories or range** sets the permitted minimum and maximum, such as `0;100` for a percentage. Leave this field blank if the limits are unknown. A [clinical reference interval](https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/) can exclude valid results and should not serve as a data validity rule.
+
+DAIMS recognises continuous features and outcomes named with a specimen (serum or plasma) and one of six tests (glucose, creatinine, calcium, sodium, potassium or chloride). Either order works, for example `serum_glucose` or `glucose_plasma`. Bare names and derived measures such as `glucose_change` are skipped.
+
+Check 10 suggests [common units from UCSF Health](https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel) when units are missing. Check 11 highlights negative readings. Check 20 highlights selected unit mismatches, such as `mg` alone for a concentration. These notes do not change scores or convert values. Other units and magnitudes may still need verification against the source laboratory.

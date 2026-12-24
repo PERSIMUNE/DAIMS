@@ -6,6 +6,7 @@ import re
 import numpy as np
 from daims_formats import (
     BAD_TEXT,
+    lab_advisories,
     NUMBER,
     parse_column,
     script_names,
@@ -1107,6 +1108,16 @@ def review_dataset(
         columns=["Screen result", "Coverage", "Rule", "Limitations"],
     )
     report.screens.index.name = "Check"
+    # Preserve the scored rules and add context only after their findings are final.
+    for key, (canonical, _, _, _) in parsed_numbers.items():
+        row = fields[key]
+        if row["role"].strip().lower() not in {"feature", "outcome"}:
+            continue
+        for n, note in lab_advisories(names[key], row.get("units", ""), canonical):
+            previous = sheet.at[n, "Notification"]
+            sheet.at[n, "Notification"] = (
+                f"{previous} Advisory ({names[key]}). {note}"
+            ).strip()
     return report
 
 

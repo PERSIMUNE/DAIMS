@@ -130,3 +130,40 @@ def without_reasons(data, dictionary):
                 .isin(reasons)
             )
     return out
+
+
+# Examples from UCSF Health, Basic metabolic panel (see docs/dictionary.md).
+# These are neither exhaustive unit lists nor clinical reference intervals.
+LAB_UNITS = {
+    "glucose": "mg/dL or mmol/L",
+    "creatinine": "mg/dL or µmol/L",
+    "calcium": "mg/dL or mmol/L",
+    "sodium": "mmol/L or mEq/L",
+    "potassium": "mmol/L or mEq/L",
+    "chloride": "mmol/L",
+}
+
+
+def lab_advisories(column, declared, canonical):
+    """Yield unscored notes only for explicitly named concentrations."""
+    label = re.sub(r"[ _-]+", " ", str(column).strip().lower())
+    parts = label.split()
+    if len(parts) != 2 or not ({"serum", "plasma"} & set(parts)):
+        return
+    analyte = next((part for part in parts if part in LAB_UNITS), None)
+    if not analyte:
+        return
+    examples = LAB_UNITS[analyte]
+    unit = declared.strip()
+    if not unit:
+        yield 10, f"Confirm the source unit (examples include {examples})."
+    elif unit in {"kg", "g", "mg", "µg", "μg", "ug", "mol", "mmol", "L", "mL",
+                  "cm", "mm", "s", "min", "mmHg", "%", "unitless"}:
+        yield 20, f"Verify '{unit}' for a concentration. Common units include {examples}."
+    values = pd.to_numeric(canonical, errors="coerce")
+    negative = int(((values < 0) & (values > -float("inf"))).sum())
+    if negative:
+        yield 11, (
+            f"Negative readings ({negative}). Check the source result, assay reporting "
+            "convention and missing-value codes."
+        )
