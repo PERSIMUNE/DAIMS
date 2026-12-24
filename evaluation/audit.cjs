@@ -8,8 +8,18 @@ const fields = source
   .split("\n")
   .filter((line) => line.startsWith("| "))
   .map((line) => line.split("|")[1].trim());
-for (const key of [...Object.keys(r.tips), ...r.checks.map((_, i) => String(i + 1))])
+for (const key of [...Object.keys(r.tips).map(k => r.literature.rules[k][0]), ...r.checks.map((_, i) => String(i + 1))])
   assert.equal(fields.filter((x) => x === key).length, 1, key);
+for (const key of [...Object.keys(r.tips), ...r.checks.map((_, i) => "check." + (i + 1))]) {
+  const [label, reason, refs] = r.literature.rules[key];
+  const field = key.startsWith("check.") ? key.slice(6) : label;
+  const row = source.split("\n").find(line => line.startsWith("| " + field + " |"));
+  assert(row.includes(reason), key);
+  for (const id of refs) {
+    const n = Object.keys(r.refs).indexOf(id) + 1;
+    assert(row.includes("[" + n + "](" + r.refs[id][1] + ")"), key + " " + id);
+  }
+}
 for (const [label, url] of Object.values(r.refs)) {
   assert.equal(new URL(url).protocol, "https:", label);
   assert(source.includes("](" + url + ")"), label);

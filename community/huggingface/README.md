@@ -18,14 +18,14 @@ tags:
 
 # DAIMS
 
-DAIMS brings a data standardization checklist, dataset documentation, and a data dictionary into one framework for AI and medical research. Explore its tools and templates before starting your analysis.
+DAIMS runs 24 checks on a dataset and its data dictionary. The Data-centric ML/AI Guide uses the results to suggest methods and software for your research question. Open the app and select **Try the clinic example** to explore 3,000 simulated visits without uploading files.
 
 - [Open the DAIMS app ↗](https://daims-app.streamlit.app/)
 - [Documentation and examples](https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMS_DatasetName_DDMMYYYY.md)
 - [GitHub](https://github.com/PERSIMUNE/DAIMS)
 - [Methods paper](https://arxiv.org/abs/2501.14094)
 
-Developed by Ramtin Zargari Marandi, PhD. Full project credits are available in the linked repository and paper.
+Ramtin Zargari Marandi, Arda Gulay, Anne Svane Frahm and Maja Milojevic.
 
 ## Related tools
 

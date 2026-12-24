@@ -5,10 +5,10 @@ title: "DAIMS: Datasheets for AI and Medical Datasets"
 authors:
   - family-names: "Zargari Marandi"
     given-names: Ramtin
-  - family-names: Frahm
-    given-names: Anne Svane
   - family-names: Gulay
     given-names: Arda
+  - family-names: Frahm
+    given-names: Anne Svane
   - family-names: Milojevic
     given-names: Maja
 repository-code: "https://github.com/PERSIMUNE/DAIMS"

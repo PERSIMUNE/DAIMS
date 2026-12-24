@@ -1,8 +1,25 @@
-# DAIMS technical reference
+# How DAIMS scores the checklist
 
-[Back to the quick start](../README.md) · [Study design evidence](../guide/evidence.md) · [Tool comparison and Wisconsin example](comparison.md)
+DAIMS assesses 24 items. Each applicable item has the same weight.
 
-Run commands from the repository root. The [desktop launchers](../README.md#start-daims) handle setup for the local app. Use a separate Python environment for development.
+| Result | Meaning | Contribution to the score |
+| --- | --- | --- |
+| Pass | The available evidence meets the requirement within the scope of the check. | Numerator and denominator |
+| Fail | The available evidence shows a violation. | Denominator only |
+| Not applicable | The requirement does not apply to these data. | Excluded |
+
+**Score = 100 × passed checks / (passed + failed checks).** A blank means the evidence is insufficient to decide. DAIMS reports completion and withholds the score until every applicable check is resolved. There is no score if none apply.
+
+In the [online clinic example](https://daims-app.streamlit.app/), 21 checks pass and two are inapplicable. Check 22 remains blank because the reasons for missing pulse readings are unknown. Correct the source files or record a decision and its supporting evidence in the app. A high score cannot establish anonymity, clinical validity or suitability for a particular model.
+
+[Scientific rationale and sources](../guide/evidence.md) · [Comparison and reproducibility example](comparison.md)
+
+## Technical reference
+
+Run commands from the repository root.
+
+<details>
+<summary>Local setup and Python API</summary>
 
 ## Local setup
 
@@ -40,9 +57,12 @@ with pd.ExcelWriter("clinic.xlsx", engine="xlsxwriter") as writer:
 
 Import the resulting workbook into the standalone guide. The original `validate_dataset` API retains legacy results for reproducibility. Use `review_dataset` for current decisions and exports.
 
-## Screening rules
+</details>
 
-The [evidence map](../guide/evidence.md) gives the rationale and limitations for each check. The [implementation](../daims_evidence.py) specifies which sources the workbook cites. The configurable 5% rare-category threshold and absolute correlation cutoff of 0.999 are screening choices. Investigate flagged values before excluding or changing them.
+<details>
+<summary>Screening settings, data dictionary fields and limitations</summary>
+
+The configurable 5% rare-category threshold and absolute correlation cutoff of 0.999 are screening choices. Investigate flagged values before excluding or changing them.
 
 | Item | Evidence and limitations |
 | --- | --- |
@@ -60,17 +80,16 @@ Numeric IDs can resemble telephone numbers. DAIMS reports this overlap separatel
 
 Optional English free-text screening uses a locally installed, spaCy-compatible `en_core_web_sm` model. The local launchers install this model automatically. For a manual installation, install it in the approved environment with `python -m spacy download en_core_web_sm` before using data. The app uses the model automatically when it and the screening dependencies are available. In Python pass `english_entities=True`. The English name and place detector skips compact codes consisting of a single ASCII letter followed by digits. Structured identifier checks still run on these values. DAIMS never downloads a model during screening. This general English model can miss clinical names, non-English text and indirect identifiers. Screening is not de-identification.
 
-## Review and scoring
-
-The revised checklist has three results. **Pass** means the requirement is met for the assessed scope. **Fail** means evidence shows a violation. **Not applicable** means the requirement does not apply and is excluded from scoring. A blank cell indicates that a decision still needs evidence. See Findings for the reason. Missing software and insufficient observations are never grounds for a failure on their own.
-
 Set **Row key** to **yes** for each field that identifies one observation. Without this declaration the app checks identifier fields together with the time index if supplied. Repeated person identifiers alone require confirmation of the observation unit. Declare predictor availability with **Available at prediction**. A one-to-one mapping between a predictor and a repeated outcome warrants investigation of their origin and timing. A negative screen cannot rule out leakage.
 
 Preserve original missing markers by using `pd.read_csv(path, dtype=str, keep_default_na=False)`. List field-specific reasons such as refused under **Missing reasons**. Retain the source file for verification. The analysis copy excludes those reasons from measurements. Check 8 tests consistency within each field. Check 22 asks whether missingness has been documented. Do not invent a reason to complete the checklist.
 
 For a blank result, provide missing inputs and rerun the checklist or open **Supporting evidence and decisions**. Choose Pass or Fail and supply a note documenting the evidence. In Python use `daims_review.resolve(report, number, result, note)`. Notes alone cannot change a result. Export again after making a decision. Findings retain the original screening information. Use the same version of the guide to import the workbook.
 
-The app reports coverage as decided checks out of applicable checks. Any blank result keeps the final percentage pending. Once all applicable checks have decisions, the score is 100 × Pass / (Pass + Fail). An empty denominator gives no score. The percentage summarises checklist compliance. It does not measure modelling performance, guarantee anonymity or establish clinical utility.
+</details>
+
+<details>
+<summary>Reproduce the software tests and public examples</summary>
 
 ## Reproduce the checks
 
@@ -93,6 +112,8 @@ curl -fL 'https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospital
 curl -fL 'https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=csv' -o ../flu.csv
 python -m evaluation.public_reports ../296.zip ../flu.csv ../reports
 ```
+
+</details>
 
 ## Published work citing DAIMS
 
