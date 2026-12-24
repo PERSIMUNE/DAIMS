@@ -3,7 +3,7 @@
 Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import string
 
 import numpy as np
@@ -34,7 +34,7 @@ class ValidationReport:
     checklist: pd.DataFrame
     notes: dict[int, str]
     screens: pd.DataFrame | None = None
-    legacy_items: pd.Series | None = None
+    decisions: dict[int, str] = field(default_factory=dict)
 
 
 def _normalize_data_value(value):
@@ -195,7 +195,7 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
             else:
                 id_dubs = ids[ids.duplicated()]
                 sheet_row[0] = "Fail"
-                error = f"Some IDs are duplicated. For instance: {str(id_dubs.values[0])}"
+                error = f"Some IDs are duplicated. {len(id_dubs)} additional occurrences."
         #(first) ID not present - check failed
         else:
             sheet_row[0] = "Fail"
@@ -652,3 +652,9 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         sheet_out.loc[number] = ["Unknown", "No", description, ""]
 
     return ValidationReport(sheet_out, notes)
+
+
+def review_dataset(data, dictionary, **options):
+    """Run the revised checks. See daims_review.review_dataset for options."""
+    from daims_review import review_dataset as review
+    return review(data, dictionary, **options)

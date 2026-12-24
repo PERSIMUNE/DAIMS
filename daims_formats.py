@@ -1,0 +1,132 @@
+"""Non-destructive parsing of declared formats for assisted DAIMS checks."""
+
+import re
+import unicodedata
+
+import pandas as pd
+
+from daims import NA_VALUES
+
+MISSING = {v.casefold() for v in NA_VALUES} | {"", "missing"}
+BAD_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff\ufffd]")
+NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+AMBIGUOUS = re.compile(r"[+-]?[1-9][0-9]{0,2}[.,][0-9]{3}")
+
+
+def parse_column(series, row):
+    """Return canonical strings, invalid count, notation present, and policy.
+
+    Never convert ambiguous tokens by guessing from magnitude or bounds.
+    Thousands grouping always requires a declaration.
+    """
+    raw = series.astype("string[python]").str.strip()
+    observed = raw.mask(raw.str.casefold().isin(MISSING))
+    if pd.api.types.is_numeric_dtype(series.dtype):
+        return observed, 0, False, "typed numbers"
+    decimal = str(row.get("decimal separator", "")).strip().lower()
+    group = str(row.get("thousands separator", "")).strip().lower()
+    decimal = {"comma": ",", "point": "."}.get(decimal, decimal)
+    group = {"comma": ",", "point": ".", "space": " "}.get(group, group)
+    if decimal not in ("", ".", ",") or group not in ("", ".", ",", " "):
+        raise ValueError(
+            "Use point or comma for decimals and point, comma or space for grouping."
+        )
+    if group and (not decimal or group == decimal):
+        raise ValueError(
+            "Declare a distinct decimal separator when specifying thousands grouping."
+        )
+    values = observed.dropna().unique()
+    candidates = set()
+    auto = not decimal
+    if auto:
+        for v in values:
+            if not AMBIGUOUS.fullmatch(v) and NUMBER.fullmatch(v.replace(",", ".")):
+                candidates.update(set(v) & {".", ","})
+        decimal = next(iter(candidates)) if len(candidates) == 1 else ""
+    mixed = auto and len(candidates) > 1
+    # Require two different, unambiguous fractional tokens in this field.
+    # Never infer a grouping convention, or borrow evidence across fields.
+    contextual = False
+    if auto and decimal and any(AMBIGUOUS.fullmatch(v) for v in values):
+        witnesses = set()
+        for v in values:
+            if not NUMBER.fullmatch(v.replace(decimal, ".")) or (
+                (set(v) & {".", ","}) - {decimal}
+            ):
+                break
+            if re.search(re.escape(decimal) + r"[0-9]", v) and not AMBIGUOUS.fullmatch(
+                v
+            ):
+                witnesses.add(v)
+        else:
+            contextual = len(witnesses) >= 2
+    mark = re.escape(decimal or ".")
+    whole = r"[0-9]+"
+    if group:
+        whole = rf"(?:[0-9]+|[0-9]{{1,3}}(?:{re.escape(group)}[0-9]{{3}})+)"
+    pattern = re.compile(
+        rf"[+-]?(?:{whole}(?:{mark}[0-9]*)?|{mark}[0-9]+)(?:[eE][+-]?[0-9]+)?"
+    )
+    converted = {}
+    seen = False
+    for v in values:
+        punctuation = "." in v or "," in v or bool(group and group in v)
+        seen |= punctuation
+        if not pattern.fullmatch(v) or (
+            auto
+            and ((AMBIGUOUS.fullmatch(v) and not contextual) or (mixed and punctuation))
+        ):
+            converted[v] = None
+        else:
+            token = v.replace(group, "") if group else v
+            converted[v] = token.replace(",", ".")
+    normalized = observed.map(converted).astype("string[python]")
+    invalid = int((observed.notna() & normalized.isna()).sum())
+    label = (
+        "mixed separators"
+        if mixed
+        else ("comma" if decimal == "," else "point" if decimal else "unspecified")
+    )
+    if contextual:
+        label += " (inferred from consistent decimals in this field)"
+    return normalized, invalid, seen, label
+
+
+def script_names(values):
+    """Approximate script indicators from Unicode letter names, without guessing language."""
+    scripts = set()
+    for value in values:
+        for ch in value:
+            if ch.isalpha():
+                prefix = unicodedata.name(ch, "UNKNOWN").split()[0]
+                scripts.add({"CJK": "HAN"}.get(prefix, prefix))
+    return scripts
+
+
+def declarations(row, field):
+    return {s.strip().upper() for s in row.get(field, "").split(";") if s.strip()}
+
+
+def without_reasons(data, dictionary):
+    """Use a separate analysis copy. Preserve the supplied tokens for item 22."""
+    dd = (
+        dictionary.rename(columns=lambda c: str(c).strip().lower())
+        .fillna("")
+        .astype(str)
+    )
+    if "missing reasons" not in dd or "variable name" not in dd:
+        return data
+    cols = {str(c).strip().lower(): c for c in data}
+    out = data.copy()
+    for _, r in dd.iterrows():
+        c = cols.get(r["variable name"].strip().lower())
+        reasons = {v.casefold() for v in declarations(r, "missing reasons")}
+        if c is not None and reasons:
+            out[c] = data[c].mask(
+                data[c]
+                .astype("string[python]")
+                .str.strip()
+                .str.casefold()
+                .isin(reasons)
+            )
+    return out

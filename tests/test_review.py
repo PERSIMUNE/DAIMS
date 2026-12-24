@@ -32,8 +32,8 @@ class AssistedChecks(unittest.TestCase):
         self.assertTrue(got.loc[:13, "Mark if true"].eq("Pass").all())
         self.assertEqual(got.at[15, "Mark if true"], "Pass")
         self.assertEqual(list(base.loc[16:, "Mark if true"]), ["Unknown"] * 9)
-        self.assertEqual(got.at[19, "Mark if true"], "Fail")
-        self.assertEqual(got.at[19, "Automatically checked"], "Yes")
+        self.assertEqual(got.at[19, "Mark if true"], "")
+        self.assertEqual(got.at[19, "Automatically checked"], "No")
         self.assertEqual(got.at[17, "Mark if true"], "Pass")
         self.assertEqual(got.at[16, "Mark if true"], "Not applicable")
 
@@ -44,16 +44,16 @@ class AssistedChecks(unittest.TestCase):
                 review_dataset(self.data, self.dd, original_text=text).checklist.at[
                     17, "Mark if true"
                 ],
-                "Fail",
+                "",
             )
 
     def test_decimal(self):
         for v, result in [
-            ("1,2", "Fail"),
-            ("1,234", "Fail"),
+            ("1,2", "Pass"),
+            ("1,234", ""),
             ("118", "Not applicable"),
             ("3.4e-5", "Pass"),
-            ("123 kg", "Fail"),
+            ("123 kg", ""),
         ]:
             with self.subTest(v=v):
                 self.data.loc[0, "systolic_bp"] = v
@@ -61,7 +61,7 @@ class AssistedChecks(unittest.TestCase):
 
     def test_dates(self):
         self.add("start", "2024-02-29", "date and time")
-        self.assertEqual(self.status(16), "Fail")
+        self.assertEqual(self.status(16), "")
         self.dd.loc[self.dd.index[-1], "Date format"] = "%Y-%m-%d"
         self.assertEqual(self.status(16), "Pass")
         for date in ["2023-02-29", "2024-2-29"]:
@@ -101,7 +101,7 @@ class AssistedChecks(unittest.TestCase):
         self.add("comment", "test@example.org")
         notes = self.run_checks().notes
         for n, t in [
-            (18, "non-Latin"),
+            (18, "GREEK"),
             (19, "12 entries outside"),
             (20, "Mixed"),
             (22, "Possible reason labels: 1"),
@@ -113,10 +113,10 @@ class AssistedChecks(unittest.TestCase):
 
     def test_no_coverage(self):
         self.data["systolic_bp"] = ""
-        self.assertEqual(self.status(17), "Fail")
+        self.assertEqual(self.status(17), "")
         self.data["systolic_bp"] = "1.2"
         self.data["unmapped"] = "1.2"
-        self.assertEqual(self.status(17), "Fail")
+        self.assertEqual(self.status(17), "")
 
     def test_export(self):
         from io import BytesIO
@@ -132,33 +132,30 @@ class AssistedChecks(unittest.TestCase):
             with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
                 export_review(writer, report, {16: "No dates"}, summary)
             book = load_workbook(out)
-            self.assertEqual(book.active.title, "Results")
-            marks = [book.active[f"C{i}"].value for i in range(6, 30)]
+            self.assertEqual(book.active.title, "DAIMS Checklist")
+            marks = [book.active[f"C{i}"].value for i in range(5, 29)]
             n = marks.count("Pass")
             total = n + marks.count("Fail")
             self.assertEqual(
                 book.active["A1"].value,
-                f"DAIMS score: {n / total:.1%} ({n}/{total} applicable checks passed)",
+                f"DAIMS score pending  ·  {total} of {total + marks.count(None)} applicable checks completed"
+                if None in marks else f"DAIMS score: {n / total:.1%} ({n}/{total} applicable checks passed)",
             )
-            self.assertIn(f"{24 - total} not applicable", book.active["A2"].value)
-            self.assertEqual(book["Sheet1"].sheet_state, "hidden")
-            self.assertEqual(book.active["C29"].value, "Pass")
-            self.assertEqual(book.active.max_column, 4)
-            self.assertEqual(book["Review"].sheet_state, "hidden")
-            self.assertEqual(book.active["D5"].value, "Notification")
-            self.assertEqual(book.active["C24"].value, "Fail")
-            self.assertIn("Approved code list missing", book.active["D24"].value)
-            self.assertEqual(book["Sheet1"]["B17"].value, "Unknown")
-            self.assertEqual(book["Sheet1"]["C18"].value, "No")
-            self.assertEqual(book["Review"]["B2"].value, "Not applicable")
-            self.assertEqual(book["Review"]["E2"].value, "No dates")
-            self.assertEqual(book["Review"]["C3"].value, "Yes")
-            self.assertEqual(book["Review"]["B10"].value, "Pass")
-            self.assertEqual(book["Review"]["F10"].value, "No flag detected")
-            self.assertEqual(book["Review"]["F2"].value, "Not applicable")
-            self.assertIn("cannot certify", book["Review"]["I10"].value)
-            self.assertEqual(book["Review"]["B4"].value, "Not applicable")
-            self.assertEqual("Dataset profile" in book.sheetnames, summary is not None)
+            self.assertIn(f"{marks.count('Not applicable')} not applicable", book.active["A2"].value)
+            import json
+            self.assertEqual(book.sheetnames, ["DAIMS Checklist", "References"])
+            self.assertTrue(book.active.row_dimensions[30].hidden)
+            self.assertEqual(book.active["A30"].value, "DAIMS-guide-v1")
+            self.assertEqual(json.loads(book.active["B30"].value), summary)
+            self.assertTrue(all(ws.sheet_state == "visible" for ws in book))
+            self.assertEqual(book.active["C28"].value, "Pass")
+            self.assertEqual(book.active.max_column, 8)
+            self.assertEqual(book.active["D4"].value, "Findings")
+            self.assertEqual(book.active["C23"].value, None)
+            self.assertIn("Approved code list missing", book.active["D23"].value)
+            self.assertEqual(book.active["C20"].value, "Not applicable")
+            self.assertEqual(book.active["H20"].value, "No dates")
+            self.assertIn("cannot certify",book.active["D28"].comment.text)
             self.assertEqual(report.checklist.at[17, "Automatically checked"], "Yes")
 
     def test_partial_coverage_cannot_earn_a_pass(self):
@@ -170,24 +167,24 @@ class AssistedChecks(unittest.TestCase):
         self.assertEqual(report.screens.at[24, "Screen result"], "No flag detected")
         self.assertEqual(
             report.checklist.at[24, "Mark if true"],
-            ("Pass" if report.screens.at[24, "Coverage"] == "Rule applied" else "Fail"),
+            ("Pass" if report.screens.at[24, "Coverage"] == "Rule applied" else ""),
         )
         self.assertIn("cannot certify", report.screens.at[24, "Limitations"])
         self.assertEqual(self.run_checks().screens.at[17, "Coverage"], "Rule applied")
 
-    def test_all_nine_flags_detected_in_one_run(self):
+    def test_separates_alerts_from_insufficient_evidence(self):
         self.add("start", "2024-02-31", "date and time", **{"Date format": "%Y-%m-%d"})
-        self.add("diagnosis", "δ", **{"Approved codes": "A;B"})
+        self.add("diagnosis", "δ", **{"Approved codes": "A;B", "Expected scripts": "Latin"})
         self.data.loc[0, "systolic_bp"] = "125,4"
         self.data.loc[1, "systolic_bp"] = "234.5"
         self.data.loc[2, "visit_type"] = "Routine"
         self.data.loc[3, "visit_type"] = "not tested"
         self.add("emailAddress", "test@example.org", Role="predictor")
         report = self.run_checks()
-        self.assertEqual(report.screens["Screen result"].tolist(), ["Flagged"] * 9)
+        self.assertEqual(report.screens["Screen result"].tolist(), ["Flagged"] * 5 + ["No flag detected", "Flagged", "No flag detected", "Flagged"])
         self.assertEqual(report.screens.at[19, "Coverage"], "Partial")
         self.assertEqual(
-            report.checklist.loc[16:, "Mark if true"].tolist(), ["Fail"] * 9
+            report.checklist.loc[16:, "Mark if true"].tolist(), ["Fail"] * 5 + ["","Fail","",""]
         )
         self.assertNotIn("test@example.org", report.notes[24])
 
@@ -209,7 +206,7 @@ class AssistedChecks(unittest.TestCase):
         self.data["systolic_bp"] = "1,234"
         report = self.run_checks()
         self.assertEqual(report.screens.at[17, "Coverage"], "Partial")
-        self.assertEqual(report.checklist.at[17, "Mark if true"], "Fail")
+        self.assertEqual(report.checklist.at[17, "Mark if true"], "")
 
     def test_date_separators_are_not_phone_numbers(self):
         self.add(
@@ -240,7 +237,7 @@ class AssistedChecks(unittest.TestCase):
 
     def test_basic_screening_identified(self):
         report = review_dataset(self.data, self.dd, enhanced=False)
-        self.assertIn("Basic rules only", report.notes[24])
+        self.assertIn("Basic mode was selected.", report.notes[24])
         self.assertEqual(report.screens.at[24, "Coverage"], "Partial")
 
     def test_explicit_reasons_and_grouping(self):
@@ -251,8 +248,8 @@ class AssistedChecks(unittest.TestCase):
             "not tested"
         )
         self.assertEqual(self.status(22), "Pass")
-        self.assertEqual(self.status(23), "Pass")
-        self.assertEqual(self.status(2), "Fail")
+        self.assertEqual(self.status(23), "")
+        self.assertEqual(self.status(2), "")
         self.dd.loc[
             self.dd["Variable Name"] == "visit_type", "Available at prediction"
         ] = "no"
@@ -275,7 +272,7 @@ class AssistedChecks(unittest.TestCase):
         self.add(
             "text",
             "The patient was admitted with fever and chills and was discharged home on Monday.",
-            **{"Units": "unitless"},
+            **{"Units": "unitless", "Expected languages": "en"},
         )
         self.dd.loc[self.dd["Variable Name"] == "visit_type", "Approved codes"] = (
             "routine;urgent;not tested"
@@ -290,6 +287,7 @@ class AssistedChecks(unittest.TestCase):
             self.data.at[0, "text"]
         )
         self.data.at[0, "visit_type"] = "not tested"
+        self.dd["Available at prediction"]="yes"
         report = self.run_checks()
         self.assertEqual(
             report.checklist.loc[16:, "Mark if true"].tolist(), ["Pass"] * 9
@@ -300,20 +298,20 @@ class AssistedChecks(unittest.TestCase):
             export_review(writer, report)
         book = load_workbook(out)
         self.assertEqual(
-            [book.active[f"C{i}"].value for i in range(6, 30)],
+            [book.active[f"C{i}"].value for i in range(5, 29)],
             report.checklist["Mark if true"].tolist(),
         )
         self.assertEqual(
-            [book["Review"][f"C{i}"].value for i in range(2, 11)], ["Yes"] * 9
+            [book.active[f"D{i}"].value.splitlines()[0] for i in range(20,29)], ["No issue detected"] * 9
         )
 
     def test_fallback(self):
         report = review_dataset(self.data, self.dd, enhanced=False)
-        self.assertEqual(report.checklist.at[24, "Mark if true"], "Fail")
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "")
         self.data.at[0, "visit_type"] = "test@example.org"
         report = review_dataset(self.data, self.dd, enhanced=False)
-        self.assertEqual(report.checklist.at[24, "Mark if true"], "Fail")
-        self.assertEqual(report.checklist.at[24, "Automatically checked"], "Yes")
+        self.assertEqual(report.checklist.at[24, "Mark if true"], "")
+        self.assertEqual(report.checklist.at[24, "Automatically checked"], "No")
 
     def test_inapplicable_is_distinct_from_insufficient_input(self):
         self.data.at[0, "systolic_bp"] = "118"
@@ -325,6 +323,8 @@ class AssistedChecks(unittest.TestCase):
         self.add("comment", "kort tekst")
         self.assertEqual(self.status(18), "Not applicable")
         self.data.at[0, "comment"] = "δ"
+        self.assertEqual(self.status(18), "Not applicable")
+        self.dd.loc[self.dd["Variable Name"] == "comment", "Expected scripts"] = "Latin"
         self.assertEqual(self.status(18), "Fail")
 
     def test_empty_and_unusable(self):
@@ -335,13 +335,13 @@ class AssistedChecks(unittest.TestCase):
         for fn in (review_dataset, validate_dataset):
             self.assertEqual(
                 fn(self.data, self.dd).checklist.at[11, "Mark if true"],
-                "Unknown" if fn is validate_dataset else "Fail",
+                "Unknown" if fn is validate_dataset else "",
             )
-        self.assertEqual(self.status(15), "Fail")
-        self.assertEqual(self.status(21), "Fail")
+        self.assertEqual(self.status(15), "")
+        self.assertEqual(self.status(21), "")
         self.data["systolic_bp"] = ""
         for n in (7, 11, 15, 17, 21):
-            self.assertEqual(self.status(n), "Fail")
+            self.assertEqual(self.status(n), "")
 
     def test_applicability_and_counts(self):
         from daims_review import assessment_counts
@@ -372,25 +372,25 @@ class AssistedChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             assessment_title(pd.Series(["Pass", "Unknown"]))
 
-    def test_three_outcomes(self):
+    def test_three_results_and_coverage(self):
         for enhanced in (False, None):
             df = review_dataset(self.data, self.dd, enhanced=enhanced).checklist
             self.assertEqual(len(df), 24)
             self.assertTrue(
-                df["Mark if true"].isin(["Pass", "Fail", "Not applicable"]).all()
+                df["Mark if true"].isin(["Pass", "Fail", "Not applicable", ""]).all()
             )
-            self.assertIn("Missing or insufficient evidence", df.at[19, "Notification"])
-            self.assertTrue(df["Automatically checked"].eq("Yes").all())
+            self.assertIn("Approved code list missing", df.at[19, "Notification"])
+            self.assertTrue(df["Automatically checked"].eq("Yes").equals(df["Mark if true"].ne("")))
 
     def test_numeric_rule_separation(self):
         self.data.at[0, "systolic_bp"] = "118,4"
         self.assertEqual(self.status(7), "Pass")
-        self.assertEqual(self.status(17), "Fail")
+        self.assertEqual(self.status(17), "Pass")
         self.data.at[0, "systolic_bp"] = "120.5"
         self.add("copy", self.data.systolic_bp, "continuous", Role="feature")
-        self.assertEqual(self.status(14), "Fail")
+        self.assertEqual(self.status(14), "")
         self.data["copy"] = "100"
-        self.assertEqual(self.status(14), "Fail")
+        self.assertEqual(self.status(14), "")
 
     def test_measurement_phone_context(self):
         import daims_screening as detector
@@ -406,4 +406,4 @@ class AssistedChecks(unittest.TestCase):
             "192.0.2.1",
         ):
             self.data.at[0, "systolic_bp"] = value
-            self.assertEqual(self.status(24), "Fail")
+            self.assertEqual(self.status(24), "")

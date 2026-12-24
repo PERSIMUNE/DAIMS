@@ -37,7 +37,9 @@ def languages(values):
         key = (
             "uncertain"
             if guess is None
-            else "English" if guess.name == "ENGLISH" else "other"
+            else "English"
+            if guess.name == "ENGLISH"
+            else "other"
         )
         counts[key] += int(n)
     return counts
@@ -68,7 +70,7 @@ def _english_model():
     return en_core_web_sm.load(enable=["tok2vec", "ner"])
 
 
-def identifiers(values, *, names=False, measurement=False):
+def identifiers(values, *, names=False, measurement=False, numeric_key=False):
     """Count cells per entity type. Do not retain matched spans."""
     from stdnum.dk import cpr
     from email_validator import validate_email, EmailNotValidError
@@ -107,8 +109,21 @@ def identifiers(values, *, names=False, measurement=False):
                 if label == "bank account" and not re.search(r"[A-Za-z]{2}\d{2}", text):
                     continue
                 if detector.analyze(text=text, entities=detector.supported_entities):
-                    found.add(label)
-        if names and any(c.isalpha() for c in text):
+                    if (
+                        label == "phone"
+                        and numeric_key
+                        and re.fullmatch(r"[0-9]+", text)
+                    ):
+                        found.add("numeric key overlap")
+                    else:
+                        found.add(label)
+        # Compact single-letter numeric codes are not English prose.
+        # All structured identifier recognizers above still inspect them.
+        if (
+            names
+            and any(c.isalpha() for c in text)
+            and not re.fullmatch(r"[a-zA-Z][0-9]+", text.strip())
+        ):
             for ent in _english_model()(text).ents:
                 if ent.label_ in {"PERSON", "GPE", "LOC"}:
                     found.add("person" if ent.label_ == "PERSON" else "place")
@@ -147,3 +162,31 @@ def available():
         find_spec(name) is not None
         for name in ("presidio_analyzer", "lingua", "stdnum", "pint", "email_validator")
     )
+
+
+def language_codes(values):
+    """Report aggregate ISO 639-1 codes without returning source passages."""
+    counts = Counter()
+    for text, n in values.value_counts().items():
+        letters = sum(ch.isalpha() for ch in text)
+        if not letters:
+            continue
+        if letters < 50:
+            counts["short"] += int(n)
+        else:
+            guess = _language().detect_language_of(text)
+            counts[guess.iso_code_639_1.name if guess is not None else "uncertain"] += (
+                int(n)
+            )
+    return counts
+
+
+def english_screen_available():
+    """Enable optional local recognition only when the installed model loads."""
+    if not available() or find_spec("en_core_web_sm") is None:
+        return False
+    try:
+        _english_model()
+    except (ImportError, OSError, ValueError, RuntimeError):
+        return False
+    return True

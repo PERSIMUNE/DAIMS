@@ -4,150 +4,210 @@ Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 """
 
 import streamlit as st
-from importlib.util import find_spec
+from zipfile import BadZipFile
+from daims_screening import english_screen_available
+
 import pandas as pd
+from pathlib import Path
 import hashlib
 import io
 
-from daims import NA_VALUES
+
 from daims_profile import profile
-from daims_review import review_dataset, export_review, results_table, assessment_title, assessment_summary
+from daims_review import (
+    review_dataset,
+    export_review,
+    results_table,
+    assessment_title,
+    assessment_summary,
+    safeguards,
+    resolve,
+)
+from daims_workbook import ACTIONS
+from daims_evidence import REFERENCES, RULES
 
-#for downloading excel sheet
-buffer = io.BytesIO()
 
-#place holders for data and data dictionary(dd) uploads
-data = None
-dd = None
+def read_upload(upload):
+    upload.seek(0)
+    if upload.name.lower().endswith(".csv"):
+        return pd.read_csv(
+            upload,
+            dtype=str,
+            keep_default_na=False,
+            encoding="utf-8-sig",
+            encoding_errors="replace",
+        )
+    return pd.read_excel(upload, dtype=str, keep_default_na=False)
 
-#flags checking if import has been succesfull
-flag_data = 0
-flag_dd = 0
 
-#start of app interface
+st.set_page_config(page_title="DAIMS", layout="wide")
+logo, title = st.columns([1, 10], vertical_alignment="center")
+logo.image(str(Path(__file__).with_name("DAIMSlogo.svg")), width=72)
+title.title("DAIMS")
+title.caption(
+    "[GitHub](https://github.com/PERSIMUNE/DAIMS) · "
+    "[Preprint (arXiv)](https://arxiv.org/abs/2501.14094) · "
+    "[Software archive (Zenodo v1.0.2)](https://doi.org/10.5281/zenodo.25213113)"
+)
+summary = sheet_out = None
+with st.expander("How to use the checklist"):
+    st.markdown("""
+Upload **two separate files** in CSV or Excel (.xlsx) format. Put column names in the first row. For Excel, DAIMS reads the first sheet. Use CSV to preserve the original date and number formats.
 
-col1, mid, col2 = st.columns([5,1,10])
-with col1:
-    st.image('DAIMSlogo.svg', width=200)
-with col2:
-    st.title("DAIMS - Datasheets for AI and Medical Datasets") 
+**1. Prepare your dataset**
 
-url_git = "https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMS_DatasetName_DDMMYYYY.md"
-st.write("For instructions of use please view [Datasheets for AI and medical datasets (DAIMS)](%s)" % url_git) 
+Use one row per observation, such as a visit, and one column per variable. A patient can have several visits. Give each column a unique name. In the example dataset, `NA` marks a missing pulse measurement.
 
-url_paper = "https://arxiv.org/abs/2501.14094"
-st.write("[Read here on how to format your data dictionary and apply the checklist](%s)" % url_paper) 
+**2. Prepare your data dictionary**
 
-st.markdown("[Try a sample dataset](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-clinic)")
+Describe each dataset column in a separate row. Include these three required headings.
 
-st.warning("Use synthetic or approved de-identified data here. Files reach the server before screening. For sensitive data, run DAIMS locally in an authorised environment.")
-with st.expander("What the automatic screens cover"):
-    st.write("Use CSV to preserve original text. For dates, add a Date format column to the dictionary, e.g. %Y-%m-%d or %Y-%m-%d %H:%M%z. For an end date, optionally enter the start column name under Not before.")
-    st.write("Lingua screens longer text. Local recognizers check selected identifiers. Names and places need an installed English model. No negative result certifies anonymity.")
-    st.write("Approved codes accepts a semicolon-separated list per variable. Verify the terminology and version yourself. Excel cell display formats require review.")
-enable_names = st.checkbox("Screen English names and places locally", value=False, help="Requires the locally installed en_core_web_sm model.") if find_spec("en_core_web_sm") and find_spec("presidio_analyzer") else False
-#upload widgets for data and dd
-st.subheader("Upload your Data file:")
-csv_file = st.file_uploader("Choose a .csv or .xlsx data file")
-st.subheader("Upload your Data Dictionary file:")
-dict_file = st.file_uploader("Choose a .csv or .xlsx data dictionary file")
+| Heading | What to enter |
+| --- | --- |
+| Variable Name | The matching dataset column name, such as `pulse` |
+| Role | `identifier`, `feature` (or `predictor`), `outcome` or `other` |
+| Variable Type | `continuous`, `categorical` or `date and time` |
 
-#import data file
-if csv_file is not None:
-    #check file format and import accordingly
-    if csv_file.name.split(".")[-1].lower() == "csv":
-        data = pd.read_csv(csv_file, keep_default_na= False, na_values = NA_VALUES, dtype=str)
-        st.subheader("Here's the data:")
-        st.write(data)
-        flag_data = 1
-    elif csv_file.name.split(".")[-1].lower() == "xlsx":
-        data = pd.read_excel(csv_file, keep_default_na= False, na_values = NA_VALUES, dtype=str)
-        st.subheader("Here's the data:")
-        st.write(data)
-        flag_data = 1
-    else:
-        st.subheader("Data file format not recognised")
-        flag_data = 0
+For example, describe `pulse` as a `feature` of type `continuous`. Add **Units** such as `beats/min` or `unitless`. Where relevant, add **Categories or range**, **Date format** or **Available at prediction** to complete more checks.
 
-#import data dictionary file and check that it follows conditions
-if dict_file is not None:
-    #check file format and import accordingly
-    if dict_file.name.split(".")[-1].lower() == "csv":
-        dd = pd.read_csv(dict_file, dtype=str, keep_default_na=False)
-        st.subheader("Here's the data dictionary:")
-        st.write(dd)
-        flag_dd = 2
-    elif dict_file.name.split(".")[-1].lower() == "xlsx":
-        dd = pd.read_excel(dict_file, dtype=str, keep_default_na=False)
-        st.subheader("Here's the data dictionary:")
-        st.write(dd)
-        flag_dd = 2
-    else:
-        st.subheader("Data dictionary file format not recognised")
-        flag_dd = 0
+The example dictionary also uses two optional columns. **Description** explains what a variable measures. **Approved codes** lists its allowed values, such as `no;yes` for `culture_positive`. You can leave the category list blank when the approved codes already define all categories.
 
-# Run the same validation used by notebooks.
-st.subheader("Performing tests:")
-if flag_data == 1 and flag_dd == 2:
+**3. Read your results**
+
+The 24 checks run automatically after both uploads. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report.
+
+To try the checklist first, open **Download example files** below and upload both sample files.
+""")
+st.caption("Upload only synthetic or approved de-identified data.")
+left, right = st.columns(2)
+csv_file = left.file_uploader("Upload dataset", type=["csv", "xlsx"])
+dict_file = right.file_uploader("Upload data dictionary", type=["csv", "xlsx"])
+with st.expander("Download example files"):
+    st.caption("Clinic visits for 3,000 simulated adults")
+    sample = Path(__file__).parent / "examples" / "synthetic-infection"
+    for col, label, name in zip(
+        st.columns(2),
+        ["Dataset (.csv)", "Data dictionary (.csv)"],
+        ["clinic-data.csv", "clinic-dictionary.csv"],
+    ):
+        col.download_button(
+            label, (sample / name).read_bytes(), name, "text/csv", on_click="ignore"
+        )
+
+if csv_file is not None and dict_file is not None:
     try:
-        report = review_dataset(data, dd, english_entities=enable_names, original_text=csv_file.name.lower().endswith(".csv"))
-        scope = hashlib.sha256(csv_file.getbuffer()).hexdigest() + hashlib.sha256(dict_file.getbuffer()).hexdigest() + str(enable_names)
-        comments = {}
-    except ValueError as error:
-        st.error(str(error))
-        flag_dd = 0
+        data, dd = read_upload(csv_file), read_upload(dict_file)
+        enable_names = english_screen_available()
+        report = review_dataset(
+            data,
+            dd,
+            english_entities=enable_names,
+            original_text=csv_file.name.lower().endswith(".csv"),
+        )
+        scope = (
+            hashlib.sha256(csv_file.getbuffer()).hexdigest()
+            + hashlib.sha256(dict_file.getbuffer()).hexdigest()
+            + str(enable_names)
+            + Path(csv_file.name).suffix
+            + Path(dict_file.name).suffix
+        )
+    except (ValueError, BadZipFile, OSError) as exc:
+        st.error(f"Check the dataset and dictionary files. {exc}")
     else:
-        flag_dd = 1
         sheet_out = report.checklist
-        st.dataframe(results_table(report), hide_index=False)
-        st.caption("Fail indicates a detected issue or insufficient evidence. See Notification for the reason. Pass applies only to the stated rule.")
-        with st.expander("Screening details and optional notes"):
-            for n in range(16, 25):
-                st.text(f"{n} · {report.notes[n]}")
-                comments[n] = st.text_input(f"Note for check {n}", key=f"{scope}-{n}-note").strip()
-else:
-    st.write("Upload data and data dictionary to begin.")
-
-#scoring
-st.subheader("Checklist results")
-if flag_data == 1 and flag_dd == 1:
-    results = sheet_out["Mark if true"]
-    st.markdown(f"**{assessment_title(results)}**")
-    st.write(assessment_summary(results))
-else:
-    st.write("Upload data and data dictionary to begin.")
-
-#download check sheet
-st.subheader("Download Checklist (.xlsx)")
-if flag_data == 1 and flag_dd == 1:
-    st.caption("The workbook includes hidden import data and review notes. Check all sheets before sharing.")
-    include = st.checkbox("Include an aggregate dataset profile for study design support")
-    if include:
-        st.caption("Includes counts of observations, identifiers, missing values and outcome groups. Small counts can be sensitive.")
-    options = {"strings_to_formulas": False, "strings_to_urls": False}
-    with pd.ExcelWriter(buffer, engine="xlsxwriter", engine_kwargs={"options": options}) as writer:
-        export_review(writer, report, comments, profile(data, dd) if include else None)
-
-    buffer.seek(0)
-    output_name = "check_list_" + ".".join(csv_file.name.split(".")[:-1]) + ".xlsx"
-    st.download_button(
-        label="Download",
-        data=buffer,
-        file_name=output_name,
-        mime="application/vnd.ms-excel"
-    )
-        
-else:
-    st.subheader("Upload data and data dictionary to begin.")
-
-citation = "@article{marandi2025daims,\n" \
-+ "\t title={Datasheets for AI and medical datasets (DAIMS): a data validation and documentation framework before machine learning analysis in medical research}, \n" \
-+ "\t author={Ramtin Zargari Marandi and Anne Svane Frahm and Maja Milojevic}, \n" \
-+ "\t journal={arXiv preprint arXiv:2501.14094},\n" \
-+ "\t year={2025}, \n" \
-+ "\t url={https://arxiv.org/abs/2501.14094} \n" \
-+ "}\n"
-
-st.markdown("**Software archive** · Zargari Marandi R, Frahm AS, Gulay A, Milojevic M. [DAIMS v1.0.2 (Zenodo)](https://doi.org/10.5281/zenodo.25213113)")
-st.write("Methods preprint")
-st.text(citation)
+        comments = {}
+        st.subheader("Checklist results")
+        score_slot = st.empty()
+        count_slot = st.empty()
+        table_slot = st.empty()
+        help_slot = st.empty()
+        with st.expander("Supporting evidence and decisions"):
+            for n in range(1, 25):
+                if not sheet_out.at[n, "Mark if true"]:
+                    st.write(f"{n}. {sheet_out.at[n, 'Item']}")
+                    st.write(sheet_out.at[n, "Notification"])
+                    st.caption(ACTIONS[n - 1])
+                    decision = st.selectbox(
+                        f"Decision for check {n}",
+                        ["", "Pass", "Fail"],
+                        key=f"{scope}-{n}-decision",
+                    )
+                else:
+                    decision = ""
+                comments[n] = st.text_input(
+                    f"Note for check {n}", key=f"{scope}-{n}-note"
+                ).strip()
+                if decision:
+                    if comments[n]:
+                        resolve(report, n, decision, comments[n])
+                    else:
+                        st.caption(
+                            "Add supporting evidence in the note to apply this decision."
+                        )
+        results = sheet_out["Mark if true"]
+        if sheet_out["Mark if true"].eq("").any():
+            help_slot.caption(
+                "Blank results need evidence. Update your files or enter a decision below to complete the score."
+            )
+        score_slot.markdown(f"**{assessment_title(results)}**")
+        count_slot.write(assessment_summary(results))
+        table = results_table(report).rename(columns={"Notification": "Findings"})
+        table.insert(
+            3,
+            "Recommended action",
+            [
+                ACTIONS[n - 1]
+                if results.at[n] in ("", "Fail")
+                or n in (23, 24)
+                and results.at[n] == "Pass"
+                else "—"
+                for n in table.index
+            ],
+        )
+        table_slot.dataframe(
+            table,
+            hide_index=False,
+            row_height=75,
+            column_config={
+                "Checklist item": st.column_config.TextColumn(width="large"),
+                "Findings": st.column_config.TextColumn(width="medium"),
+                "Recommended action": st.column_config.TextColumn(width="medium"),
+            },
+        )
+        st.caption(
+            "Check 24 · "
+            + (
+                "English names and places were screened. "
+                if enable_names
+                else "English name and place detection was unavailable. "
+            )
+            + "Screening cannot establish anonymity."
+        )
+        summary = profile(data, dd)
+        buffer = io.BytesIO()
+        with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
+            export_review(writer, report, comments, summary)
+        st.download_button(
+            "Download checklist (.xlsx)",
+            data=buffer.getvalue(),
+            file_name=f"check_list_{Path(csv_file.name).stem}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            type="secondary",
+            on_click="ignore",
+        )
+        st.caption(
+            "Before sharing the workbook, check your notes and the counts in hidden row 30."
+        )
+        with st.expander("Screening details and references"):
+            st.write(safeguards(report))
+            for n in range(1, 25):
+                if n >= 16:
+                    st.text(f"{n} · {report.notes[n]}")
+                else:
+                    st.text(f"{n} · {sheet_out.at[n, 'Item']}")
+                st.caption(RULES[n][1] + " " + RULES[n][2])
+            for n, (ref, section, url) in REFERENCES.items():
+                st.markdown(f"{n}. [{ref}]({url}) {section}.")
+            st.markdown(
+                "[DAIMS preprint](https://arxiv.org/abs/2501.14094) · [Software archive](https://doi.org/10.5281/zenodo.25213113)"
+            )

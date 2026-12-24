@@ -1,0 +1,4 @@
+Variable Name,Role,Variable Type,Units,Categories or range,Description,Date format,Time index,Outcome scale,Available at prediction
+ward_id,identifier,categorical,unitless,W01,Synthetic ward identifier,,,,
+day,feature,date and time,day,,Date of the midnight census,%Y-%m-%d,yes,,yes
+occupied_beds,outcome,continuous,beds,0;40,Occupied beds in one 40-bed ward at midnight,,,count,no
