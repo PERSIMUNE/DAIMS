@@ -4,54 +4,53 @@
 
 <img align="right" src="DAIMSlogo.svg" alt="DAIMS" width="104">
 
-DAIMS helps researchers check medical datasets and plan machine learning studies. Use the **Dataset checklist** to find potential data problems, then open the **Data-centric ML/AI Guide** to explore methods and software for your research question. You can also use the guide on its own.
+DAIMS helps researchers check medical datasets and choose machine learning methods for a study.
 
-**[Open DAIMS online](https://daims-app.streamlit.app/)** · [Download for local use](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip) · [Read the preprint](https://arxiv.org/abs/2501.14094)
+## How to use DAIMS
 
-## Start DAIMS
+**[Open DAIMS online](https://daims-app.streamlit.app/)** and select **Try the clinic example**. You can explore [3,000 simulated clinic visits](examples/synthetic-infection/) without installing software or uploading files.
 
-Open the online app and select **Try the clinic example**. No installation or upload is needed. The example uses 3,000 simulated visits. For confidential data, use an approved local environment.
+1. **Dataset checklist** runs [24 data quality checks](guide/evidence.md), including checks for duplicate records, missing values and measurements outside expected ranges. You can download the findings as an Excel report.
+2. **Data-centric ML/AI Guide** suggests methods, software and references for your research question. Select **Continue to guide** to use your checklist results, or open the guide directly.
 
-<details>
-<summary>Run DAIMS on your computer</summary>
+### Using your own data
 
-Extract the entire ZIP into a folder where you can save files. Open the start file for your computer.
+The checklist accepts two files in CSV or Excel (`.xlsx`) format.
 
-| System | How to start |
+- **[Dataset](examples/synthetic-infection/clinic-data.csv)** — one row per observation and one column per variable.
+- **[Data dictionary](examples/synthetic-infection/clinic-dictionary.csv)** — one row per variable, with the headings `Variable Name`, `Role` and `Variable Type`. For example, `pulse` is a `feature` of type `continuous`.
+
+For confidential data, run DAIMS in an approved local environment.
+
+## Install DAIMS on your computer
+
+### Easy installation
+
+[Download the DAIMS ZIP](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip), extract it and open the start file for your system. The first launch uses an internet connection to set up Python and the screening tools automatically. DAIMS opens in your browser and runs locally.
+
+| System | Start DAIMS |
 | --- | --- |
 | Windows 10 or 11 (x64) | Double-click **Start DAIMS.bat** |
-| macOS (Intel or Apple silicon) | Double-click **Start DAIMS.command** |
-| Linux (x64 or ARM64, glibc) | Open a terminal in the folder and run `sh "Start DAIMS.sh"` |
+| macOS | Double-click **Start DAIMS.command** |
+| Linux (x64 or ARM64, glibc) | Run `sh "Start DAIMS.sh"` in the extracted folder |
 
-The first start needs internet access and may take several minutes. DAIMS sets up Python, installs the screening tools and opens in your browser. The app runs on your computer. No hosting account or subscription is required.
+### Advanced installation with pip
 
-Keep the terminal window open while you work. Press **Ctrl+C** there to stop DAIMS. Next time, open the same start file to reuse the installation.
+To install the Python package in your own environment, run these commands from the extracted folder using Python 3.11.
 
-</details>
+```sh
+python -m pip install ".[app]"
+daims-app
+```
 
-## 1. Check your dataset
-
-DAIMS runs 24 checks. In the example, 21 pass and two are not applicable. Check 22 awaits evidence because the reasons for 88 missing pulse readings were deliberately omitted.
-
-Use only synthetic or approved de-identified data online. To use your own files, switch off the example and upload two CSV or Excel (.xlsx) files.
-
-- **Dataset** — use one row per observation and one column per variable. Give each column a unique name.
-- **Data dictionary** — describe each column in a separate row using the headings `Variable Name`, `Role` and `Variable Type`. See the [example dictionary](examples/synthetic-infection/clinic-dictionary.csv).
-
-Review the findings and recommended actions. A blank result means more evidence is needed.
-
-Choose **Download checklist (.xlsx)** to save your report. Review the workbook before sharing it. Automated screening cannot guarantee anonymity.
-
-## 2. Explore analysis options
-
-Select **Continue to guide** to carry your results into the guide. Choose your study objective and answer the follow-up questions. The guide suggests approaches, software and supporting references. These are examples, and other methods may also suit your study.
+[Local setup and Python API](evaluation/README.md#technical-reference)
 
 ## Examples and documentation
 
 - [Clinic visits](examples/synthetic-infection/) and [ward occupancy](examples/synthetic-ward/) illustrate prediction and forecasting.
 - [Datasheet template](DAIMS_DatasetName_DDMMYYYY.md) helps you document how your dataset was collected and prepared.
 - [How the score works](evaluation/README.md) · [Scientific rationale and sources](guide/evidence.md)
-- [Kaggle notebook](community/kaggle/daims-dataset-checks.ipynb) · [Hugging Face example](community/huggingface/)
+- [Run the clinic example on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) · [Explore DAIMS on Hugging Face](https://huggingface.co/spaces/ramtinzm/DAIMS)
 
 ## DAIMS in research
 

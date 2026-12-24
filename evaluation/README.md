@@ -10,7 +10,7 @@ DAIMS assesses 24 items. Each applicable item has the same weight.
 
 **Score = 100 × passed checks / (passed + failed checks).** A blank means the evidence is insufficient to decide. DAIMS reports completion and withholds the score until every applicable check is resolved. There is no score if none apply.
 
-In the [online clinic example](https://daims-app.streamlit.app/), 21 checks pass and two are inapplicable. Check 22 remains blank because the reasons for missing pulse readings are unknown. Correct the source files or record a decision and its supporting evidence in the app. A high score cannot establish anonymity, clinical validity or suitability for a particular model.
+In the [simulated clinic visits example](../examples/synthetic-infection/), 21 checks pass and two are inapplicable. The remaining check (22) asks whether the reasons for missing values are documented. The example records 88 missing pulse readings without explaining why they are missing, so DAIMS leaves that result blank and withholds the score. Correct the source files or record a decision and its supporting evidence in the app. A high score cannot establish anonymity, clinical validity or suitability for a particular model.
 
 [Scientific rationale and sources](../guide/evidence.md) · [Comparison and reproducibility example](comparison.md)
 
