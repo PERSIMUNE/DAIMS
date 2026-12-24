@@ -10,7 +10,7 @@
 | macOS | Double-click **Start DAIMS.command** |
 | Linux (x64 or ARM64, glibc) | Run `sh "Start DAIMS.sh"` in the extracted folder |
 
-On macOS, you can also run `sh "Start DAIMS.command"` in the extracted folder. The launchers create a local Python 3.11 environment and install the screening tools, including the English model for names and places.
+On macOS, you can also run `sh "Start DAIMS.command"` in the extracted folder. The launchers create a local Python 3.11 environment and install the screening tools.
 
 ## Installation using pip
 
@@ -26,10 +26,16 @@ cd DAIMS
 Install the app and its screening dependencies, then launch it.
 
 ```sh
-python -m pip install ".[app]"
+python -m pip install .
 daims-app
 ```
 
-The dot refers to the current folder. For optional English name and place screening, run `python -m spacy download en_core_web_sm` once in the same environment.
+The dot refers to the current folder. Python 3.10 supports the core checks only. The app and full screening tools require Python 3.11 or later.
 
-For [Python use](python.md) without Streamlit, install `python -m pip install ".[screening]"`. The base package (`python -m pip install .`) includes the standalone guide and core checks.
+## Optional language models
+
+For free text, choose one or more languages under **Screen names and places in free text**. DAIMS downloads each selected [spaCy model](https://spacy.io/models) once to the computer running the app. You can then use it offline. Leave the selection empty to skip this step.
+
+Check 24 still screens structured identifiers such as email addresses. Check 18 assesses the language of longer passages independently.
+
+[Using DAIMS in Python](python.md)

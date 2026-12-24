@@ -87,6 +87,8 @@ def main():
 
 def launch():
     import sys
+    if sys.version_info < (3, 11):
+        sys.exit("The DAIMS app requires Python 3.11 or later.")
     from streamlit.web import cli
     sys.argv = ["streamlit", "run", str(Path(__file__).with_name("daims_app.py")),
                 "--server.address=127.0.0.1", *sys.argv[1:]]

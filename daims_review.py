@@ -482,6 +482,7 @@ def review_dataset(
     original_text=False,
     enhanced=None,
     english_entities=False,
+    entity_languages=(),
     rare_threshold=0.05,
 ):
     """Return a ValidationReport with evidence in notes and statuses in checklist.
@@ -496,10 +497,15 @@ def review_dataset(
         raise ImportError(
             "Install the DAIMS screening extra to run package-based screens."
         )
-    if english_entities and not enhanced:
-        raise ValueError("English entity recognition requires enhanced screening.")
-    if english_entities:
-        detectors._english_model()
+    if isinstance(entity_languages, str):
+        entity_languages = (entity_languages,)
+    entity_codes = tuple(dict.fromkeys((("en",) if english_entities else ()) + tuple(entity_languages)))
+    if entity_codes and not enhanced:
+        raise ValueError("Name and place recognition requires enhanced screening.")
+    for code in entity_codes:
+        if code not in detectors.ENTITY_MODELS:
+            raise ValueError("Supported language codes: " + ", ".join(sorted(detectors.ENTITY_MODELS)))
+        detectors.entity_model(code)
     scope = SCOPE.copy()
     if enhanced:
         scope[18] = (
@@ -509,8 +515,8 @@ def review_dataset(
         scope[24] = (
             "Selected field names, Presidio phone, payment card, bank account and network address recognizers, email syntax and Danish CPR format"
             + (
-                ". English person and place recognition enabled"
-                if english_entities
+                ". Name and place screening enabled for " + ", ".join(detectors.ENTITY_MODELS[c][0] for c in entity_codes)
+                if entity_codes
                 else ". Person and place recognition off"
             )
         )
@@ -921,7 +927,7 @@ def review_dataset(
         if enhanced:
             categories = detectors.identifiers(
                 contact_values,
-                names=english_entities,
+                names=entity_codes,
                 measurement=measurement,
                 numeric_key=numeric_key,
             )

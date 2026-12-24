@@ -5,12 +5,13 @@ Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 
 import streamlit as st
 from zipfile import BadZipFile
-from daims_screening import english_screen_available
+from daims_screening import ENTITY_MODELS, prepare_model, entity_model, available
 from daims_guide import SOURCE, render_guide
 import pandas as pd
 from pathlib import Path
 import hashlib
 import io
+from http.client import HTTPException
 
 
 from daims_profile import profile
@@ -109,6 +110,24 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
         left, right = st.columns(2)
         csv_file = left.file_uploader("Upload dataset", type=["csv", "xlsx"])
         dict_file = right.file_uploader("Upload data dictionary", type=["csv", "xlsx"])
+    selected = st.multiselect(
+        "Screen names and places in free text (optional)",
+        sorted(model[0] for model in ENTITY_MODELS.values()),
+        placeholder="Choose one or more languages",
+        help="DAIMS downloads each selected model once. Leave this empty for structured data. Email and phone checks run independently.",
+    )
+    active = []
+    for code, (language, _, _) in ENTITY_MODELS.items():
+        if language in selected:
+            try:
+                if not available():
+                    raise ImportError
+                with st.spinner(f"Preparing {language} screening…"):
+                    prepare_model(code)
+                    entity_model(code)
+                active.append(code)
+            except (OSError, ValueError, RuntimeError, ImportError, BadZipFile, EOFError, HTTPException):
+                st.warning(f"{language} name and place screening is unavailable. Other checks can continue.")
     with st.expander("Download example files"):
         st.caption("Clinic visits for 3,000 simulated adults")
         for col, label, name in zip(
@@ -123,17 +142,16 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
     if csv_file is not None and dict_file is not None:
         try:
             data, dd = read_upload(csv_file), read_upload(dict_file)
-            enable_names = english_screen_available()
             report = review_dataset(
                 data,
                 dd,
-                english_entities=enable_names,
+                entity_languages=active,
                 original_text=csv_file.name.lower().endswith(".csv"),
             )
             scope = (
                 hashlib.sha256(csv_file.getbuffer()).hexdigest()
                 + hashlib.sha256(dict_file.getbuffer()).hexdigest()
-                + str(enable_names)
+                + str(active)
                 + Path(csv_file.name).suffix
                 + Path(dict_file.name).suffix
             )
@@ -203,9 +221,9 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             st.caption(
                 "Check 24 · "
                 + (
-                    "English names and places were screened. "
-                    if enable_names
-                    else "English name and place detection was unavailable. "
+                    "Name and place screening used " + ", ".join(ENTITY_MODELS[c][0] for c in active) + ". "
+                    if active
+                    else "Name and place screening was off. "
                 )
                 + "Screening cannot establish anonymity."
             )

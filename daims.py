@@ -115,6 +115,9 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         if i in data.columns:
             data = data.drop(i, axis = 1)
 
+    if not len(data.columns):
+        raise ValueError("All dataset columns have the role 'other'. Include at least one identifier, feature or outcome.")
+
     #get list of categorical variables
     cat_rows =  dd[dd["variable type"] == "categorical"]
     cat_cols = cat_rows["variable name"]

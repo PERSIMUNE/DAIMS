@@ -407,3 +407,12 @@ class AssistedChecks(unittest.TestCase):
         ):
             self.data.at[0, "systolic_bp"] = value
             self.assertEqual(self.status(24), "")
+
+
+class DictionaryRoles(unittest.TestCase):
+    def test_all_other(self):
+        data = pd.DataFrame({"note": ["Example"]})
+        dictionary = pd.DataFrame({"Variable Name": ["note"], "Role": ["other"],
+                                   "Variable Type": ["categorical"]})
+        with self.assertRaisesRegex(ValueError, "role 'other'"):
+            review_dataset(data, dictionary)

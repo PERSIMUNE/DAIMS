@@ -65,7 +65,7 @@ class LocalScreens(unittest.TestCase):
         )
         self.assertEqual(screens.unit_difference("abcXYZ", "g"), "unresolved")
 
-    @unittest.skipUnless(find_spec("en_core_web_sm"), "Optional English entity model")
+    @unittest.skipUnless(find_spec("en_core_web_sm") or screens.model_path("en_core_web_sm").is_dir(), "Optional English entity model")
     def test_local_english(self):
         found = screens.identifiers(
             pd.Series(["Dr Jane Smith was examined in London on Tuesday."]), names=True
@@ -103,3 +103,45 @@ class AutomaticNames(unittest.TestCase):
             self.assertNotIn(
                 ("C0001",), [c.args for c in model.return_value.call_args_list]
             )
+
+
+@unittest.skipUnless(screens.available(), "Requires enhanced screening")
+class LanguageSelection(unittest.TestCase):
+    def test_multiple_models_count_each_cell_once(self):
+        from types import SimpleNamespace
+        def model(code):
+            labels = {"da": ["PER", "LOC"], "sv": ["PRS"], "nb": ["GPE_LOC"],
+                      "pl": ["persName", "placeName"], "en": ["PERSON", "GPE"]}
+            return lambda text: SimpleNamespace(
+                ents=[SimpleNamespace(label_=label) for label in labels[code]]
+            )
+        with patch.object(screens, "entity_model", side_effect=model) as load:
+            values = pd.Series(["Jane Smith in London"] * 2)
+            self.assertFalse(screens.identifiers(values))
+            load.assert_not_called()
+            for lang in ["da", "pl", "en", ("da", "en"), ("sv", "nb")]:
+                codes = (lang,) if isinstance(lang, str) else lang
+                self.assertEqual(screens.identifiers(values, names=codes),
+                                 {"person": 2, "place": 2})
+
+    def test_bad_model_is_never_installed(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as tmp, patch.object(screens, "find_spec", return_value=None), \
+                patch.object(Path, "home", return_value=Path(tmp)), patch("requests.get") as get:
+            get.return_value.__enter__.return_value.iter_content.return_value = [b"incomplete"]
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                screens.prepare_model("da")
+            self.assertFalse(screens.model_path("da_core_news_sm").exists())
+
+    def test_report_records_only_selected_languages(self):
+        from daims_review import review_dataset
+        df = pd.DataFrame({"note": ["Jane Smith lives in London."]})
+        dd = pd.DataFrame({"Variable Name": ["note"], "Role": ["feature"],
+                           "Variable Type": ["categorical"]})
+        with patch.object(screens, "entity_model") as model:
+            model.return_value.return_value.ents = []
+            result = review_dataset(df, dd, entity_languages=["da", "fr"])
+            self.assertIn("Danish, French", result.notes[24])
+            self.assertNotIn("Jane Smith", result.notes[24])
+            self.assertNotIn("English", result.notes[24])

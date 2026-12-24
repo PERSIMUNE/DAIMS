@@ -6,7 +6,7 @@ Counts are descriptive. No clinical data or performance estimates.
 from importlib.metadata import version
 from importlib.util import find_spec
 import pandas as pd
-from daims_screening import identifiers, languages
+from daims_screening import identifiers, languages, english_screen_available
 
 # Invented examples, reserved example domains, documentation IP and test card.
 structured = [
@@ -87,13 +87,13 @@ if __name__ == "__main__":
     ):
         print(pkg, version(pkg))
     for enabled in (False, True):
-        if enabled and not find_spec("en_core_web_sm"):
+        if enabled and not english_screen_available():
             continue
 
         def scan(text):
             return identifiers(pd.Series([text]), names=enabled)
 
-        print("English model", version("en-core-web-sm") if enabled else "off")
+        print("English model", (version("en-core-web-sm") if find_spec("en_core_web_sm") else "3.8.0") if enabled else "off")
         for group, cases in [
             ("structured", structured),
             ("names and places", entities),

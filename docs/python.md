@@ -19,6 +19,20 @@ with pd.ExcelWriter("clinic.xlsx", engine="xlsxwriter") as writer:
 
 Run `daims-guide guide.html` to create the standalone guide, then open it in a browser and import `clinic.xlsx`.
 
-With the English model installed, pass `english_entities=True` to `review_dataset` to screen for names and places. To record a supported decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
+To include names and places in Check 24, prepare the selected models once while online. This example uses English and Danish.
+
+```python
+from daims_screening import prepare_model
+
+languages = ("en", "da")
+for code in languages:
+    prepare_model(code)
+
+report = review_dataset(data, dictionary, original_text=True, entity_languages=languages)
+```
+
+Supported codes are Danish (`da`), Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Italian (`it`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`), Spanish (`es`) and Swedish (`sv`).
+
+To record a supported decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
 
 The original `validate_dataset` function retains legacy results for reproducibility. Use `review_dataset` for current decisions and exports.

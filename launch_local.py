@@ -8,9 +8,6 @@ import sys
 ROOT = Path(__file__).resolve().parent
 LOCAL = ROOT / ".daims-local"
 UV = LOCAL / ("uv.exe" if os.name == "nt" else "uv")
-MODEL = ("https://github.com/explosion/spacy-models/releases/download/"
-         "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
-         "#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85")
 
 
 def preflight():
@@ -18,8 +15,8 @@ def preflight():
     import pandas as pd
     import daims_screening as s
     import daims_review
-    if not s.available() or not s.english_screen_available():
-        raise RuntimeError("English name and place screening could not start.")
+    if not s.available():
+        raise RuntimeError("Screening dependencies are missing.")
     sentence = "The participant attended the clinic for an examination and returned the next morning."
     if s.language_codes(pd.Series([sentence])).get("EN") != 1:
         raise RuntimeError("Language screening could not start.")
@@ -32,12 +29,12 @@ def preflight():
 def main():
     os.chdir(ROOT)
     stamp = LOCAL / "env" / ".ready"
-    key = hashlib.sha256(Path("requirements.txt").read_bytes() + MODEL.encode()
+    key = hashlib.sha256(Path("requirements.txt").read_bytes()
                          + Path(__file__).read_bytes()).hexdigest()
     if not stamp.exists() or stamp.read_text() != key:
-        print("Installing DAIMS screening packages and the English model. Please wait.", flush=True)
+        print("Installing DAIMS screening packages. Please wait.", flush=True)
         subprocess.run([UV, "pip", "install", "--python", sys.executable,
-                        "-r", "requirements.txt", "spacy>=3.8,<3.9", MODEL], check=True)
+                        "-r", "requirements.txt"], check=True)
         subprocess.run([UV, "pip", "check", "--python", sys.executable], check=True)
     print("Checking screening tools before opening DAIMS...", flush=True)
     try:
