@@ -31,6 +31,18 @@ def check(folder):
     for url in ("https://github.com/PERSIMUNE/DAIMS", "https://arxiv.org/abs/2501.14094", "https://doi.org/10.5281/zenodo.25213113"):
         assert any(url in c.value for c in app.caption)
     assert not app.dataframe
+    assert app.toggle[0].label == "Try the clinic example"
+    app.toggle[0].set_value(True).run()
+    assert not app.exception and not app.get("file_uploader")
+    assert len(app.dataframe[0].value) == 24
+    assert any("21 of 22 applicable" in x.value for x in app.markdown)
+    app.button[0].click().run()
+    assert app.session_state["workflow"] == app.tabs[1].label and not app.exception
+    app.session_state["workflow"] = app.tabs[0].label
+    app.run()
+    app.toggle[0].set_value(False).run()
+    assert not app.dataframe and len(app.get("file_uploader")) == 2
+    assert app.get("iframe")[0].proto.srcdoc == render_guide(embedded=True)
     assert [t.label for t in app.tabs] == [
         "1. Dataset checklist",
         "2. Data-centric ML/AI Guide",

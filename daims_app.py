@@ -92,15 +92,25 @@ The example dictionary also uses two optional columns. **Description** explains 
 
 The 24 checks run automatically after both uploads. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report or continue directly to the guide.
 
-To try the checklist first, open **Download example files** below and upload both sample files.
+Select **Try the clinic example** to run the checklist on 3,000 simulated visits. Open **Download example files** to inspect the two CSV files.
 """)
     st.caption("Upload only synthetic or approved de-identified data.")
-    left, right = st.columns(2)
-    csv_file = left.file_uploader("Upload dataset", type=["csv", "xlsx"])
-    dict_file = right.file_uploader("Upload data dictionary", type=["csv", "xlsx"])
+    sample = SOURCE / "sample"
+    if st.toggle("Try the clinic example", help="Run the checklist on 3,000 simulated visits. No upload is needed."):
+        def example_file(name):
+            stream = io.BytesIO((sample / name).read_bytes())
+            stream.name = name
+            return stream
+
+        csv_file = example_file("clinic-data.csv")
+        dict_file = example_file("clinic-dictionary.csv")
+        st.caption("Simulated visits · Reasons for 88 missing pulse readings were deliberately omitted. Check 22 will remain blank.")
+    else:
+        left, right = st.columns(2)
+        csv_file = left.file_uploader("Upload dataset", type=["csv", "xlsx"])
+        dict_file = right.file_uploader("Upload data dictionary", type=["csv", "xlsx"])
     with st.expander("Download example files"):
         st.caption("Clinic visits for 3,000 simulated adults")
-        sample = SOURCE / "sample"
         for col, label, name in zip(
             st.columns(2),
             ["Dataset (.csv)", "Data dictionary (.csv)"],
