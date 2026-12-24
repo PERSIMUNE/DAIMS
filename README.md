@@ -26,7 +26,7 @@ For confidential data, run DAIMS in an approved local environment.
 
 ### Easy installation
 
-[Download the DAIMS ZIP](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip), extract it and open the start file for your system. The first launch uses an internet connection to set up Python and the screening tools automatically. DAIMS opens in your browser and runs locally.
+[Download the DAIMS ZIP](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip), extract it and open the start file for your system. The first launch automatically downloads and installs the required software. After setup, you can use the checklist and guide **offline** in your browser.
 
 | System | Start DAIMS |
 | --- | --- |
