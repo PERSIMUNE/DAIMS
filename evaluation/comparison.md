@@ -2,7 +2,7 @@
 
 **Comparison updated 24 December 2026 · DAIMS Python preview 0.2.0a3**
 
-## Suggested manuscript text
+## Scope of the comparison
 
 ### Methods
 
@@ -58,13 +58,13 @@ Both Excel reports preserved the 24 decisions and aggregate profile when read by
 
 ### Reproduction
 
-Use the supplied wheel with its screening extra and Node.js 22 or later. Download the original ZIP from the Kaggle link and run the following from the extracted DAIMS folder. Choose a new output directory.
+Use Python 3.11 and Node.js 22 or later. Download the original ZIP from the Kaggle link and run the following from the extracted DAIMS folder. Choose a new output directory.
 
 ```sh
-python -m pip install "./daims_validation-0.2.0a3-py3-none-any.whl[screening]"
+python -m pip install ".[screening]"
 python evaluation/kaggle_wisconsin.py /path/to/archive.zip fresh-results
 ```
 
-The script verifies the CSV digest, constructs the dictionary, writes both workbooks and checks the guide import. The example uses enhanced detectors with English entity recognition disabled. The reference run used Python 3.11.7 and Node.js 25.8.1. The package includes the dictionary, results and aggregate reports without the underlying observations. The Kaggle listing specifies CC BY-NC-SA 4.0 for that distribution. Consult the source before redistributing data.
+The script verifies the CSV digest, constructs the dictionary, writes both workbooks and checks the guide import. The example uses enhanced detectors with English entity recognition disabled. The reference run used Python 3.11.7 and Node.js 25.8.1. The output directory contains the dictionary, results and aggregate reports. The Kaggle listing specifies CC BY-NC-SA 4.0 for that distribution. Consult the source before redistributing data.
 
 CSV SHA-256 `1425d9affa78ba8e53afc81d0ef8a19069ee10c4b21fe89b3cf514071b12ee33`

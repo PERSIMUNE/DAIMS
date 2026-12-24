@@ -12,11 +12,14 @@ from daims_review import export_review
 from evaluation.extension import ROOT, diabetes, flu, screen
 
 
+# SHA-256 of the selected Danish weekly series, independent of the full WHO export.
+FLUNET_PROJECTION_SHA256 = "a2b134c71cbab7b2d06799ce3a140ca614e77081f249602f22cf30e8f9e66d68"
+
+
 def main(uci, who, output):
-    expected = json.loads((ROOT / "evaluation/extension.json").read_text())
     series = flu(who)
     selected = series[0].to_csv(index=False, lineterminator="\n").encode()
-    if hashlib.sha256(selected).hexdigest() != expected["flu"]["projection_sha256"]:
+    if hashlib.sha256(selected).hexdigest() != FLUNET_PROJECTION_SHA256:
         raise ValueError("FluNet snapshot differs from the evaluated extract")
     folder = Path(output).resolve()
     folder.mkdir(parents=True, exist_ok=True)
