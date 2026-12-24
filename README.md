@@ -22,39 +22,22 @@ The checklist accepts two files in CSV or Excel (`.xlsx`) format.
 
 For confidential data, run DAIMS in an approved local environment.
 
-## Install DAIMS on your computer
+## Installation
 
-### Easy installation
-
-[Download the DAIMS ZIP](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip), extract it and open the start file for your system. The first launch automatically downloads and installs the required software. After setup, you can use the checklist and guide **offline** in your browser.
-
-| System | Start DAIMS |
-| --- | --- |
-| Windows 10 or 11 (x64) | Double-click **Start DAIMS.bat** |
-| macOS | Double-click **Start DAIMS.command** |
-| Linux (x64 or ARM64, glibc) | Run `sh "Start DAIMS.sh"` in the extracted folder |
-
-### Advanced installation with pip
-
-To install the Python package in your own environment, run these commands from the extracted folder using Python 3.11.
-
-```sh
-python -m pip install ".[app]"
-daims-app
-```
-
-[Local setup and Python API](evaluation/README.md#technical-reference)
+- **[Easy installation](docs/installation.md#easy-installation)** — [download the ZIP](https://github.com/PERSIMUNE/DAIMS/archive/refs/heads/main.zip), extract it and open the start file for your system. After setup, DAIMS works offline.
+- **[Installation using pip](docs/installation.md#installation-using-pip)** — install `daims-validation` from the downloaded or cloned repository to get the current checklist and guide.
 
 ## Examples and documentation
 
 - [Clinic visits](examples/synthetic-infection/) and [ward occupancy](examples/synthetic-ward/) illustrate prediction and forecasting.
 - [Datasheet template](DAIMS_DatasetName_DDMMYYYY.md) helps you document how your dataset was collected and prepared.
+- [Data dictionary fields](docs/dictionary.md) · [Python API](docs/python.md) · [Reproduce the results](evaluation/reproducibility.md)
 - [How the score works](evaluation/README.md) · [Scientific rationale and sources](guide/evidence.md)
 - [Run the clinic example on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) · [Explore DAIMS on Hugging Face](https://huggingface.co/spaces/ramtinzm/DAIMS)
 
 ## DAIMS in research
 
-See the [comparison with related tools](evaluation/comparison.md) and [publications citing DAIMS](evaluation/README.md#published-work-citing-daims).
+See the [comparison with related tools](evaluation/comparison.md) and [publications citing DAIMS](docs/publications.md).
 
 Please cite the [methods preprint](https://arxiv.org/abs/2501.14094) and record the software version or commit you used. [Citation details](CITATION.cff) · [Archived release v1.0.2](https://doi.org/10.5281/zenodo.25213113)
 
