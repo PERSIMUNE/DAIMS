@@ -7,6 +7,7 @@ import numpy as np
 from daims_formats import (
     BAD_TEXT,
     lab_advisories,
+    scale_advisory,
     companion_units,
     comparison_unit,
     NUMBER,
@@ -1140,11 +1141,18 @@ def review_dataset(
     )
     report.screens.index.name = "Check"
     # Preserve the scored rules and add context only after their findings are final.
-    for key, (canonical, _, _, _) in parsed_numbers.items():
+    for key, (canonical, invalid, _, _) in parsed_numbers.items():
         row = fields[key]
         if row["role"].strip().lower() not in {"feature", "outcome"}:
             continue
-        for n, note in lab_advisories(names[key], row.get("units", ""), canonical):
+        declared = row.get("units", "")
+        notes = list(lab_advisories(names[key], declared, canonical))
+        if not invalid and not links.get(key) and not row.get("unit column", "").strip():
+            signal = scale_advisory(names[key], declared, canonical)
+            if signal:
+                notes.append((20, signal))
+                report.notes[20] += f"\n{names[key]} · {signal}"
+        for n, note in notes:
             previous = sheet.at[n, "Notification"]
             sheet.at[n, "Notification"] = (
                 f"{previous} Advisory ({names[key]}). {note}"

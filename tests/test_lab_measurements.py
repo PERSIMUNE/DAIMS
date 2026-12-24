@@ -127,3 +127,38 @@ class UnitEvidenceTests(unittest.TestCase):
             report = assess(label, "mg/dL")
             self.assertIn("Advisory", report.checklist.at[20, "Notification"])
             self.assertEqual(report.checklist.at[11, "Mark if true"], "Pass")
+
+
+class ScalePatternTests(unittest.TestCase):
+    def setUp(self):
+        self.low = [round(4.0 + i / 20, 2) for i in range(50)]
+        self.mixed = self.low + [round(v * 18, 2) for v in self.low]
+
+    def test_suggests_verification_without_changing_score(self):
+        for unit in ["", "mg/dL", "mmol/L"]:
+            data = list(map(str, self.mixed))
+            result = assess(unit=unit, values=data, bounds="0;200")
+            baseline = assess(name="other_lab", unit=unit, values=data, bounds="0;200")
+            pd.testing.assert_series_equal(result.checklist["Mark if true"],
+                                           baseline.checklist["Mark if true"])
+            self.assertIn("patient groups", result.checklist.at[20, "Notification"])
+            self.assertIn("mg/dL", result.notes[20])
+
+    def test_skip_inadequate_or_conflicting_evidence(self):
+        for values in [self.mixed[:-1], self.low * 2, ["5"]*50 + ["90"]*50,
+                       self.mixed + ["invalid"], self.mixed + [0], self.mixed + [-1],
+                       self.low + [v * 3 for v in self.low]]:
+            result = assess(values=list(map(str, values)))
+            self.assertNotIn("patient groups", result.checklist.at[20, "Notification"])
+        for name, unit in [("glucose_change", "mg/dL"), ("serum_glucose", "mg/L")]:
+            result = assess(name, unit, list(map(str, self.mixed)))
+            self.assertNotIn("patient groups", result.checklist.at[20, "Notification"])
+        result = linked_report(["mmol/L"] * 100, values=self.mixed)
+        self.assertNotIn("patient groups", result.checklist.at[20, "Notification"])
+
+    def test_other_conversion_factors(self):
+        for name, factor, unit in [("plasma_creatinine", 88.4, "µmol/L"),
+                                   ("albumin_serum", 10, "g/L")]:
+            data = self.low + [round(v * factor, 2) for v in self.low]
+            result = assess(name, unit, data)
+            self.assertIn("patient groups", result.checklist.at[20, "Notification"])

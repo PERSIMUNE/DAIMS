@@ -526,7 +526,7 @@ checkImport().catch((e) => {
   process.exitCode = 1;
 });
 async function profileChecks() {
-  for (const [file, status, screen] of [["advisory","P","CA"], ["mixed","F","FA"]]) {
+  for (const [file, status, screen] of [["advisory","P","CA"], ["mixed","F","FA"], ["scale","P","CA"], ["missing","U","CP"]]) {
     const report = await context.readReport(fixture("lab-" + file + ".xlsx"));
     assert.equal(report.code[19], status);
     assert.equal(report.screens.slice(8,10), screen);

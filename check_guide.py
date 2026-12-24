@@ -75,6 +75,15 @@ def check(folder):
             assert "Advisory" in report.checklist.at[20, "Notification"]
         with pd.ExcelWriter(folder / f"lab-{test}.xlsx", engine="xlsxwriter") as writer:
             export_review(writer, report, profile=profile(data, dd))
+    base = [4 + i / 20 for i in range(50)]
+    data = pd.DataFrame({"serum_glucose": base + [18 * v for v in base]})
+    for key, unit in [("scale", "mg/dL"), ("missing", "")]:
+        dd = pd.DataFrame([["serum_glucose", "feature", "continuous", unit]],
+                          columns=["Variable Name", "Role", "Variable Type", "Units"])
+        report = review_dataset(data, dd, enhanced=True)
+        assert "patient groups" in report.checklist.at[20, "Notification"]
+        with pd.ExcelWriter(folder / f"lab-{key}.xlsx", engine="xlsxwriter") as writer:
+            export_review(writer, report, profile=profile(data, dd))
     for endpoint in ("survival", "count"):
         data, dd = [pd.read_csv(SAMPLE / f"starter-{k}.csv", dtype=str, keep_default_na=False)
                     for k in ("data", "dictionary")]

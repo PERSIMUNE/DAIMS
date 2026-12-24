@@ -1497,7 +1497,7 @@
     ],
     "check.20": [
       "Units and category labels",
-      "Unit or label inconsistencies can separate equivalent values or combine incompatible ones. Compare suffixes, linked unit columns and dictionary units. Unlabelled scale changes can escape detection.",
+      "Unit or label inconsistencies can separate equivalent values or combine incompatible ones. Compare suffixes, linked unit columns and dictionary units. Distinct groups of readings may reflect patient differences. Magnitudes alone cannot establish units.",
       [
         "kahn",
         "checkSource2",

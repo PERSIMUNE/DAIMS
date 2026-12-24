@@ -255,3 +255,61 @@ def lab_advisories(column, declared, canonical):
             f"Negative readings ({negative}). Check the source result, assay reporting "
             "convention and missing-value codes."
         )
+
+
+# CDC BIOPRO_J conversion factors, ordered by increasing numeric scale.
+# These apply only to raw concentrations. No unit assignment or conversion.
+SCALE_PAIRS = {
+    "glucose": ("mmol/L", "mg/dL", 1 / 0.0555),
+    "creatinine": ("mg/dL", "µmol/L", 88.4),
+    "albumin": ("g/dL", "g/L", 10.0),
+}
+
+
+def scale_signal(values, factor):
+    """Check for two separated distributions related by a specified factor."""
+    import numpy as np
+
+    if len(values) < 100:
+        return False
+    x = np.asarray(values, dtype=float)
+    if not np.isfinite(x).all() or (x <= 0).any():
+        return False
+    log_values = np.sort(np.log(x))
+    gaps = np.diff(log_values)
+    minimum = max(50, (len(x) + 9) // 10)
+    # Search only splits with enough evidence on both sides.
+    eligible = gaps[minimum - 1:len(x) - minimum]
+    if eligible.max() < np.log(2):
+        return False
+    cut = minimum + int(eligible.argmax())
+    low, high = log_values[:cut], log_values[cut:]
+    if min(np.unique(low).size, np.unique(high).size) < 8:
+        return False
+    q = [0.25, 0.5, 0.75]
+    error = np.quantile(high, q) - np.quantile(low, q) - np.log(factor)
+    return bool(np.all(np.abs(error) <= np.log([1.15, 1.10, 1.15])))
+
+
+def scale_advisory(column, declared, canonical):
+    """Only for serum/plasma concentrations with no row-level unit evidence."""
+    label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
+    parts = label.split()
+    if len(parts) != 2 or not ({"serum", "plasma"} & set(parts)):
+        return None
+    pair = next((SCALE_PAIRS[p] for p in parts if p in SCALE_PAIRS), None)
+    if not pair or len(canonical) < 100:
+        return None
+    small, large, factor = pair
+    if declared.strip() and comparison_unit(declared) not in {
+        comparison_unit(small), comparison_unit(large)
+    }:
+        return None
+    values = pd.to_numeric(canonical.dropna(), errors="coerce")
+    if scale_signal(values.to_numpy(dtype=float, na_value=float("nan")), factor):
+        return (
+            f"Two groups of readings differ roughly {factor:.3g}-fold. "
+            f"This could reflect different patient groups or reporting in {small} and {large}. "
+            "Verify the original units before combining readings."
+        )
+    return None

@@ -140,7 +140,8 @@ async function readReport(buffer) {
       const first=lines[pending||manual?1:0]?.trim();
       // Early lab exports used the advisory itself in place of the status line.
       const unitAdvice = n === 20 && row.C === "Pass" && !manual &&
-        (first === "Unit consistency check passed" || first?.startsWith("Advisory ("));
+        (first === "No conflicting unit labels detected" ||
+         first === "Unit consistency check passed" || first?.startsWith("Advisory ("));
       if (!unitAdvice && !Object.hasOwn(screenCodes,first)) bad();
       const flag = unitAdvice ? "CA" : screenCodes[first];
       if ((row.C === "Not applicable") !== (flag === "NN") ||

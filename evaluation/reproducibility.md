@@ -36,3 +36,25 @@ python -m evaluation.gliner_examples
 The [synthetic examples](gliner_examples.py) include two notes with a fictional name and place and two controls per language in Arabic, Danish, English, Hindi and Persian. The local run used the [FP16 export of GLiNER Multi v2.1](https://huggingface.co/onnx-community/gliner_multi-v2.1/tree/6ddaeb9413b0e71ad8457da1aab378a165b24058), ONNX Runtime 1.24.4 and tokenizers 0.22.2 on a CPU. DAIMS counts a cell once per category when any valid span scores above 0.5.
 
 Both categories were flagged in 10 of 10 positive notes. Four of 10 controls also triggered a flag. This small software test checks category presence at the cell level. It does not measure exact span accuracy or establish clinical performance. Check 24 leaves flagged results open for review.
+
+## Laboratory scale advisory
+
+Check 20 can identify a distributional pattern when individual readings have no unit labels. For serum or plasma glucose, creatinine and albumin it uses the [CDC conversion factors](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm) of 1/0.0555, 88.4 and 10 respectively, expressed as the larger numerical scale divided by the smaller. The note does not determine the units, convert readings or change the score. It can appear alongside a pass for consistent labels.
+
+The screen requires a recognised full name, no companion unit column, and either no dictionary unit or a supported scale. All nonmissing observations must parse as positive finite numbers. The largest eligible gap on the log scale must be at least log(2). Each side must contain at least 50 observations, 10% of the sample and eight distinct values. The absolute log difference between the observed and expected ratios must be at most log(1.10) for the medians and log(1.15) for both corresponding quartiles. These are exploratory DAIMS settings. They can miss small subgroups, overlapping distributions and changes in patient mix.
+
+Download the [2015–16 chemistry](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BIOPRO_I.xpt), [2015–16 HbA1c](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/GHB_I.xpt), [2017–18 chemistry](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.xpt) and [2017–18 HbA1c](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.xpt) files into one directory. Run `python -m evaluation.scale_screen DIRECTORY` from the repository root.
+
+The [reproduction script](scale_screen.py) samples 100 columns per analyte and survey cycle for each condition. Samples can overlap. The counts measure flags per column, not patient-level accuracy.
+
+| Condition | Columns flagged |
+|---|---:|
+| 10% of 500 readings replaced with paired values in the other unit | 574/600 |
+| 50% replaced | 584/600 |
+| One unit throughout, both scales tested separately | 0/1,200 |
+| One unit, lowest and highest 100 of 500 readings | 0/600 |
+| One unit, equal samples from the bottom and top HbA1c deciles | 0/600 |
+| One unit, simulated threefold difference between groups | 0/600 |
+| One unit, simulated difference equal to the conversion factor | 584/600 |
+
+The last condition deliberately reproduces the mathematical signature of a unit change without changing units. The screen cannot distinguish those mechanisms. The observed rates do not estimate how often a flag will indicate an actual error in clinical practice.

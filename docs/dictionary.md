@@ -43,6 +43,8 @@ Use one measurement per column. Check 20 compares units in values (such as `5 mm
 
 Equivalent spellings such as `µmol/L` and `umol/l` match, as do equivalent scales such as `ng/mL` and `µg/L`. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
 
+Without row-level units, Check 20 can add an unscored note for serum or plasma glucose, creatinine and albumin. It looks for two groups of at least 50 readings each whose distributions differ by a known conversion factor. Different patient populations can produce the same pattern. Verify units at the source. The [evaluation](../evaluation/reproducibility.md#laboratory-scale-advisory) describes the thresholds and limitations.
+
 ### Laboratory unit examples
 
 For continuous features and outcomes, Check 10 suggests units when missing. Check 11 highlights negative concentrations and Check 20 highlights selected mismatches such as `mg` alone for a concentration. These laboratory examples are advisory and do not set limits or affect scoring.
