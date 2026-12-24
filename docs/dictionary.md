@@ -19,6 +19,7 @@ Include the fields relevant to each variable.
 | Description | What the variable measures |
 | Row key | `yes` for each column that jointly identifies an observation |
 | Units | A measurement unit such as `beats/min` or `unitless` |
+| Unit column | Optional name of a column containing the unit for each reading |
 | Categories or range | Allowed categories or numeric bounds, using points for decimal bounds |
 | Approved codes | Exact codes separated by semicolons, such as `no;yes` |
 | Date format | A date pattern such as `%Y-%m-%d` or `%d-%m-%Y %H:%M%z` |
@@ -36,6 +37,17 @@ Include the fields relevant to each variable.
 
 Use **Units** for the source unit. For continuous variables, **Categories or range** sets the permitted minimum and maximum, such as `0;100` for a percentage. Leave this field blank if the limits are unknown. A [clinical reference interval](https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/) can exclude valid results and should not serve as a data validity rule.
 
-DAIMS recognises continuous features and outcomes named with a specimen (serum or plasma) and one of six tests (glucose, creatinine, calcium, sodium, potassium or chloride). Either order works, for example `serum_glucose` or `glucose_plasma`. Bare names and derived measures such as `glucose_change` are skipped.
+### Mixed units
 
-Check 10 suggests [common units from UCSF Health](https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel) when units are missing. Check 11 highlights negative readings. Check 20 highlights selected unit mismatches, such as `mg` alone for a concentration. These notes do not change scores or convert values. Other units and magnitudes may still need verification against the source laboratory.
+Use one measurement per column. Check 20 compares units in values (such as `5 mmol/L`), the dictionary and companion columns such as `glucose_unit` or `glucose_units`. For another column name, enter it under **Unit column** in the measurement’s dictionary row. In the dictionary, specify the expected unit for the measurement and mark the companion column as categorical and `unitless`. DAIMS compares units only for rows with a measurement.
+
+Equivalent spellings such as `µmol/L` and `umol/l` match. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
+
+### Laboratory unit examples
+
+For continuous features and outcomes, Check 10 suggests units when missing. Check 11 highlights negative concentrations and Check 20 highlights selected mismatches such as `mg` alone for a concentration. These laboratory examples are advisory and do not set limits or affect scoring.
+
+- [UCSF Health](https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel) supplies examples for serum and plasma glucose, creatinine, calcium, sodium, potassium and chloride. Either order works, for example `serum_glucose` or `glucose_plasma`.
+- The offline [catalogue](../guide/lab_units.json) includes 438 full measurement names adapted from [PurpleDaisy’s Clinical Biomarker Encyclopedia](https://github.com/purpledaisy-studio/clinical-biomarkers) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use the full name, for example `fasting_blood_glucose`. Spaces, underscores and hyphens are interchangeable. DAIMS skips unmatched names and does not infer a test from an abbreviation.
+
+The [catalogue builder](../evaluation/build_lab_units.py) normalises names and micro symbols and retains units found in the source’s standard range text. This checks internal consistency only. Confirm the unit with the reporting laboratory.

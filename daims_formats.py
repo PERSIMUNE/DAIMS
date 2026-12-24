@@ -1,5 +1,8 @@
 """Non-destructive parsing of declared formats for assisted DAIMS checks."""
 
+import json
+from functools import lru_cache
+from pathlib import Path
 import re
 import unicodedata
 
@@ -144,21 +147,51 @@ LAB_UNITS = {
 }
 
 
+@lru_cache(maxsize=1)
+def lab_catalogue():
+    root = Path(__file__).parent
+    path = root / "daims_resources" / "lab_units.json"
+    if not path.is_file():
+        path = root / "guide" / "lab_units.json"
+    return json.loads(path.read_text(encoding="utf-8"))["examples"]
+
+
+def unit_key(symbol):
+    """Normalise typography without changing scale or prefix case."""
+    symbol = symbol.strip().replace("µ", "u").replace("μ", "u")
+    symbol = re.sub(r"\s*/\s*", "/", symbol)
+    symbol = re.sub(r"(^|/)([dcmu]?)l$", r"\1\2L", symbol)
+    return {"mcg": "ug", "mcg/L": "ug/L", "mcg/dL": "ug/dL",
+            "mcg/mL": "ug/mL"}.get(symbol, symbol)
+
+
+def companion_units(key, row, names):
+    """An explicit dictionary link takes precedence over conventional names."""
+    link = row.get("unit column", "").strip().lower()
+    if link:
+        return [link] if link in names and link != key else []
+    return [key + sep + suffix for sep in ("_", " ", "-")
+            for suffix in ("unit", "units") if key + sep + suffix in names]
+
+
 def lab_advisories(column, declared, canonical):
-    """Yield unscored notes only for explicitly named concentrations."""
-    label = re.sub(r"[ _-]+", " ", str(column).strip().lower())
+    """Yield unscored notes only for explicitly named measurements."""
+    label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
     parts = label.split()
-    if len(parts) != 2 or not ({"serum", "plasma"} & set(parts)):
+    examples = None
+    if len(parts) == 2 and {"serum", "plasma"} & set(parts):
+        examples = next((LAB_UNITS[p] for p in parts if p in LAB_UNITS), None)
+    if not examples:
+        examples = lab_catalogue().get(label)
+    if not examples:
         return
-    analyte = next((part for part in parts if part in LAB_UNITS), None)
-    if not analyte:
-        return
-    examples = LAB_UNITS[analyte]
-    unit = declared.strip()
+    unit = unit_key(declared)
     if not unit:
         yield 10, f"Confirm the source unit (examples include {examples})."
-    elif unit in {"kg", "g", "mg", "µg", "μg", "ug", "mol", "mmol", "L", "mL",
-                  "cm", "mm", "s", "min", "mmHg", "%", "unitless"}:
+    if not re.fullmatch(r"[munpf]?(?:g|mol)/(?:[dmu]?L)", examples.split()[0]):
+        return
+    if unit in {"kg", "g", "mg", "ug", "mol", "mmol", "L", "mL",
+                "cm", "mm", "s", "min", "mmHg", "%", "unitless"}:
         yield 20, f"Verify '{unit}' for a concentration. Common units include {examples}."
     values = pd.to_numeric(canonical, errors="coerce")
     negative = int(((values < 0) & (values > -float("inf"))).sum())

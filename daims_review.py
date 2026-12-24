@@ -7,6 +7,8 @@ import numpy as np
 from daims_formats import (
     BAD_TEXT,
     lab_advisories,
+    companion_units,
+    unit_key,
     NUMBER,
     parse_column,
     script_names,
@@ -40,7 +42,7 @@ Observed dates match the declared formats
 Numeric separators follow a consistent, unambiguous convention within each field
 Text matches declared language or script expectations where assessable
 Observed codes match the supplied approved lists
-No conflicting unit suffixes or case variants of categorical labels detected
+No conflicting units or case variants of categorical labels detected
 Continuous entries parse as finite numbers and declared date sequences are chronological
 Detected missing entries use declared reason labels
 Predictor timing is documented where required and potential leakage is addressed
@@ -61,7 +63,7 @@ SCOPE = {
     17: "Decimal notation in preserved continuous values",
     18: "Declared scripts and language of eligible passages",
     19: "Membership in supplied approved code lists",
-    20: "Mixed unit suffixes, declared units and label case variants",
+    20: "Unit suffixes, linked unit columns, declared units and label case variants",
     21: "Finite numeric values and declared date order",
     22: "Missing markers and selected English reason labels",
     23: "Predictor names and declared availability at prediction",
@@ -72,7 +74,7 @@ SENSITIVE = re.compile(
 )
 CONTACT = r"[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]+|(?<!\d)\d{6}[- ]?\d{4}(?!\d)|(?<!\d)(?:\+45[ -]?)?(?:\d{2}[ -]?){3}\d{2}(?!\d)|\+\d[\d ()-]{7,16}\d"
 LABEL = r"not (?:tested|ordered|requested|measured|applicable|done)|refused|unknown|unavailable"
-UNIT = r"^[+-]?[0-9.,]+\s*([a-zA-Zµμ%]+(?:/[a-zA-Z]+)?)$"
+UNIT = r"^[+-]?[0-9.,]+\s*([a-zA-Zµμ%]+(?:\s*/\s*[a-zA-Zµμ]+)?)$"
 
 
 def _date(value, fmt):
@@ -512,7 +514,7 @@ def review_dataset(
         scope[18] = (
             "Declared scripts and Lingua estimates for passages with at least 50 letters"
         )
-        scope[20] += ". Pint compares supported suffixes with declared units"
+        scope[20] += ". Pint compares supported unit symbols with declared units"
         scope[24] = (
             "Selected field names, Presidio phone, payment card, bank account and network address recognizers, email syntax and Danish CPR format"
             + (
@@ -629,6 +631,12 @@ def review_dataset(
         for k in fields
         if k in names and fields[k]["role"].strip().lower() == "outcome"
     ]
+    links = {
+        key: companion_units(key, fields[key], names)
+        for key in parsed_numbers
+        if fields[key]["role"].strip().lower() in {"feature", "outcome"}
+    }
+    unit_fields = {cols[0] for cols in links.values() if len(cols) == 1}
     for key, col in names.items():
         row = fields.get(key, {})
         kind = row.get("variable type", "").strip().lower()
@@ -785,32 +793,55 @@ def review_dataset(
             and role != "identifier"
         ):
             screened.add(20)
-        units = values.str.extract(UNIT, expand=False).dropna().unique()
-        declared = row.get("units", "").strip()
-        if len(units):
-            screened.add(20)
-        if len(units) > 1 or (
-            len(units) and declared and any(u != declared for u in units)
+        suffixes = values.str.extract(UNIT, expand=False).dropna()
+        units = {unit_key(u) for u in suffixes.unique()}
+        declared = unit_key(row.get("units", ""))
+        linked = links.get(key, [])
+        if key in links and (
+            len(linked) > 1 or (not linked and row.get("unit column", "").strip())
         ):
+            partial.add(20)
+            flag(20, col, "Check the missing or ambiguous unit column link.")
+        if len(linked) == 1:
+            companion = data[names[linked[0]]].astype("string[python]").str.strip()
+            # Select by position so repeated dataframe indices cannot duplicate rows.
+            observed = data[col].astype("string[python]").str.strip()
+            companion = companion[observed.notna() & ~observed.str.lower().isin(MISSING)]
+            present = companion.dropna()
+            present = present[~present.str.lower().isin(MISSING)]
+            units.update(unit_key(u) for u in present.unique())
+            if len(present) < len(values):
+                partial.add(20)
+                flag(20, col, "Some measurements lack a unit in the linked column.")
+        elif key in links and not declared and 0 < len(suffixes) < len(values):
+            flag(20, col, "Only some readings have unit suffixes. Verify the scale of unlabelled readings.")
+        if units:
+            screened.add(20)
+        reference = declared or min(units, default="")
+        differences = units - {reference}
+        comparisons = {}
+        if enhanced:
+            for symbol in sorted(differences)[:10]:
+                comparisons[symbol] = detectors.unit_difference(symbol, reference)
+                if comparisons[symbol] == "same":
+                    differences.discard(symbol)
+        if differences:
             alerts.add(20)
-            flag(20, col, "Mixed or unexpected unit suffixes.")
-        if enhanced and declared:
-            for symbol in units:
-                comparison = detectors.unit_difference(symbol, declared)
+            issue = "Mixed units" if len(units) > 1 else "Unit differs from the dictionary"
+            location = f" in {names[linked[0]]} or the values" if len(linked) == 1 else " in the values"
+            flag(20, col, issue + location + ". Verify the source units before combining readings.")
+            for comparison in sorted(set(comparisons.values()) - {"same"}):
                 if comparison == "unresolved":
                     partial.add(20)
-                if comparison != "same":
-                    flag(
-                        20,
-                        col,
-                        "Pint · "
-                        + comparison
-                        + ". Confirm measurement scale and units.",
-                    )
+                elif comparison == "different units with compatible dimensions":
+                    flag(20, col, "The measurement scales differ.")
         if kind == "continuous" and not declared:
             partial.add(20)
             flag(20, col, "Units unspecified.")
-        if kind == "categorical" and values.nunique() > values.str.casefold().nunique():
+        if (
+            kind == "categorical" and key not in unit_fields
+            and values.nunique() > values.str.casefold().nunique()
+        ):
             alerts.add(20)
             flag(20, col, "Labels differ only by case.")
         text = source[col].dropna().astype("string[python]").str.strip()

@@ -54,3 +54,51 @@ class LaboratoryTests(unittest.TestCase):
     def test_missing_code_excluded(self):
         report = assess(values=("-99", "4.5"), **{"Missing reasons": "-99"})
         self.assertNotIn("Negative readings", report.checklist.at[11, "Notification"])
+
+
+def linked_report(units, name="serum_glucose_unit", declared="mmol/L",
+                  values=("5", "90"), link="", enhanced=False):
+    data = pd.DataFrame({"serum_glucose": values, name: units})
+    dd = pd.DataFrame([
+        ["serum_glucose", "feature", "continuous", declared, link],
+        [name, "feature", "categorical", "", ""],
+    ], columns=["Variable Name", "Role", "Variable Type", "Units", "Unit column"])
+    return review_dataset(data, dd, enhanced=enhanced, original_text=True)
+
+
+class UnitEvidenceTests(unittest.TestCase):
+    def test_examples(self):
+        from daims_formats import lab_catalogue, lab_advisories
+        self.assertEqual(len(lab_catalogue()), 438)
+        for key, unit in lab_catalogue().items():
+            notes = dict(lab_advisories(key, "", pd.Series(["1"])))
+            self.assertIn(10, notes)
+        self.assertIn("mg/dL", assess("apolipoprotein_B", "").checklist.at[10, "Notification"])
+        self.assertNotIn("Advisory", assess("apolipoprotein_B_change", "").checklist.at[10, "Notification"])
+
+    def test_mixed_companion(self):
+        for name, link in [("serum_glucose_units", ""), ("lab_uom", "Lab_UOM")]:
+            report = linked_report(["mmol/L", "mg/dL"], name, link=link)
+            self.assertEqual(report.checklist.at[20, "Mark if true"], "Fail")
+            self.assertIn(name, report.checklist.at[20, "Notification"])
+        report = linked_report(["mg/L", "mg/dL"], declared="")
+        self.assertEqual(report.checklist.at[20, "Mark if true"], "Fail")
+
+    def test_unit_aliases_and_scale(self):
+        for units, declared in [(["μmol/l", "umol/L"], "µmol/L"),
+                                (["mg / dL", "mg/dl"], "mg/dL")]:
+            report = linked_report(units, declared=declared)
+            self.assertNotEqual(report.checklist.at[20, "Mark if true"], "Fail")
+        self.assertNotEqual(assess(unit="ug/L", values=("1 µg/L", "2 μg/l")).checklist.at[20, "Mark if true"], "Fail")
+        self.assertEqual(assess(unit="mg/L", values=("1 mg/L", "2 Mg/L")).checklist.at[20, "Mark if true"], "Fail")
+
+    def test_only_observed_rows_and_valid_links(self):
+        report = linked_report(["mmol/L", "mg/dL"], values=("5", None))
+        self.assertNotEqual(report.checklist.at[20, "Mark if true"], "Fail")
+        for r in [linked_report(["mmol/L", ""]), linked_report(["mg/dL"]*2, link="absent")]:
+            self.assertEqual(r.screens.at[20, "Coverage"], "Partial")
+            self.assertEqual(r.checklist.at[20, "Mark if true"], "")
+
+    def test_unrelated_column_and_bare_numbers(self):
+        report = linked_report(["mmol/L", "mg/dL"], name="other_unit")
+        self.assertNotEqual(report.checklist.at[20, "Mark if true"], "Fail")
