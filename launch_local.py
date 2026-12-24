@@ -34,7 +34,8 @@ def main():
     if not stamp.exists() or stamp.read_text() != key:
         print("Installing DAIMS screening packages. Please wait.", flush=True)
         subprocess.run([UV, "pip", "install", "--python", sys.executable,
-                        "-r", "requirements.txt"], check=True)
+                        "-r", "requirements.txt", "onnxruntime>=1.23,<1.25",
+                        "tokenizers>=0.21,<0.23"], check=True)
         subprocess.run([UV, "pip", "check", "--python", sys.executable], check=True)
     print("Checking screening tools before opening DAIMS...", flush=True)
     try:

@@ -23,3 +23,16 @@ curl -fL 'https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospital
 curl -fL 'https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=csv' -o ../flu.csv
 python -m evaluation.public_reports ../296.zip ../flu.csv ../reports
 ```
+
+## Optional multilingual screening
+
+Install the [GLiNER option](../docs/installation.md#optional-language-models) and run these commands from the repository folder. Only the first command downloads model files.
+
+```sh
+python -c "from daims_screening import prepare_model; prepare_model('gliner')"
+python -m evaluation.gliner_examples
+```
+
+The [synthetic examples](gliner_examples.py) include two notes with a fictional name and place and two controls per language in Arabic, Danish, English, Hindi and Persian. The local run used the [FP16 export of GLiNER Multi v2.1](https://huggingface.co/onnx-community/gliner_multi-v2.1/tree/6ddaeb9413b0e71ad8457da1aab378a165b24058), ONNX Runtime 1.24.4 and tokenizers 0.22.2 on a CPU. DAIMS counts a cell once per category when any valid span scores above 0.5.
+
+Both categories were flagged in 10 of 10 positive notes. Four of 10 controls also triggered a flag. This small software test checks category presence at the cell level. It does not measure exact span accuracy or establish clinical performance. Check 24 leaves flagged results open for review.

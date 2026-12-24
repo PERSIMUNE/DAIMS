@@ -83,6 +83,17 @@ ENTITY_MODELS = {
 }
 
 
+SCREEN_NAMES = {k: v[0] for k, v in ENTITY_MODELS.items()}
+SCREEN_NAMES["gliner"] = "Multilingual (GLiNER)"
+
+
+def screen_options():
+    options = sorted(v[0] for v in ENTITY_MODELS.values())
+    if find_spec("onnxruntime") and find_spec("tokenizers"):
+        options.insert(0, SCREEN_NAMES["gliner"])
+    return options
+
+
 def model_path(package):
     return Path.home() / ".daims" / "models" / (package + "-3.8.0")
 
@@ -127,6 +138,11 @@ def _dictionary_dir():
 
 def prepare_model(code):
     """Download only the selected resources, without sending any input text."""
+    if code == "gliner":
+        import daims_gliner
+        if not daims_gliner.load.cache_info().currsize:
+            daims_gliner.prepare()
+        return
     if code not in ENTITY_MODELS:
         raise ValueError("Unsupported language model")
     _, package, digest = ENTITY_MODELS[code]
@@ -177,6 +193,9 @@ def _japanese_config():
 
 @lru_cache(maxsize=len(ENTITY_MODELS))
 def entity_model(code):
+    if code == "gliner":
+        import daims_gliner
+        return daims_gliner.load()
     import spacy
     _, package, _ = ENTITY_MODELS[code]
     path = model_path(package)
@@ -199,7 +218,10 @@ def identifiers(values, *, names=False, measurement=False, numeric_key=False):
     from email_validator import validate_email, EmailNotValidError
 
     codes = ("en",) if names is True else (names or ())
-    models = [_english_model() if code == "en" else entity_model(code) for code in codes]
+    if isinstance(codes, str):
+        codes = (codes,)
+    models = [_english_model() if code == "en" else entity_model(code)
+              for code in codes if code != "gliner"]
     counts = Counter()
     for text, n in values.value_counts().items():
         found = set()
@@ -249,6 +271,9 @@ def identifiers(values, *, names=False, measurement=False, numeric_key=False):
             and any(c.isalpha() for c in text)
             and not re.fullmatch(r"[a-zA-Z][0-9]+", text.strip())
         ):
+            if "gliner" in codes:
+                from daims_gliner import categories
+                found.update(categories(text))
             for model in models:
                 for ent in model(text).ents:
                     if ent.label_ in {"PERSON", "PER", "PRS", "PS", "persName"}:

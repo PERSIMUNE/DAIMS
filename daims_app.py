@@ -5,7 +5,7 @@ Written by Anne Svane Frahm, annesfrahm@gmail.com, CHIP Persimune, 2025.
 
 import streamlit as st
 from zipfile import BadZipFile
-from daims_screening import ENTITY_MODELS, prepare_model, entity_model, available
+from daims_screening import SCREEN_NAMES, screen_options, prepare_model, entity_model, available
 from daims_guide import SOURCE, render_guide
 import pandas as pd
 from pathlib import Path
@@ -112,17 +112,20 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
         dict_file = right.file_uploader("Upload data dictionary", type=["csv", "xlsx"])
     selected = st.multiselect(
         "Screen names and places in free text (optional)",
-        sorted(model[0] for model in ENTITY_MODELS.values()),
-        placeholder="Choose one or more languages",
-        help="DAIMS downloads each selected model once. Leave this empty for structured data. Email and phone checks run independently.",
+        screen_options(),
+        placeholder="Choose a model or languages",
+        help="DAIMS downloads selected models once. Email and phone checks run independently."
+             + (" GLiNER can screen Arabic, Hindi, Persian and other languages. The first download is 596 MB. Review possible matches."
+                if SCREEN_NAMES["gliner"] in screen_options() else ""),
     )
     active = []
-    for code, (language, _, _) in ENTITY_MODELS.items():
+    for code, language in SCREEN_NAMES.items():
         if language in selected:
             try:
                 if not available():
                     raise ImportError
-                with st.spinner(f"Preparing {language} screening…"):
+                with st.spinner("Preparing GLiNER (596 MB on first use)…" if code == "gliner"
+                                else f"Preparing {language} screening…"):
                     prepare_model(code)
                     entity_model(code)
                 active.append(code)
@@ -221,7 +224,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             st.caption(
                 "Check 24 · "
                 + (
-                    "Name and place screening used " + ", ".join(ENTITY_MODELS[c][0] for c in active) + ". "
+                    "Name and place screening used " + ", ".join(SCREEN_NAMES[c] for c in active) + ". "
                     if active
                     else "Name and place screening was off. "
                 )

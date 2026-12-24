@@ -503,8 +503,8 @@ def review_dataset(
     if entity_codes and not enhanced:
         raise ValueError("Name and place recognition requires enhanced screening.")
     for code in entity_codes:
-        if code not in detectors.ENTITY_MODELS:
-            raise ValueError("Supported language codes: " + ", ".join(sorted(detectors.ENTITY_MODELS)))
+        if code not in detectors.SCREEN_NAMES:
+            raise ValueError("Supported language codes: " + ", ".join(sorted(detectors.SCREEN_NAMES)))
         detectors.entity_model(code)
     scope = SCOPE.copy()
     if enhanced:
@@ -515,7 +515,7 @@ def review_dataset(
         scope[24] = (
             "Selected field names, Presidio phone, payment card, bank account and network address recognizers, email syntax and Danish CPR format"
             + (
-                ". Name and place screening enabled for " + ", ".join(detectors.ENTITY_MODELS[c][0] for c in entity_codes)
+                ". Name and place screening enabled for " + ", ".join(detectors.SCREEN_NAMES[c] for c in entity_codes)
                 if entity_codes
                 else ". Person and place recognition off"
             )
