@@ -31,7 +31,7 @@ for code in languages:
 report = review_dataset(data, dictionary, original_text=True, entity_languages=languages)
 ```
 
-Supported codes are Danish (`da`), Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Italian (`it`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`), Spanish (`es`) and Swedish (`sv`).
+Supported codes are Chinese (`zh`), Danish (`da`), Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`), Spanish (`es`) and Swedish (`sv`).
 
 To record a supported decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
 

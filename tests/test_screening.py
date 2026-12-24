@@ -111,6 +111,7 @@ class LanguageSelection(unittest.TestCase):
         from types import SimpleNamespace
         def model(code):
             labels = {"da": ["PER", "LOC"], "sv": ["PRS"], "nb": ["GPE_LOC"],
+                      "ko": ["PS", "LC"], "ja": ["PERSON", "GPE"], "zh": ["PERSON", "LOC"],
                       "pl": ["persName", "placeName"], "en": ["PERSON", "GPE"]}
             return lambda text: SimpleNamespace(
                 ents=[SimpleNamespace(label_=label) for label in labels[code]]
@@ -119,7 +120,7 @@ class LanguageSelection(unittest.TestCase):
             values = pd.Series(["Jane Smith in London"] * 2)
             self.assertFalse(screens.identifiers(values))
             load.assert_not_called()
-            for lang in ["da", "pl", "en", ("da", "en"), ("sv", "nb")]:
+            for lang in ["ko", "ja", "zh", ("ko", "ja", "zh"), "da", "pl", "en", ("da", "en"), ("sv", "nb")]:
                 codes = (lang,) if isinstance(lang, str) else lang
                 self.assertEqual(screens.identifiers(values, names=codes),
                                  {"person": 2, "place": 2})
@@ -145,3 +146,24 @@ class LanguageSelection(unittest.TestCase):
             self.assertIn("Danish, French", result.notes[24])
             self.assertNotIn("Jane Smith", result.notes[24])
             self.assertNotIn("English", result.notes[24])
+
+    def test_japanese_dictionary_only_for_japanese(self):
+        with patch.object(screens, "_install_data") as install, patch.object(
+            screens, "find_spec", return_value=None
+        ):
+            for code in ("zh", "ko"):
+                screens.prepare_model(code)
+                self.assertEqual(install.call_count, 1)
+                self.assertIn(screens.ENTITY_MODELS[code][1], install.call_args.args[0])
+                install.reset_mock()
+            screens.prepare_model("ja")
+            self.assertEqual(install.call_count, 2)
+            self.assertEqual(install.call_args.args[-1], screens._dictionary_dir())
+
+    def test_cached_resources_work_without_downloads(self):
+        with patch.object(screens, "find_spec", return_value=None), patch.object(
+            screens.Path, "is_dir", return_value=True
+        ), patch("requests.get") as get:
+            for code in screens.ENTITY_MODELS:
+                screens.prepare_model(code)
+            get.assert_not_called()

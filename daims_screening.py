@@ -66,6 +66,9 @@ def _recognizers():
 
 # Only these pinned, checksum-verified spaCy model data are eligible for download.
 ENTITY_MODELS = {
+    "zh": ("Chinese", "zh_core_web_sm", "7de3bd267176b9b2a8defb6997c1cd296da16c57b5e712f72ea44a51755421c8"),
+    "ko": ("Korean", "ko_core_news_sm", "15486b93a22ec8ee43f787390afdb4e2086851573eb12b69dd2c4f2a95b3e0a4"),
+    "ja": ("Japanese", "ja_core_news_sm", "65693016b7cf33ffa845af3523a9c9b8d9aabae85dfc2e46731513a5e03def04"),
     "da": ("Danish", "da_core_news_sm", "8caeb4dc26f56de8abcf70399b202a0b2223d38664b1a59f1cb8db0000808bc9"),
     "de": ("German", "de_core_news_sm", "fec69fec52b1780f2d269d5af7582a5e28028738bd3190532459aeb473bfa3e7"),
     "en": ("English", "en_core_web_sm", "1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"),
@@ -84,43 +87,92 @@ def model_path(package):
     return Path.home() / ".daims" / "models" / (package + "-3.8.0")
 
 
-def prepare_model(code):
-    """Fetch only a selected model. No dataset or user text enters this function."""
+def _install_data(url, digest, prefix, target):
+    """Stream a pinned archive and keep only its verified model data."""
     import hashlib
     import tempfile
     import zipfile
     import requests
 
+    if target.is_dir():
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        wheel = Path(tmp) / "model.whl"
+        checksum = hashlib.sha256()
+        with requests.get(url, timeout=60, stream=True) as response, wheel.open("wb") as out:
+            response.raise_for_status()
+            for chunk in response.iter_content(1024 * 1024):
+                if out.tell() + len(chunk) > 96 * 1024 * 1024:
+                    raise ValueError("Unexpected model size")
+                checksum.update(chunk)
+                out.write(chunk)
+        if checksum.hexdigest() != digest:
+            raise ValueError("Model checksum mismatch")
+        with zipfile.ZipFile(wheel) as archive:
+            archive.extractall(tmp, [p for p in archive.namelist() if p.startswith(prefix)])
+            for entry in archive.namelist():
+                if ".dist-info/licenses/" in entry and not entry.endswith("/"):
+                    (Path(tmp) / prefix / Path(entry).name).write_bytes(archive.read(entry))
+        try:
+            (Path(tmp) / prefix).rename(target)
+        except OSError:
+            if not target.is_dir():
+                raise
+
+
+def _dictionary_dir():
+    return Path.home() / ".daims" / "models" / "sudachidict_core-20261015"
+
+
+def prepare_model(code):
+    """Download only the selected resources, without sending any input text."""
     if code not in ENTITY_MODELS:
         raise ValueError("Unsupported language model")
     _, package, digest = ENTITY_MODELS[code]
     target = model_path(package)
-    if target.is_dir() or find_spec(package) is not None:
-        return
-    url = ("https://github.com/explosion/spacy-models/releases/download/"
-           f"{target.name}/{target.name}-py3-none-any.whl")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        wheel = Path(tmp) / "model.whl"
-        with requests.get(url, timeout=45, stream=True) as response:
-            response.raise_for_status()
-            payload = bytearray()
-            for chunk in response.iter_content(1024 * 1024):
-                payload.extend(chunk)
-                if len(payload) > 32 * 1024 * 1024:
-                    raise ValueError("Unexpected model size")
-        if hashlib.sha256(payload).hexdigest() != digest:
-            raise ValueError("Model checksum mismatch")
-        wheel.write_bytes(payload)
-        with zipfile.ZipFile(wheel) as archive:
-            prefix = f"{package}/{target.name}/"
-            archive.extractall(tmp, [p for p in archive.namelist() if p.startswith(prefix)])
-        # Publish only complete data directories, including the original licence.
-        try:
-            (Path(tmp) / package / target.name).rename(target)
-        except OSError:
-            if not target.is_dir():
-                raise
+    if find_spec(package) is None:
+        url = ("https://github.com/explosion/spacy-models/releases/download/"
+               f"{target.name}/{target.name}-py3-none-any.whl")
+        _install_data(url, digest, f"{package}/{target.name}/", target)
+    if code == "ja" and find_spec("sudachidict_core") is None:
+        _install_data(
+            "https://files.pythonhosted.org/packages/3d/6a/"
+            "9dddc36e33ff7f86e394315a77b90d0f41bfd161e011d77a8397662d53e0/"
+            "sudachidict_core-20261015-py3-none-any.whl",
+            "6d7774b518e64c88a0578975d569590b3dae3b3c834f166486aa611879ee9d98",
+            "sudachidict_core/", _dictionary_dir(),
+        )
+
+
+def _japanese_config():
+    """Use the pinned pipeline's default split mode with an on-demand dictionary."""
+    import spacy
+    from spacy.lang.ja import JapaneseTokenizer
+    from sudachipy import Dictionary, SplitMode
+
+    dictionary = _dictionary_dir() / "resources" / "system.dic"
+    if not dictionary.is_file():
+        raise ValueError("Run prepare_model('ja') to download the Japanese dictionary.")
+
+    class LocalTokenizer(JapaneseTokenizer):
+        def __init__(self, vocab):
+            self.vocab = vocab
+            self.split_mode = None
+            self.need_subtokens = False
+            self.tokenizer = Dictionary(dict=str(dictionary)).tokenizer(mode=SplitMode.A)
+
+        def from_disk(self, path, **kwargs):
+            # The stock loader reopens the system dictionary instead of the local copy.
+            return self
+
+    @spacy.registry.tokenizers("daims.ja.v1")
+    def build(split_mode=None):
+        if split_mode not in (None, "A"):
+            raise ValueError("Unsupported Japanese split mode")
+        return lambda nlp: LocalTokenizer(nlp.vocab)
+
+    return {"nlp.tokenizer.@tokenizers": "daims.ja.v1"}
 
 
 @lru_cache(maxsize=len(ENTITY_MODELS))
@@ -130,7 +182,11 @@ def entity_model(code):
     path = model_path(package)
     if not path.is_dir() and find_spec(package) is None:
         raise ValueError(f"Prepare the model first with prepare_model('{code}').")
-    return spacy.load(path if path.is_dir() else package, exclude=["parser", "tagger", "morphologizer", "lemmatizer", "attribute_ruler", "senter"])
+    config = _japanese_config() if code == "ja" and find_spec("sudachidict_core") is None else {}
+    return spacy.load(
+        path if path.is_dir() else package, config=config,
+        exclude=["parser", "tagger", "morphologizer", "lemmatizer", "attribute_ruler", "senter"],
+    )
 
 
 def _english_model():
@@ -195,9 +251,9 @@ def identifiers(values, *, names=False, measurement=False, numeric_key=False):
         ):
             for model in models:
                 for ent in model(text).ents:
-                    if ent.label_ in {"PERSON", "PER", "PRS", "persName"}:
+                    if ent.label_ in {"PERSON", "PER", "PRS", "PS", "persName"}:
                         found.add("person")
-                    elif ent.label_ in {"GPE", "LOC", "GPE_LOC", "placeName", "geogName"}:
+                    elif ent.label_ in {"GPE", "LOC", "LC", "GPE_LOC", "placeName", "geogName"}:
                         found.add("place")
         for label in found:
             counts[label] += int(n)

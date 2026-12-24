@@ -34,7 +34,7 @@ The dot refers to the current folder. Python 3.10 supports the core checks only.
 
 ## Optional language models
 
-For free text, choose one or more languages under **Screen names and places in free text**. DAIMS downloads each selected [spaCy model](https://spacy.io/models) once to the computer running the app. You can then use it offline. Leave the selection empty to skip this step.
+For free text, choose one or more languages under **Screen names and places in free text**. DAIMS downloads each selected [spaCy model](https://spacy.io/models) once to the computer running the app. Japanese also downloads a [Sudachi dictionary](https://pypi.org/project/SudachiDict-core/20261015/) on first use. You can then use the selected models offline. Leave the selection empty to skip this step.
 
 Check 24 still screens structured identifiers such as email addresses. Check 18 assesses the language of longer passages independently.
 
