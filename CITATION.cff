@@ -1,6 +1,8 @@
 cff-version: 1.2.0
 message: "If you use DAIMS, please cite the methods paper."
 type: software
+version: "1.1.0"
+date-released: 2026-12-25
 title: "DAIMS: Datasheets for AI and Medical Datasets"
 authors:
   - family-names: "Zargari Marandi"
