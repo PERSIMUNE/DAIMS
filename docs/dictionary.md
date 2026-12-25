@@ -41,6 +41,8 @@ Use **Units** for the source unit. For continuous variables, **Categories or ran
 
 Use one measurement per column. Check 20 compares units in values (such as `5 mmol/L`), the dictionary and companion columns such as `glucose_unit` or `glucose_units`. For another column name, enter it under **Unit column** in the measurement’s dictionary row. In the dictionary, specify the expected unit for the measurement and mark the companion column as categorical and `unitless`. DAIMS compares units only for rows with a measurement.
 
+Findings show up to five data row numbers per group. Row 1 is the first imported record after the header.
+
 Equivalent spellings such as `µmol/L` and `umol/l` match, as do equivalent scales such as `ng/mL` and `µg/L`. Different scales such as `mg/L` and `mg/dL` trigger a finding. DAIMS leaves the values unchanged. Numbers alone cannot establish which units were used.
 
 For unlabelled readings, Check 20 looks for a 1,000-fold difference between groups across 281 concentration entries, including serum ferritin and high-sensitivity C-reactive protein. It also checks specific unit pairs for serum or plasma glucose, creatinine, albumin, globulin, total protein, total cholesterol, uric acid and total calcium. Use the full measurement name, for example `total_serum_cholesterol`.

@@ -158,6 +158,52 @@ def results_table(report):
     return result
 
 
+def _row_hint(rows):
+    """One-based positions in the imported data, independent of dataframe labels."""
+    sample = ", ".join(map(str, rows[:5]))
+    label = "row" if len(rows) == 1 else "rows"
+    return f"data {label} {sample}" + (f" (+{len(rows)-5} more)" if len(rows) > 5 else "")
+
+
+# Never copy arbitrary cell contents from a linked column into a report.
+_DISPLAY_UNIT = re.compile(
+    r"(?:[fpnuµμmcdkM]?(?:g|L|l|mol|Eq|U|IU|m|Pa|J|s)|%|lb[s]?|oz|mmHg|"
+    r"beats|bpm|min|h|hr|d|ft|in|°[CF]|cells|unitless)(?:/(?:[dcmuµμ]?[Ll]|kg|min|h|s|mol|m2))?"
+)
+
+
+def _unit_summary(suffixes, companion, reference, differences, expected):
+    groups = {}
+    labels = {}
+    affected = set()
+    for series in (suffixes, companion):
+        if series is None:
+            continue
+        for position, symbol in series.items():
+            key = comparison_unit(symbol)
+            if key not in differences:
+                key = reference
+            if key not in groups:
+                clean = re.sub(r"\s*/\s*", "/", symbol.strip())
+                labels[key] = clean if _DISPLAY_UNIT.fullmatch(clean) else "unrecognised unit"
+                groups[key] = set()
+            groups[key].add(position + 1)
+            if key in differences:
+                affected.add(position + 1)
+    parts = []
+    if expected:
+        parts.append(f"Expected {expected}.")
+    for key in list(groups)[:4]:
+        rows = groups[key]
+        hint = "" if expected else f", {_row_hint(sorted(rows))}"
+        parts.append(f"{labels[key]} ({len(rows)}{hint}).")
+    if len(groups) > 4:
+        parts.append(f"{len(groups)-4} more unit labels.")
+    if expected:
+        parts.append(f"Verify {_row_hint(sorted(affected))}.")
+    return " ".join(parts)
+
+
 def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned):
     """Reassess availability and separate notation, bounds and finite values."""
     sheet = report.checklist
@@ -359,7 +405,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     numbers = {}
     incomplete = not aligned
     missing_bounds = not aligned
-    outside = False
+    outside = []
     bad_format = False
     outliers = []
     insufficient = False
@@ -385,7 +431,9 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         except ValueError:
             missing_bounds = True
         else:
-            outside |= not num.dropna().between(lo, hi).all()
+            positions = np.flatnonzero(num.notna() & ~num.between(lo, hi)) + 1
+            if len(positions):
+                outside.append(f"{names[k]} · {len(positions)} outside the declared range, {_row_hint(positions)}.")
         # Do not estimate outlier fences from a selectively parsed subset.
         if num.count() < 2 or num.count() != len(v):
             insufficient = True
@@ -425,7 +473,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         "Invalid numeric syntax.",
     )
     decide(
-        11, outside, incomplete or missing_bounds, "Value outside the declared range."
+        11, bool(outside), incomplete or missing_bounds, " ".join(outside)
     )
     decide(
         15,
@@ -794,7 +842,10 @@ def review_dataset(
             and role != "identifier"
         ):
             screened.add(20)
-        suffixes = values.str.extract(UNIT, expand=False).dropna()
+        observed = data[col].reset_index(drop=True).astype("string[python]").str.strip()
+        measured = observed.notna() & ~observed.str.lower().isin(MISSING)
+        suffixes = observed[measured].str.extract(UNIT, expand=False).dropna()
+        present = None
         units = {comparison_unit(u) for u in suffixes.unique()}
         declared = comparison_unit(row.get("units", ""))
         linked = links.get(key, [])
@@ -804,16 +855,14 @@ def review_dataset(
             partial.add(20)
             flag(20, col, "Check the missing or ambiguous unit column link.")
         if len(linked) == 1:
-            companion = data[names[linked[0]]].astype("string[python]").str.strip()
-            # Select by position so repeated dataframe indices cannot duplicate rows.
-            observed = data[col].astype("string[python]").str.strip()
-            companion = companion[observed.notna() & ~observed.str.lower().isin(MISSING)]
+            companion = data[names[linked[0]]].reset_index(drop=True)[measured].astype("string[python]").str.strip()
             present = companion.dropna()
             present = present[~present.str.lower().isin(MISSING)]
             units.update(comparison_unit(u) for u in present.unique())
             if len(present) < len(values):
                 partial.add(20)
-                flag(20, col, "Some measurements lack a unit in the linked column.")
+                missing_units = companion.index.difference(present.index) + 1
+                flag(20, col, f"Missing units in {names[linked[0]]}, {_row_hint(missing_units)}.")
         elif key in links and not declared and 0 < len(suffixes) < len(values):
             flag(20, col, "Only some readings have unit suffixes. Verify the scale of unlabelled readings.")
         if units:
@@ -829,13 +878,11 @@ def review_dataset(
         if differences:
             alerts.add(20)
             issue = "Mixed units" if len(units) > 1 else "Unit differs from the dictionary"
-            location = f" in {names[linked[0]]} or the values" if len(linked) == 1 else " in the values"
-            flag(20, col, issue + location + ". Verify the source units before combining readings.")
-            for comparison in sorted(set(comparisons.values()) - {"same"}):
-                if comparison == "unresolved":
-                    partial.add(20)
-                elif comparison == "different units with compatible dimensions":
-                    flag(20, col, "The measurement scales differ.")
+            location = f" (unit column {names[linked[0]]})" if len(linked) == 1 else ""
+            summary = _unit_summary(suffixes, present, reference, differences, row.get("units", "").strip())
+            flag(20, col, f"{issue}{location}. {summary}")
+            if "unresolved" in comparisons.values():
+                partial.add(20)
         if kind == "continuous" and not declared:
             partial.add(20)
             flag(20, col, "Units unspecified.")

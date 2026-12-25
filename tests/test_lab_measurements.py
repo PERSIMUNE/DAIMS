@@ -186,3 +186,29 @@ class ScalePatternTests(unittest.TestCase):
             self.assertIn(second, scale_advisory(label, first, sample))
         sample = pd.Series(self.low + [17.1*v for v in self.low])
         self.assertIsNone(scale_advisory("total_serum_bilirubin", "", sample))
+
+
+class FindingLocations(unittest.TestCase):
+    def test_positions_exclude_header_and_keep_missing_rows(self):
+        result = linked_report(["mg/dL", "mmol/L", "mg/dL"], values=[None, "5", "90"])
+        note = result.checklist.at[20, "Notification"]
+        for text in ["serum_glucose_unit", "Expected mmol/L", "mg/dL (1)", "Verify data row 3."]:
+            self.assertIn(text, note)
+        report = assess(values=["1", None, "99"])
+        self.assertIn("serum_glucose · 1 outside the declared range, data row 3.", report.checklist.at[11, "Notification"])
+
+    def test_limit_and_no_assumed_reference(self):
+        result = assess("weight", "kg", ["55 kg"] + ["135 lb"] * 8)
+        note = result.checklist.at[20, "Notification"]
+        self.assertIn("lb (8)", note)
+        self.assertIn("data rows 2, 3, 4, 5, 6 (+3 more)", note)
+        note = linked_report(["mg/dL", "mmol/L"], declared="").checklist.at[20, "Notification"]
+        self.assertIn("mg/dL (1, data row 1)", note)
+        self.assertIn("mmol/L (1, data row 2)", note)
+        self.assertNotIn("Verify data", note)
+
+    def test_no_double_count_or_free_text(self):
+        result = linked_report(["mg/dL", "mmol/L"], values=["90 mg/dL", "5 mmol/L"])
+        self.assertIn("mg/dL (1)", result.checklist.at[20, "Notification"])
+        note = linked_report(["private text", "mmol/L"]).checklist.at[20, "Notification"]
+        self.assertNotIn("private text", note)
