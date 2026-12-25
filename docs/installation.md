@@ -14,29 +14,20 @@ On macOS, you can also run `sh "Start DAIMS.command"` in the extracted folder. T
 
 ## Installation using pip
 
-The Python package is called [`daims-validation`](https://pypi.org/project/daims-validation/). The GitHub version (0.2.0a3) includes the revised checklist and Data-centric ML/AI Guide. The earlier PyPI release (0.1.0a3) predates these changes.
-
-Use a Python 3.11 environment. If you already extracted the ZIP, open the folder containing `pyproject.toml`. Otherwise, clone the repository and enter its folder.
+Use Python 3.11 or later for the checklist and guide. Install the [DAIMS Python package](https://pypi.org/project/daims-validation/) and open the local web interface.
 
 ```sh
-git clone https://github.com/PERSIMUNE/DAIMS.git
-cd DAIMS
-```
-
-Install the app and its screening dependencies, then launch it.
-
-```sh
-python -m pip install .
+python -m pip install --upgrade "daims-validation==0.2.0a3"
 daims-app
 ```
 
-The dot refers to the current folder. Python 3.10 supports the core checks only. The app and full screening tools require Python 3.11 or later.
+For a source installation, download or clone the repository and run `python -m pip install .` from the folder containing `pyproject.toml`. Launch it with `daims-app`. Python 3.10 supports the core checks only.
 
 ## Optional language models
 
 For free text, choose one or more languages under **Screen names and places in free text**. DAIMS downloads each selected [spaCy model](https://spacy.io/models) once to the computer running the app. Japanese also downloads a [Sudachi dictionary](https://pypi.org/project/SudachiDict-core/20261015/) on first use. You can then use the selected models offline. Leave the selection empty to skip this step.
 
-For mixed-language text, including Arabic, Hindi and Persian, select **Multilingual (GLiNER)**. The local start files include this option. With pip, use `python -m pip install ".[gliner]"` in the project folder. The first selection downloads about 596 MB. The local test used about 2 GB of memory. Check 24 treats matches as [possible identifiers for review](../evaluation/reproducibility.md#optional-multilingual-screening).
+For mixed-language text, including Arabic, Hindi and Persian, select **Multilingual (GLiNER)**. The local start files include this option. With pip, use `python -m pip install "daims-validation[gliner]==0.2.0a3"`. The first selection downloads about 596 MB. The local test used about 2 GB of memory. Check 24 treats matches as [possible identifiers for review](../evaluation/reproducibility.md#optional-multilingual-screening).
 
 Check 24 still screens structured identifiers such as email addresses. Check 18 assesses the language of longer passages independently.
 
