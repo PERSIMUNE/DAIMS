@@ -7,6 +7,7 @@ import numpy as np
 from daims_formats import (
     BAD_TEXT,
     lab_advisories,
+    resolve_lab,
     scale_advisory,
     companion_units,
     comparison_unit,
@@ -683,7 +684,7 @@ def review_dataset(
     links = {
         key: companion_units(key, fields[key], names)
         for key in parsed_numbers
-        if fields[key]["role"].strip().lower() in {"feature", "outcome"}
+        if fields[key]["role"].strip().lower() in {"feature", "predictor", "outcome"}
     }
     unit_fields = {cols[0] for cols in links.values() if len(cols) == 1}
     for key, col in names.items():
@@ -1190,12 +1191,16 @@ def review_dataset(
     # Preserve the scored rules and add context only after their findings are final.
     for key, (canonical, invalid, _, _) in parsed_numbers.items():
         row = fields[key]
-        if row["role"].strip().lower() not in {"feature", "outcome"}:
+        if row["role"].strip().lower() not in {"feature", "predictor", "outcome"}:
             continue
         declared = row.get("units", "")
-        notes = list(lab_advisories(names[key], declared, canonical))
+        resolved = resolve_lab(names[key], row)
+        if not resolved:
+            continue
+        label, example = resolved
+        notes = list(lab_advisories(label, declared, canonical, example))
         if not invalid and not links.get(key) and not row.get("unit column", "").strip():
-            signal = scale_advisory(names[key], declared, canonical)
+            signal = scale_advisory(label, declared, canonical)
             if signal:
                 notes.append((20, signal))
                 report.notes[20] += f"\n{names[key]} · {signal}"

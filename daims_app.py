@@ -87,7 +87,7 @@ Describe each dataset column in a separate row. Include these three required hea
 
 For example, describe `pulse` as a `feature` of type `continuous`. Add **Units** such as `beats/min` or `unitless`. Where relevant, add **Categories or range**, **Date format** or **Available at prediction** to complete more checks. For lab tests, use permitted data limits in **Categories or range**. Results outside a clinical reference interval can still be valid.
 
-The example dictionary also uses two optional columns. **Description** explains what a variable measures. **Approved codes** lists its allowed values, such as `no;yes` for `culture_positive`. You can leave the category list blank when the approved codes already define all categories.
+The example dictionary also uses two optional columns. **Description** can identify a short name such as `Cr` by giving the full test name, such as `Serum creatinine`. **Approved codes** lists its allowed values, such as `no;yes` for `culture_positive`. You can leave the category list blank when the approved codes already define all categories.
 
 **3. Read your results**
 

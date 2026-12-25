@@ -16,7 +16,8 @@ Include the fields relevant to each variable.
 
 | Field | What to enter |
 | --- | --- |
-| Description | What the variable measures |
+| Description | What the variable measures, such as `Serum creatinine` for `Cr` |
+| LOINC | Optional laboratory code, such as `2160-0` for creatinine by mass in serum or plasma |
 | Row key | `yes` for each column that jointly identifies an observation |
 | Units | A measurement unit such as `beats/min` or `unitless` |
 | Unit column | Optional name of a column containing the unit for each reading |
@@ -54,7 +55,18 @@ Each group needs at least 50 readings. Patient differences can produce the same 
 For continuous features and outcomes, Check 10 suggests units when missing. Check 11 highlights negative concentrations and Check 20 highlights selected mismatches such as `mg` alone for a concentration. These laboratory examples are advisory and do not set limits or affect scoring.
 
 - [UCSF Health](https://www.ucsfhealth.org/care/medical-tests/basic-metabolic-panel) supplies examples for serum and plasma glucose, creatinine, calcium, sodium, potassium and chloride. Either order works, for example `serum_glucose` or `glucose_plasma`.
-- The offline [catalogue](../guide/lab_units.json) includes 438 full measurement names adapted from [PurpleDaisy’s Clinical Biomarker Encyclopedia](https://github.com/purpledaisy-studio/clinical-biomarkers) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use the full name, for example `fasting_blood_glucose`. Spaces, underscores and hyphens are interchangeable. DAIMS also recognises the exact labels `ALT`, `AST`, `ALP`, `GGT`, `BUN`, `HbA1c` and `hs-CRP`. It skips ambiguous abbreviations and derived names such as `ALT_change`.
+- The offline [catalogue](../guide/lab_units.json) includes 438 full measurement names adapted from [PurpleDaisy’s Clinical Biomarker Encyclopedia](https://github.com/purpledaisy-studio/clinical-biomarkers) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Short names.** The data dictionary must still match each column header. Keep the original name and add a full test name in **Description** for ambiguous labels such as `Cr`, `Glu`, `K` or `Na`. A supported **LOINC** or **LOINC code** can also identify the test. DAIMS checks whole labels and accepts case, space, underscore and hyphen variants. Examples include `ALT_baseline`, `hs-CRP_followup`, `WBC_visit_2` and `RBC_1`. It skips conflicting matches, unsupported codes and derived fields such as `ALT_change`.
+
+<details>
+<summary>Recognised abbreviations and laboratory codes</summary>
+
+- Blood counts include WBC, RBC, Hb, Hgb, Hct, MCV, MCH, MCHC, PLT, MPV, ANC and ALC. Hb and Hgb mean blood haemoglobin. HbA1c is a separate measurement.
+- Other examples include CRP, hs-CRP, ESR, eGFR, BUN, SCr, CysC, FBG, ALT, AST, ALP, GGT, HDL, LDL, ApoB, TSH, FT3 and FT4. HDL and LDL refer to cholesterol concentration. See the [complete alias and code mappings](../daims_formats.py).
+- The supported LOINC subset includes [basic metabolic panel components](https://loinc.org/24320-4/), [blood count components](https://loinc.org/58410-2/), [molar glucose](https://loinc.org/14749-6/), [molar creatinine](https://loinc.org/14682-9/), [CRP](https://loinc.org/1988-5/), [high-sensitivity CRP](https://loinc.org/30522-7/) and [HbA1c](https://loinc.org/4548-4/). Use individual test codes, not panel codes.
+
+</details>
 
 The [catalogue builder](../evaluation/build_lab_units.py) normalises names and micro symbols and retains units found in the source’s standard range text. This checks internal consistency only. Confirm the unit with the reporting laboratory.
 

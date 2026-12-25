@@ -112,11 +112,11 @@ class UnitEvidenceTests(unittest.TestCase):
         self.assertEqual(result.checklist.at[20, "Mark if true"], "Fail")
 
     def test_aliases_are_whole_labels(self):
-        for label, unit in [("hs-CRP", "mg/L"), ("HbA1c", "mmol/mol"),
+        for label, unit in [("hs-CRP", "mg/L"), ("hs_CRP_baseline", "mg/L"), ("HbA1c", "mmol/mol"),
                             ("ALT", "U/L"), ("AST", "U/L"), ("ALP", "IU/L"),
                             ("GGT", "IU/L"), ("BUN", "mmol/L")]:
             self.assertIn(unit, assess(label, "").checklist.at[10, "Notification"])
-        for label in ["ALT_change", "Na", "Cr", "hs_CRP_baseline", "HbA1c_z"]:
+        for label in ["ALT_change", "Na", "Cr", "hs_CRP_change", "HbA1c_z"]:
             self.assertNotIn("Advisory", assess(label, "").checklist.at[10, "Notification"])
 
     def test_reporting_scales(self):
@@ -212,3 +212,50 @@ class FindingLocations(unittest.TestCase):
         self.assertIn("mg/dL (1)", result.checklist.at[20, "Notification"])
         note = linked_report(["private text", "mmol/L"]).checklist.at[20, "Notification"]
         self.assertNotIn("private text", note)
+
+
+class LabIdentityTests(unittest.TestCase):
+    def test_aliases_and_codes_reach_unit_examples(self):
+        from daims_formats import LAB_ALIASES, LOINC_LABS, resolve_lab, lab_advisories
+        for alias, full in LAB_ALIASES.items():
+            self.assertEqual(resolve_lab(alias, {}), (full, ""), alias)
+            self.assertIn(10, dict(lab_advisories(full, "", pd.Series(["1"]))), alias)
+        for code, (full, unit) in LOINC_LABS.items():
+            self.assertEqual(resolve_lab("v1", {"loinc": code}), (full, unit))
+            note = assess("v1", "", LOINC=code).checklist.at[10, "Notification"]
+            self.assertIn(f"include {unit})", note)
+
+    def test_short_names_and_followup(self):
+        for name, example in [("Hb", "g/dL"), ("WBC", "10³"), ("rbc_1", "10⁶"),
+                              ("Hgb_visit_2", "g/dL"), ("eGFR", "mL/min"),
+                              ("LDL-C", "mg/dL"), ("HDL", "mg/dL"),
+                              ("CrP", "mg/L"), ("ALT_baseline", "U/L"),
+                              ("Na_serum", "mmol/L"), ("GlU_plasma", "mg/dL")]:
+            note = assess(name, "", role="predictor").checklist.at[10, "Notification"]
+            self.assertIn(example, note, name)
+
+    def test_metadata_and_conflicts(self):
+        for name, metadata, example in [
+            ("Cr", {"Description": "Serum creatinine (mg/dL)"}, "µmol/L"),
+            ("glucose_followup", {"Description": "Glucose, serum"}, "mg/dL"),
+            ("Na", {"LOINC code": "2951-2"}, "mmol/L"),
+            ("K", {"Description": "Plasma potassium"}, "mmol/L"),
+            ("lab_1", {"Description": "C-reactive protein"}, "mg/L"),
+        ]:
+            self.assertIn(example, assess(name, "", **metadata).checklist.at[10, "Notification"])
+        for name, metadata in [
+            ("Na", {}), ("K", {}), ("Cr", {}), ("WBC", {"Description": "Urine leukocytes"}),
+            ("ALT_change", {"Description": "Alanine aminotransferase"}),
+            ("ALT", {"Description": "Serum creatinine"}), ("Cr", {"LOINC": "2951-2"}),
+            ("CRP", {"LOINC": "30522-7"}), ("CRP", {"LOINC": "unsupported"}),
+            ("Hgb", {"LOINC": "718-7", "LOINC code": "4548-4"}),
+            ("glucose_z", {"LOINC": "2345-7"}), ("ALT", {"Description": "Change from baseline"}),
+        ]:
+            self.assertNotIn("Advisory", assess(name, "", **metadata).checklist.at[10, "Notification"], name)
+
+    def test_scale_uses_same_identity(self):
+        low = [4 + i / 20 for i in range(50)]
+        data = low + [v * 18 for v in low]
+        result = assess("Glu_1", "", data, LOINC="14749-6")
+        self.assertIn("18-fold", result.checklist.at[20, "Notification"])
+        self.assertNotIn("18-fold", assess("Glu_1", "", data).checklist.at[20, "Notification"])

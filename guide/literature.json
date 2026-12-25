@@ -659,6 +659,18 @@
     "checkSource18": [
       "NIST. Metric (SI) Prefixes. Accessed 25 December 2026.",
       "https://www.nist.gov/pml/owm/metric-si-prefixes"
+    ],
+    "checkSource19": [
+      "Regenstrief Institute. LOINC 24320-4. Basic metabolic panel. Accessed 25 December 2026.",
+      "https://loinc.org/24320-4/"
+    ],
+    "checkSource20": [
+      "Regenstrief Institute. LOINC 58410-2. Complete blood count panel. Accessed 25 December 2026.",
+      "https://loinc.org/58410-2/"
+    ],
+    "checkSource21": [
+      "Labcorp. C-Reactive Protein (CRP), Quantitative. Accessed 25 December 2026.",
+      "https://www.labcorp.com/tests/006627/c-reactive-protein-crp-quantitative"
     ]
   },
   "tools": {
@@ -1427,7 +1439,10 @@
         "checkSource13",
         "checkSource14",
         "checkSource15",
-        "checkSource16"
+        "checkSource16",
+        "checkSource19",
+        "checkSource20",
+        "checkSource21"
       ]
     ],
     "check.11": [

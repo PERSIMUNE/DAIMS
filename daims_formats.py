@@ -156,10 +156,45 @@ LAB_ALIASES = {
     "alt": "alanine aminotransferase", "ast": "aspartate aminotransferase",
     "alp": "alkaline phosphatase", "ggt": "gamma glutamyl transferase",
     "bun": "blood urea nitrogen",
+    "crp": "c reactive protein", "egfr": "estimated glomerular filtration rate",
+    "wbc": "white blood cell count", "wbc count": "white blood cell count",
+    "rbc": "red blood cell count", "rbc count": "red blood cell count",
+    "hgb": "blood hemoglobin", "hb": "blood hemoglobin",
+    "hemoglobin": "blood hemoglobin", "haemoglobin": "blood hemoglobin",
+    "hct": "hematocrit", "haematocrit": "hematocrit",
+    "mcv": "mean corpuscular volume", "mch": "mean corpuscular hemoglobin",
+    "mchc": "mean corpuscular hemoglobin concentration",
+    "plt": "platelet count (thrombocytes)", "platelets": "platelet count (thrombocytes)",
+    "platelet count": "platelet count (thrombocytes)", "mpv": "mean platelet volume",
+    "anc": "absolute neutrophil count", "alc": "absolute lymphocyte count",
+    "esr": "erythrocyte sedimentation rate",
+    "ldl": "low density lipoprotein cholesterol", "ldl c": "low density lipoprotein cholesterol",
+    "ldlc": "low density lipoprotein cholesterol", "hdl": "high density lipoprotein cholesterol",
+    "hdl c": "high density lipoprotein cholesterol", "hdlc": "high density lipoprotein cholesterol",
+    "non hdl c": "non hdl cholesterol", "apob": "apolipoprotein b",
+    "apoa1": "apolipoprotein a1", "lp(a)": "lipoprotein(a)",
+    "nt probnp": "n terminal pro b type natriuretic peptide",
+    "ntprobnp": "n terminal pro b type natriuretic peptide",
+    "hs ctnt": "high sensitivity cardiac troponin t",
+    "tsh": "thyroid stimulating hormone", "tibc": "total iron binding capacity",
+    "uibc": "unsaturated iron binding capacity", "cysc": "cystatin c",
+    "fbg": "fasting blood glucose", "ferritin": "serum ferritin",
+    "scr": "serum creatinine", "serum cr": "serum creatinine",
+    "serum glu": "serum glucose", "plasma glu": "plasma glucose",
+    "plasma cr": "plasma creatinine",
+    "ft3": "free triiodothyronine", "ft4": "free thyroxine",
+    "free t3": "free triiodothyronine", "free t4": "free thyroxine",
+    "igf 1": "insulin like growth factor 1", "igf1": "insulin like growth factor 1",
+    "igfbp 3": "insulin like growth factor binding protein 3",
+    "tsat": "transferrin saturation percentage", "stfr": "soluble transferrin receptor",
+    "b12": "serum vitamin b12 (cobalamin)", "vitamin b12": "serum vitamin b12 (cobalamin)",
+    "25(oh)d": "25 hydroxyvitamin d", "uacr": "spot urine albumin to creatinine ratio",
 }
 
 # Reporting examples from CDC NHANES BIOPRO_J and NGSP, not conversion rules.
 REPORTING_UNITS = {
+    "blood hemoglobin": "g/dL",
+    "c reactive protein": "mg/L",
     "hemoglobin a1c": "% (NGSP) or mmol/mol (IFCC)",
     "serum albumin": "g/dL or g/L",
     "serum globulin": "g/dL or g/L",
@@ -183,6 +218,88 @@ def lab_catalogue():
     if not path.is_file():
         path = root / "guide" / "lab_units.json"
     return json.loads(path.read_text(encoding="utf-8"))["examples"]
+
+
+# LOINC panel members and individual terms. Use the code-specific example
+# rather than mixing mass and molar reporting scales under a single code.
+LOINC_LABS = {
+    "2345-7": ("serum glucose", "mg/dL"), "14749-6": ("serum glucose", "mmol/L"),
+    "2160-0": ("serum creatinine", "mg/dL"), "14682-9": ("serum creatinine", "µmol/L"),
+    "2951-2": ("serum sodium", "mmol/L"), "2823-3": ("serum potassium", "mmol/L"),
+    "2075-0": ("serum chloride", "mmol/L"), "3094-0": ("blood urea nitrogen", "mg/dL"),
+    "6690-2": ("white blood cell count", "× 10³/µL"),
+    "789-8": ("red blood cell count", "× 10⁶/µL"),
+    "718-7": ("blood hemoglobin", "g/dL"), "4544-3": ("hematocrit", "%"),
+    "787-2": ("mean corpuscular volume", "fL"), "785-6": ("mean corpuscular hemoglobin", "pg"),
+    "786-4": ("mean corpuscular hemoglobin concentration", "g/dL"),
+    "777-3": ("platelet count (thrombocytes)", "× 10³/µL"),
+    "32623-1": ("mean platelet volume", "fL"),
+    "1988-5": ("c reactive protein", "mg/L"),
+    "30522-7": ("high sensitivity c reactive protein", "mg/L"),
+    "4548-4": ("hemoglobin a1c", "%"),
+}
+_CONTEXT_NAMES = {
+    "na": "sodium", "k": "potassium", "cl": "chloride", "ca": "calcium",
+    "cr": "creatinine", "glu": "glucose",
+}
+_VISIT = re.compile(r" (?:at )?(?:baseline|follow up|followup|visit ?\d+|t\d+|\d+)$")
+_DERIVED = re.compile(r"\b(?:delta|changes?|diff|difference|ratio|log\d*|z|score|flag|code|id|normalized|normalised|percentile|transformed)\b")
+
+
+def _lab_name(text):
+    label = re.sub(r"[ _-]+", " ", str(text).strip().casefold()).rstrip(".")
+    label = re.sub(r", (serum|plasma)$", r" \1", label)
+    # Keep digits that belong to a real name before considering visit suffixes.
+    if label not in lab_catalogue() and label not in LAB_ALIASES:
+        label = _VISIT.sub("", label)
+    label = LAB_ALIASES.get(label, label)
+    parts = label.split()
+    if len(parts) == 2 and parts[1] in ("serum", "plasma"):
+        label = " ".join(reversed(parts))
+    terms = label.split()
+    if len(terms) == 2 and terms[0] in ("serum", "plasma") and terms[1] in _CONTEXT_NAMES:
+        return terms[0] + " " + _CONTEXT_NAMES[terms[1]]
+    return LAB_ALIASES.get(label, label)
+
+
+def _known_lab(label):
+    return (label in lab_catalogue() or label in REPORTING_UNITS
+            or _scale_pair(label) is not None
+            or any(label == f"{specimen} {test}" for specimen in ("serum", "plasma")
+                   for test in LAB_UNITS))
+
+
+def resolve_lab(column, row):
+    """Match whole fields. Withhold lab-specific advice on contradictory evidence."""
+    name = _lab_name(column)
+    description = row.get("description", "").strip()
+    description = re.sub(r"\s*\((?:%|[munpµμ]?(?:g|mol|IU|U)/(?:[dmµμu]?[Ll]|mol))\)$", "", description)
+    desc = _lab_name(description)
+    codes = {row.get(k, "").strip() for k in ("loinc", "loinc code")} - {""}
+    if len(codes) > 1 or (codes and not codes.issubset(LOINC_LABS)):
+        return None
+    code_label, example = LOINC_LABS.get(next(iter(codes), ""), ("", ""))
+    labels = [v for v in (name, desc) if _known_lab(v)]
+    if not labels and not code_label:
+        return None
+    label = labels[0] if labels else code_label
+    if len(set(labels)) > 1:
+        return None
+    if code_label and label != code_label and label != code_label.replace("serum ", "plasma "):
+        return None
+    for v in (name, desc):
+        if not v or v == label:
+            continue
+        if _DERIVED.search(v) or re.search(r"\b(?:urine|urinary|csf|saliva|stool)\b", v):
+            return None
+        if (v.startswith("serum ") and label.startswith("plasma ")) or (
+            v.startswith("plasma ") and label.startswith("serum ")
+        ):
+            return None
+        test = _CONTEXT_NAMES.get(v, v)
+        if test in LAB_UNITS and label not in {"serum " + test, "plasma " + test}:
+            return None
+    return label, example
 
 
 def unit_key(symbol):
@@ -214,13 +331,12 @@ def companion_units(key, row, names):
             for suffix in ("unit", "units") if key + sep + suffix in names]
 
 
-def lab_advisories(column, declared, canonical):
+def lab_advisories(column, declared, canonical, example=""):
     """Yield unscored notes only for explicitly named measurements."""
-    label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
-    label = LAB_ALIASES.get(label, label)
+    label = _lab_name(column)
     parts = label.split()
-    examples = None
-    if len(parts) == 2 and {"serum", "plasma"} & set(parts):
+    examples = example
+    if not examples and len(parts) == 2 and {"serum", "plasma"} & set(parts):
         examples = next((LAB_UNITS[p] for p in parts if p in LAB_UNITS), None)
     if not examples:
         examples = REPORTING_UNITS.get(label) or lab_catalogue().get(label)
@@ -320,8 +436,7 @@ def scale_advisory(column, declared, canonical):
     """Check selected pairs and SI prefix shifts without assigning units."""
     if len(canonical) < 100:
         return None
-    label = re.sub(r"[ _-]+", " ", str(column).strip().casefold())
-    label = LAB_ALIASES.get(label, label)
+    label = _lab_name(column)
     pair = _scale_pair(label)
     concentration = r"[munpf]?(g|mol)/(?:[dmu]?L)"
     if not pair and not re.fullmatch(concentration, lab_catalogue().get(label, "")):

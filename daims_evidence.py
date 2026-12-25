@@ -19,6 +19,9 @@ REFERENCES = {
     16: ('CDC. NHANES 2017–2018. High-Sensitivity C-Reactive Protein. Accessed 25 December 2026.', 'HSCRP_J, LBXHSCRP in mg/L', 'https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/HSCRP_J.htm'),
     17: ('Ozarda Y et al. Distinguishing reference intervals and clinical decision limits. 2018.', 'Interpretation of clinical reference intervals', 'https://pubmed.ncbi.nlm.nih.gov/30047297/'),
     18: ('NIST. Metric (SI) Prefixes. Accessed 25 December 2026.', 'Decimal multiples and submultiples of SI units', 'https://www.nist.gov/pml/owm/metric-si-prefixes'),
+    19: ('Regenstrief Institute. LOINC 24320-4. Basic metabolic panel. Accessed 25 December 2026.', 'Selected serum or plasma test codes and units', 'https://loinc.org/24320-4/'),
+    20: ('Regenstrief Institute. LOINC 58410-2. Complete blood count panel. Accessed 25 December 2026.', 'Selected blood count codes and units', 'https://loinc.org/58410-2/'),
+    21: ('Labcorp. C-Reactive Protein (CRP), Quantitative. Accessed 25 December 2026.', 'Serum CRP in mg/L', 'https://www.labcorp.com/tests/006627/c-reactive-protein-crp-quantitative'),
 }
 
 # References, rationale, limits and recommended interpretation.
@@ -32,7 +35,7 @@ RULES = {
     7: ((2,4), "Simple tokens reduce ambiguous numeric imports.", "Signs and exponents are supported. Declare grouped thousands. Check 17 distinguishes separators and checks 11 and 21 verify bounds and parsing."),
     8: ((2,9), "Unmapped missing tokens can enter analyses as observed values.", "The marker list and empty-field policy are local. Map source tokens explicitly and preserve reasons for absence."),
     9: ((1,), "Empty records and fields can indicate failed extraction.", "Check extraction and eligibility first. Structural absence is possible. This test cannot quantify partial missingness or its mechanism."),
-    10: ((2,3,12,13,14,15,16), "Measurement units are needed to compare and interpret values.", "A populated units cell does not establish correctness. Use an explicit unitless label for dimensionless fields in this template."),
+    10: ((2,3,12,13,14,15,16,19,20,21), "Measurement units are needed to compare and interpret values.", "A populated units cell does not establish correctness. Use an explicit unitless label for dimensionless fields in this template."),
     11: ((1,3,17), "Declared limits can identify incompatible measurements.", "Bounds are inclusive and supplied locally. Missing or invalid bounds prevent verification. Clinical reference intervals can exclude valid patient results."),
     12: ((1,2), "Unexpected levels can change denominators or split groups.", "Category labels ignore case. Without a category list, approved codes are matched exactly. Check the original spelling against the versioned dictionary."),
     13: ((5,6), "Sparse outcome and covariate combinations can destabilize estimation.", "The default 5% threshold is configurable. It has a software precedent. Check missing tokens and counts by outcome before pooling. Preserve clinically important rare levels."),
