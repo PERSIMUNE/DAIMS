@@ -24,7 +24,7 @@ from daims_review import (
     safeguards,
     resolve,
 )
-from daims_workbook import ACTIONS
+from daims_workbook import ACTIONS, action_for
 from daims_evidence import REFERENCES, RULES
 
 
@@ -202,19 +202,13 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             table.insert(
                 3,
                 "Recommended action",
-                [
-                    ACTIONS[n - 1]
-                    if results.at[n] in ("", "Fail")
-                    or n in (23, 24)
-                    and results.at[n] == "Pass"
-                    else "—"
-                    for n in table.index
-                ],
+                [action_for(n, results.at[n]) for n in table.index],
             )
+            st.caption("A pass covers the checks performed. Confirm the study context and review flagged values against source records.")
             table_slot.dataframe(
                 table,
                 hide_index=False,
-                row_height=75,
+                row_height=95,
                 column_config={
                     "Checklist item": st.column_config.TextColumn(width="large"),
                     "Findings": st.column_config.TextColumn(width="medium"),

@@ -1,5 +1,32 @@
 // Narrow reader for DAIMS Excel exports. No workbook content is inserted as HTML.
 const expectedItems = DAIMS_EXPECTED_ITEMS;
+// Exact v1.1.0 titles for reports generated before the wording update.
+const priorTitles = [
+  "Each analysed column has an entry in the data dictionary",
+  "The observation key is complete and unique across rows",
+  "Headers and values contain no detected replacement characters or unexpected controls",
+  "No duplicate rows or columns after normalisation",
+  "Declared identifiers map to data columns and are separate from predictors",
+  "Declared outcomes map to data columns and are separate from predictors",
+  "Continuous values follow supported numeric syntax after any declared grouping is resolved",
+  "Missing markers are consistent within each field, apart from documented reasons",
+  "Each row has a non-identifier value and each analysed column has data",
+  "Analysed columns are listed and dictionary entries specify units",
+  "Continuous values meet the declared numeric ranges",
+  "Observed non-identifier categories occur in the dictionary lists",
+  "Sparse categories are absent or their handling is justified",
+  "Detected dependencies among predictors are resolved or justified",
+  "Extreme measurements are absent or verified against the source",
+  "Observed dates match the declared formats",
+  "Numeric separators follow a consistent, unambiguous convention within each field",
+  "Text matches declared language or script expectations where assessable",
+  "Observed codes match the supplied approved lists",
+  "No conflicting units or case variants of categorical labels detected",
+  "Continuous entries parse as finite numbers and declared date sequences are chronological",
+  "Detected missing entries use declared reason labels",
+  "Predictor timing is documented where required and potential leakage is addressed",
+  "Enabled checks found no unresolved identifying information"
+];
 async function readReport(buffer) {
   const bad = () => {
     throw Error("Choose a new DAIMS Checklist export with 24 items and a References sheet.");
@@ -111,7 +138,7 @@ async function readReport(buffer) {
   if (payload?.A !== "DAIMS-guide-v1" || !payload.B) bad();
   rows.delete(30);
   if (rows.get(4)?.B !== "Checklist item") bad();
-  const currentItems = expectedItems;
+  const currentItems = rows.get(5)?.B === priorTitles[0] ? priorTitles : expectedItems;
   const screenCodes = {
     "Issue detected": "FA",
     "Issue detected during partial screening": "FP",

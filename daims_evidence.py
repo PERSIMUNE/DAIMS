@@ -48,7 +48,7 @@ RULES = {
     20: ((1,2,12,13,14,15,18), "Unit or label inconsistencies can separate equivalent values or combine incompatible ones.", "Compare suffixes, linked unit columns and dictionary units. Distinct groups of readings may reflect patient differences. Magnitudes alone cannot establish units."),
     21: ((1,4), "Nonfinite measurements and reversed event sequences can invalidate calculations.", "Only declared date relationships and parseable numbers are covered. Verify legitimate exceptions, time resolution and unrecorded dependencies."),
     22: ((9,), "Unknown, declined and unperformed observations have different meanings.", "HL7 supplies examples of distinct meanings. DAIMS uses local strings and reason lists. Verify the collection process without inferring the missingness mechanism."),
-    23: ((10,), "Post-index information or outcome proxies can inflate apparent performance.", "Review feature availability, latency, proxies and split design even after a pass. Names and declared timing miss many forms of leakage."),
+    23: ((10,), "Post-index information or outcome proxies can inflate apparent performance.", "Confirm relevance, timing and split design against the study protocol. Field names and outcome mappings cannot establish relevance or rule out leakage."),
     24: ((11,), "Structured fields and free text may disclose identities.", "US guidance illustrates disclosure risks. Patterns miss combinations and indirect identifiers. Require independent disclosure review before sharing. Neither a pass nor the score establishes anonymity or legal compliance."),
 }
 

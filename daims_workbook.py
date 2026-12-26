@@ -25,7 +25,7 @@ COVERAGE = {
     ("Not applicable", "None"): "Not applicable",
 }
 ACTIONS = [
-    "Match every analysed column to a dictionary entry.",
+    "Match columns to the dictionary and confirm what each row represents.",
     "Mark the fields that together identify an observation with Row key = yes.",
     "Compare suspect characters with the source and verify the encoding.",
     "Verify repeated rows and fields against the original records before removing copies.",
@@ -34,7 +34,7 @@ ACTIONS = [
     "Verify numeric tokens, grouping and units before conversion.",
     "Map missing-value markers and preserve reasons for absence.",
     "Check whether empty fields or records reflect extraction errors.",
-    "Supply units or explicitly mark dimensionless fields.",
+    "Confirm variable definitions and types. Specify units or mark unitless fields.",
     "Verify units, bounds and source measurements.",
     "Reconcile values with the versioned category list.",
     "Inspect counts by outcome before pooling clinically meaningful levels.",
@@ -44,12 +44,18 @@ ACTIONS = [
     "Specify decimal and grouping separators and repeat dependent numeric checks.",
     "Confirm the declared language and script. Review source text or run the language detector.",
     "Supply the approved code list and confirm the terminology version.",
-    "Compare units and labels across sites and repeat with unit detection enabled.",
-    "Check numeric parsing and date order against source records.",
+    "Compare definitions, units and labels across sites and periods.",
+    "Check numbers and dates against source records. Resolve other suspected errors.",
     "Verify missing reasons against the collection process.",
-    "Review predictor timing, outcome proxies and split design before modelling.",
+    "Review predictor relevance and timing. Exclude identifiers and outcome proxies. Check how records are split.",
     "Review identifiers and free text before sharing. A negative screen cannot establish anonymity.",
 ]
+
+
+def action_for(n, status):
+    if status in ("Fail", "") or (status == "Pass" and n in (1, 2, 10, 19, 20, 21, 23, 24)):
+        return ACTIONS[n - 1]
+    return "—"
 
 
 def finding(report, n, status):
@@ -145,7 +151,7 @@ def export(writer, report, comments, profile, title, summary):
     ws.merge_range("A2:D2", summary, fmt("#D8ECEA", teal, 11, True))
     ws.merge_range(
         "E2:H2",
-        "Each citation links to its first source. Use the outline above E–F to collapse guidance.",
+        "A pass covers the checks performed. Confirm the study context and review flagged values against source records.",
         note,
     )
     ws.merge_range(
@@ -184,11 +190,7 @@ def export(writer, report, comments, profile, title, summary):
             and report.checklist.at[n, "Automatically checked"] == "No"
         ):
             message = "Documented decision\n" + message
-        action = (
-            ACTIONS[n - 1]
-            if status in ("Fail", "") or n in (23, 24) and status == "Pass"
-            else "—"
-        )
+        action = action_for(n, status)
         comment = str((comments or {}).get(n, ""))
         ws.write_number(row, 0, n, fmt(bg, teal, 10, True, "center"))
         ws.write_string(row, 1, item, fmt(bg, ink, 10, True))

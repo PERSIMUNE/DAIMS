@@ -62,7 +62,7 @@ def _duplicate_column(data):
 
 
 def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> ValidationReport:
-    """Run the DAIMS checklist on a dataset and its data dictionary.
+    """Run the legacy 15-check API. Use review_dataset for the current 24-item checklist.
 
     Keep original text formatting on import with dtype=str when possible.
     Inputs are copied. Manual checks are returned with the status Unknown.

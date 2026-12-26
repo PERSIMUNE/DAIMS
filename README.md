@@ -35,7 +35,7 @@ daims-app
 ## Examples and documentation
 
 - [Clinic visits](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-infection/) and [ward occupancy](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-ward/) illustrate prediction and forecasting.
-- [Datasheet template](https://github.com/PERSIMUNE/DAIMS/blob/main/DAIMS_DatasetName_DDMMYYYY.md) helps you document how your dataset was collected and prepared.
+- The datasheet template ([Word](DAIMS_DatasetName_DDMMYYYY.docx) or [Markdown](DAIMS_DatasetName_DDMMYYYY.md)) helps you document how your dataset was collected and prepared.
 - [Data dictionary fields](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/dictionary.md) · [Python API](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/python.md) · [Reproduce the results](https://github.com/PERSIMUNE/DAIMS/blob/main/evaluation/reproducibility.md)
 - [How the score works](https://github.com/PERSIMUNE/DAIMS/blob/main/evaluation/README.md) · [Scientific rationale and sources](https://github.com/PERSIMUNE/DAIMS/blob/main/guide/evidence.md)
 - [Run the clinic example on Kaggle](https://www.kaggle.com/code/remyz5/daims-dataset-checks) · [Explore DAIMS on Hugging Face](https://huggingface.co/spaces/ramtinzm/DAIMS)

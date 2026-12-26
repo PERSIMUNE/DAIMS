@@ -1544,8 +1544,8 @@
       ]
     ],
     "check.23": [
-      "Predictor timing and leakage",
-      "Post-index information or outcome proxies can inflate apparent performance. Review feature availability, latency, proxies and split design even after a pass. Names and declared timing miss many forms of leakage.",
+      "Predictor relevance, timing and leakage",
+      "Post-index information or outcome proxies can inflate apparent performance. Confirm relevance, timing and split design against the study protocol. Field names and outcome mappings cannot establish relevance or rule out leakage.",
       [
         "leakage"
       ]

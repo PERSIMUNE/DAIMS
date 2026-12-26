@@ -1,6 +1,8 @@
 """Automatic screening for DAIMS items 16–24. Never edit observations."""
 
 from datetime import datetime
+import json
+from pathlib import Path
 import math
 import re
 import numpy as np
@@ -25,30 +27,11 @@ from daims import NA_VALUES, validate_dataset
 
 MISSING = {x.lower() for x in NA_VALUES} | {"", "missing"}
 STATUSES = ("Pass", "Fail", "Not applicable")
-ITEMS = """Each analysed column has an entry in the data dictionary
-The observation key is complete and unique across rows
-Headers and values contain no detected replacement characters or unexpected controls
-No duplicate rows or columns after normalisation
-Declared identifiers map to data columns and are separate from predictors
-Declared outcomes map to data columns and are separate from predictors
-Continuous values follow supported numeric syntax after any declared grouping is resolved
-Missing markers are consistent within each field, apart from documented reasons
-Each row has a non-identifier value and each analysed column has data
-Analysed columns are listed and dictionary entries specify units
-Continuous values meet the declared numeric ranges
-Observed non-identifier categories occur in the dictionary lists
-Sparse categories are absent or their handling is justified
-Detected dependencies among predictors are resolved or justified
-Extreme measurements are absent or verified against the source
-Observed dates match the declared formats
-Numeric separators follow a consistent, unambiguous convention within each field
-Text matches declared language or script expectations where assessable
-Observed codes match the supplied approved lists
-No conflicting units or case variants of categorical labels detected
-Continuous entries parse as finite numbers and declared date sequences are chronological
-Detected missing entries use declared reason labels
-Predictor timing is documented where required and potential leakage is addressed
-Enabled checks found no unresolved identifying information""".splitlines()
+# One source for the package, Streamlit, workbook and guide.
+_resources = Path(__file__).with_name("daims_resources")
+if not (_resources / "items.json").is_file():
+    _resources = Path(__file__).with_name("guide")
+ITEMS = json.loads((_resources / "items.json").read_text(encoding="utf-8"))
 GUIDANCE = {
     16: "Confirm the expected date format and time zone before ordering observations.",
     17: "Grouping and decimal separators can be ambiguous. Check the source convention. See also check 7.",
@@ -68,7 +51,7 @@ SCOPE = {
     20: "Unit suffixes, linked unit columns, declared units and label case variants",
     21: "Finite numeric values and declared date order",
     22: "Missing markers and selected English reason labels",
-    23: "Predictor names and declared availability at prediction",
+    23: "Predictor names, declared availability, repeated identifiers and one-to-one outcome mappings",
     24: "Selected field names, email, phone and identity number patterns",
 }
 SENSITIVE = re.compile(

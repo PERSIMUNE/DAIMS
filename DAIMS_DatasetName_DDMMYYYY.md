@@ -191,42 +191,36 @@ Response:
 
 The questions in this section are intended to provide dataset consumers with the information they need to determine whether the “raw” data has been processed in ways that are compatible with their chosen tasks. 
 
-### a) Please fill out the following checklist regarding data cleaning and standardization (only for structured/tabular data).
+### a) Data quality checklist
 
+For tabular data, record Pass, Fail or Not applicable for each criterion. Leave the result blank if evidence is missing. A pass covers the checks performed. Confirm the study context and review flagged values against source records.
 
-| Mark if true | Mark if unsure | Item | Comment (if not done) |
-|--------------|----------------|------|------------------------|
-|              |                | 1. Wide format: Each row is an instance, and each column is a variable (in addition to patient ID and target/outcome variable) |                        |
-|              |                | 2. Each patient has a unique identifier (ID) |                        |
-|              |                | 3. No Unicode character1 |                        |
-|              |                | 4. No duplicate rows and columns |                        |
-|              |                | 5. First column is patient ID |                        |
-|              |                | 6. Last column is the outcome variable or the main outcome in the case of multiple outcomes |                        |
-|              |                | 7. No further separator (e.g., ",") for numbers with four digits or longer such as 1,050,099 and no extra characters "()","[]", "<>", "//", "||" and "{}". The only acceptable separator is the decimal point |                        |
-|              |                | 8. All missing entries are indicated by the same entry (e.g., either "missing" or an empty field for not available) |                        |
-|              |                | 9. No instance has all-missing variables |                        |
-|              |                | 10. A data dictionary (codebook) is provided that defines all variables, their types (continuous, categorical or date and time) and units (e.g., kg) |                        |
-|              |                | 11. The actual data values for continuous variables are within the range listed in data dictionary |                        |
-|              |                | 12. Categorical variables have all their categories listed in the data dictionary |                        |
-|              |                | 13. Rare categories in categorical variables are grouped |                        |
-|              |                | 14. Perfectly collinear variables are removed |                        |
-|              |                | 15. Irrelevant observations that could skew the results or cause bias (e.g., outliers or extreme values that do not reflect normal conditions) are removed |                        |
-|              |                | 16. Date and time are formatted as described in the data dictionary (for example 05-11-2022 12:23 DD-MM-YYYY CET) |                        |
-|              |                | 17. Numerical entries have "." as decimal separator (i.e., 1.2 not 1,2) |                        |
-|              |                | 18. Non-English entries are translated to English. Non-Latin scripts are transformed to Latin scripts |                        |
-|              |                | 19. The terms used in the dataset follow international standards2,3,4 |                        |
-|              |                | 20. All entries for each variable follow the same standard (e.g., older entries may have different standards or definitions) |                        |
-|              |                | 21. Erroneous data are corrected or removed (e.g., a BMI value of 2000) |                        |
-|              |                | 22. Informative missingness is properly encoded (e.g., "not tested" when it was deemed unnecessary to test) |                        |
-|              |                | 23. Variables irrelevant for the study are removed (i.e., non-generalizable variables that could not relate to the outcome, e.g., billing ID or personal contact information) |                        |
-|              |                | 24. No sensitive data including name, address, or identity number of the participants (patients) are included |                        |
-
-**Footnotes:**  
-1. [List of Unicode characters](https://en.wikipedia.org/wiki/List_of_Unicode_characters)  
-2. [MEDCIN](https://en.wikipedia.org/wiki/MEDCIN)  
-3. [International Classification of Diseases](https://en.wikipedia.org/wiki/International_Classification_of_Diseases)  
-4. [SNOMED CT](https://en.wikipedia.org/wiki/SNOMED_CT)  
-
+| No. | Criterion | Result | Notes |
+|---|---|---|---|
+| 1 | Each row represents one observation and each column represents one variable listed in the data dictionary | | |
+| 2 | Each row has a unique observation key, such as a patient identifier combined with a visit number for repeated visits | | |
+| 3 | Column names and values contain no symbols indicating text decoding errors or unexpected control characters | | |
+| 4 | No duplicate rows or columns remain after formatting is standardised | | |
+| 5 | Identifier columns listed in the data dictionary are present and are not copied into predictor columns | | |
+| 6 | Outcome columns listed in the data dictionary are present and are not copied into predictor columns | | |
+| 7 | Continuous variables contain numbers in a recognised format, allowing for the specified thousands separator | | |
+| 8 | Each variable uses a consistent code for missing values unless separate codes indicate different reasons | | |
+| 9 | Each row contains at least one value other than an identifier, and no analysed column is empty | | |
+| 10 | The data dictionary defines each variable, its type and its units, or indicates that it is unitless | | |
+| 11 | Values of continuous variables fall within the ranges specified in the data dictionary | | |
+| 12 | All observed categories, excluding identifiers, are listed in the data dictionary | | |
+| 13 | Infrequent categories are absent or their treatment is justified | | |
+| 14 | Exact or near-linear relationships among predictors are resolved or justified | | |
+| 15 | Extreme values are absent or have been checked against the original records | | |
+| 16 | Dates and times follow the formats specified in the data dictionary | | |
+| 17 | Decimal and thousands separators are used consistently within each variable | | |
+| 18 | Text follows the language and writing system specified in the data dictionary, where applicable | | |
+| 19 | Coded values follow the specified terminology and version, using standard codes where applicable | | |
+| 20 | Each variable has a consistent definition, unit of measurement and labelling convention across sources and time periods | | |
+| 21 | Suspected errors, such as invalid numbers or dates in the wrong order, are verified and corrected or excluded if confirmed | | |
+| 22 | Codes for missing values indicate the reasons specified in the data dictionary | | |
+| 23 | Predictors are relevant to the research question and available at the time of prediction. Exclude personal identifiers and variables that disclose the outcome | | |
+| 24 | The dataset contains no direct personal identifiers, such as names, home addresses or national identification numbers | | |
 
 ### b) Was any other preprocessing, cleaning, labeling of the data done (e.g., removal of human DNA or low-quality reads from sequencing data, marking regions of interest in image data, tumor/infection characterization by software or visual inspection, discretization or bucketing, tokenization, part-of-speech tagging, feature extraction)?
 
