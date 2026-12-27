@@ -44,7 +44,7 @@ daims-app
 
 See the [comparison with related tools](https://github.com/PERSIMUNE/DAIMS/blob/main/evaluation/comparison.md) and [publications citing DAIMS](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/publications.md).
 
-Please cite the [methods preprint](https://arxiv.org/abs/2501.14094) and record the software version or commit you used. [Citation details](https://github.com/PERSIMUNE/DAIMS/blob/main/CITATION.cff) · [DAIMS v1.2.0](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.2.0)
+Please cite the [methods preprint](https://arxiv.org/abs/2501.14094) and record the software version or commit you used. [Citation details](https://github.com/PERSIMUNE/DAIMS/blob/main/CITATION.cff) · [GitHub releases](https://github.com/PERSIMUNE/DAIMS/releases)
 
 ## Contributors and licence
 
