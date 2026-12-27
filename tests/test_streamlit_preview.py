@@ -7,6 +7,7 @@ import pandas as pd
 from openpyxl import load_workbook
 
 import daims_screening
+from daims_workbook import action_for
 from daims_review import review_dataset, export_review, STATUSES
 from evaluation.probes import change, control
 
@@ -43,6 +44,12 @@ class StreamlitChecklist(unittest.TestCase):
             m.loc[m["Variable Name"] == "pulse", "Missing reasons"] = reasons
             self.assertEqual(self.screen(d, m).checklist.at[22, "Mark if true"], expected)
 
+    def test_actions(self):
+        for n in range(1, 25):
+            self.assertEqual(action_for(n, "Pass"), "—")
+            self.assertNotEqual(action_for(n, "Fail"), "—")
+            self.assertEqual(action_for(n, "Not applicable"), "—")
+
     def test_workbook_privacy_scope(self):
         d, m = control()
         report = self.screen(d, m)
@@ -52,6 +59,10 @@ class StreamlitChecklist(unittest.TestCase):
         w = load_workbook(buf).active
         self.assertEqual(w["C28"].value, "N/A")
         self.assertIn("not selected", w["D28"].value)
+        self.assertIn("language model", w["E28"].value)
+        for row in range(5, 29):
+            if w[f"C{row}"].value == "Pass":
+                self.assertEqual(w[f"E{row}"].value, "—")
         self.assertNotIn("Blank", w["A3"].value)
         self.assertEqual([w[f"C{i}"].value for i in range(5, 29)],
                          report.checklist["Mark if true"].replace("Not applicable", "N/A").tolist())

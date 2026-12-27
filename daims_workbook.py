@@ -52,11 +52,11 @@ ACTIONS = [
 ]
 
 
-def action_for(n, status):
-    if n == 24 and status == "Not applicable":
-        return "Select a suitable language model to screen names and places in text."
-    if status in ("Fail", "") or (status == "Pass" and n in (1, 2, 10, 19, 20, 21, 23, 24)):
+def action_for(n, status, checklist=None):
+    if status in ("Fail", ""):
         return ACTIONS[n - 1]
+    if status == "Not applicable" and checklist is not None:
+        return checklist.attrs.get("screening_actions", {}).get(n, "—")
     return "—"
 
 
@@ -195,7 +195,7 @@ def export(writer, report, comments, profile, title, summary):
             and report.checklist.at[n, "Automatically checked"] == "No"
         ):
             message = "Documented decision\n" + message
-        action = action_for(n, status)
+        action = action_for(n, status, report.checklist)
         comment = str((comments or {}).get(n, ""))
         ws.write_number(row, 0, n, fmt(bg, teal, 10, True, "center"))
         ws.write_string(row, 1, item, fmt(bg, ink, 10, True))

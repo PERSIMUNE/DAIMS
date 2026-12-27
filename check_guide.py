@@ -41,6 +41,7 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[0].value
         assert list(table.index[table.Result == "Fail"]) == failures
+        assert list(table.index[table["Recommended action"] != "—"]) == failures + [24]
         assert list(table.index[table.Result == "N/A"]) == [16, 18, 24]
         assert set(table.Result) <= {"Pass", "Fail", "N/A"}
         assert any(f"{21-len(failures)}/21 scored" in x.value for x in app.markdown)

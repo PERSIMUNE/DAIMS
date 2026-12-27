@@ -1345,6 +1345,7 @@ def review_dataset(
     alerts.update(failed)
     screened.update(alerts)
     partial.update(n for n, ok in complete.items() if not ok)
+    screening_actions = {}
     for n, help_text in GUIDANCE.items():
         if _app_preview and n == 22:
             help_text = "The check verifies coding only. Whether missingness predicts an outcome can vary across settings."
@@ -1405,13 +1406,16 @@ def review_dataset(
         if _app_preview:
             if status == "Not applicable":
                 if n in (16, 17) and not original_text:
-                    details = "Original text format is unavailable in Excel. Use CSV to check source notation."
+                    details = "Original text format is unavailable in Excel."
+                    screening_actions[n] = "Use the original CSV to check source notation."
                 elif n == 24:
                     if n not in screened:
                         details = "No populated fields to screen."
                     elif missing_models:
+                        screening_actions[n] = "Retry the unavailable language models to complete screening."
                         details = "No matches in completed checks. Unavailable models: " + ", ".join(missing_models) + "."
                     else:
+                        screening_actions[n] = "Select a suitable language model to screen names and places in text."
                         details = "No identifier patterns matched. Name and place screening was not selected."
                 elif n == 18:
                     details = "No eligible passages or declared scripts to screen."
@@ -1461,6 +1465,7 @@ def review_dataset(
         if not sheet["Mark if true"].isin(STATUSES).all():
             raise RuntimeError("A required check did not run. No score was calculated.")
         sheet.attrs["automatic_preview"] = True
+        sheet.attrs["screening_actions"] = screening_actions
     return report
 
 

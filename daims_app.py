@@ -198,7 +198,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             table.insert(
                 3,
                 "Recommended action",
-                [action_for(n, results.at[n]) for n in table.index],
+                [action_for(n, results.at[n], sheet_out) for n in table.index],
             )
             st.caption("N/A means not applicable or screening incomplete. See Findings for the reason. Only Pass and Fail count towards the score.")
             table_slot.dataframe(
