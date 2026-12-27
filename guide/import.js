@@ -192,7 +192,8 @@ async function readReport(buffer) {
         (manual && (row.C==="Not applicable" || !row.H?.trim()))) bad();
     codes[n-1] = pending ? "U" : row.C[0];
     if (n >= 16) {
-      const first=lines[pending||manual?1:0]?.trim();
+      const compactPass = currentItems === previewItems && row.C === "Pass" && row.D === "—";
+      const first=compactPass ? "No issue detected" : lines[pending||manual?1:0]?.trim();
       // Early lab exports used the advisory itself in place of the status line.
       const unitAdvice = n === 20 && row.C === "Pass" && !manual &&
         (first === "No conflicting unit labels detected" ||

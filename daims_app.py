@@ -23,7 +23,7 @@ from daims_review import (
     assessment_summary,
     safeguards,
 )
-from daims_workbook import action_for
+from daims_workbook import action_for, screening_details
 from daims_evidence import APP_REFERENCES as REFERENCES, APP_RULES as RULES
 
 
@@ -232,10 +232,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             with st.expander("Screening details and references"):
                 st.write(safeguards(report))
                 for n in range(1, 25):
-                    if n >= 16:
-                        st.text(f"{n} · {report.notes[n]}")
-                    else:
-                        st.text(f"{n} · {sheet_out.at[n, 'Item']}")
+                    st.text(f"{n} · {screening_details(report, n)}")
                     st.caption(RULES[n][1] + " " + RULES[n][2] + " [" + ", ".join(map(str, RULES[n][0])) + "]")
                 for n, (ref, section, url) in REFERENCES.items():
                     st.markdown(f"{n}. [{ref}]({url}) {section}.")

@@ -41,6 +41,8 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[0].value
         assert list(table.index[table.Result == "Fail"]) == failures
+        assert table.loc[table.Result == "Pass", "Findings"].eq("—").all()
+        assert all(x and x != "—" for x in table.loc[table.Result != "Pass", "Findings"])
         assert list(table.index[table["Recommended action"] != "—"]) == failures + [24]
         assert list(table.index[table.Result == "N/A"]) == [16, 18, 24]
         assert set(table.Result) <= {"Pass", "Fail", "N/A"}
@@ -195,7 +197,8 @@ def check(folder):
             # that field, and the remaining eligible measurements are inliers.
             expected[14] = "Pass"
             assert "data row 8" in table.at[11, "Findings"]
-            assert "temperature_c" in table.at[15, "Findings"]
+            assert table.at[15, "Findings"] == "—"
+            assert any("temperature_c" in t.value for t in app.text if t.value.startswith("15 ·"))
         else:
             expected[23] = "N/A"
         assert table.Result.tolist() == expected

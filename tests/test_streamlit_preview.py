@@ -62,6 +62,7 @@ class StreamlitChecklist(unittest.TestCase):
         self.assertIn("language model", w["E28"].value)
         for row in range(5, 29):
             if w[f"C{row}"].value == "Pass":
+                self.assertEqual(w[f"D{row}"].value, "—")
                 self.assertEqual(w[f"E{row}"].value, "—")
         self.assertNotIn("Blank", w["A3"].value)
         self.assertEqual([w[f"C{i}"].value for i in range(5, 29)],

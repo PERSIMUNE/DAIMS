@@ -165,6 +165,7 @@ def results_table(report):
     result.columns = ["Checklist item", "Result", "Notification"]
     result["Sources"] = [citations(n) for n in result.index]
     if report.checklist.attrs.get("automatic_preview"):
+        result.loc[result["Result"] == "Pass", "Notification"] = "—"
         result["Result"] = result["Result"].replace("Not applicable", "N/A")
         from daims_evidence import APP_RULES
         result.at[22, "Sources"] = "[" + ", ".join(map(str, APP_RULES[22][0])) + "]"

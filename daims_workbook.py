@@ -60,7 +60,20 @@ def action_for(n, status, checklist=None):
     return "—"
 
 
+def screening_details(report, n):
+    """Keep passing measurements and advisories accessible outside the result table."""
+    sheet = report.checklist
+    notes = report.notes[n] if n >= 16 else sheet.at[n, "Item"]
+    if sheet.attrs.get("automatic_preview") and sheet.at[n, "Mark if true"] == "Pass":
+        detail = str(sheet.at[n, "Notification"] or "").strip()
+        if detail and detail not in notes:
+            notes += "\n" + detail
+    return notes
+
+
 def finding(report, n, status):
+    if status == "Pass" and report.checklist.attrs.get("automatic_preview"):
+        return "—"
     detail = str(report.checklist.at[n, "Notification"] or "").strip()
     manual = detail.startswith("Documented decision. ")
     if manual:
@@ -220,11 +233,11 @@ def export(writer, report, comments, profile, title, summary):
         ws.write_comment(
             row, 5, limits, {"author": "DAIMS", "width": 320, "height": 105}
         )
-        if n >= 16:
+        if n >= 16 or (preview and status == "Pass" and report.checklist.at[n, "Notification"]):
             ws.write_comment(
                 row,
                 3,
-                report.notes[n][:32000],
+                screening_details(report, n)[:32000],
                 {"author": "DAIMS", "width": 390, "height": 190},
             )
         ws.write_url(

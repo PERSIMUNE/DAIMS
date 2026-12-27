@@ -9,7 +9,7 @@ from importlib import reload
 evidence = sys.modules.get("daims_evidence")
 workbook = sys.modules.get("daims_workbook")
 if evidence is not None and (25 not in getattr(evidence, "APP_REFERENCES", {}) or
-                             (workbook and workbook.action_for(1, "Pass") != "—")):
+                             (workbook and not hasattr(workbook, "screening_details"))):
     reload(evidence)
     for name in ("daims_workbook", "daims_review"):
         if name in sys.modules:
