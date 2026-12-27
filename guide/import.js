@@ -171,6 +171,7 @@ async function readReport(buffer) {
     "No issue detected": "CA",
     "Partial coverage": "CP",
     "Not assessed": "UN",
+    "N/A": "NN",
     "Not applicable": "NN"
 };
   const header = rows.get(4);
@@ -180,6 +181,7 @@ async function readReport(buffer) {
   for (const [i, row] of rows) {
     if (i <= 4) continue;
     const n = Number(row.A);
+    if (currentItems === previewItems && row.C === "N/A") row.C = "Not applicable";
     const lines=(row.D||"").split(/\r?\n/);
     const pending=lines[0]==="Evidence needed", manual=lines[0]==="Documented decision";
     // Check 20 was renamed when companion unit columns were added.

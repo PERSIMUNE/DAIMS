@@ -120,6 +120,8 @@ def assessment_counts(status):
 
 def assessment_title(status):
     c = assessment_counts(status)
+    if status.attrs.get("automatic_preview") and c["assessed"]:
+        return f"DAIMS score: {c['passed']/c['assessed']:.1%} ({c['passed']}/{c['assessed']} scored checks passed)"
     if c["unknown"] != c["incomplete"]:
         raise ValueError("Expected automatic results for every item.")
     if c["incomplete"]:
@@ -134,6 +136,8 @@ def assessment_title(status):
 
 def assessment_summary(status):
     c = assessment_counts(status)
+    if status.attrs.get("automatic_preview"):
+        return f"{len(status)} checks · {c['passed']} passed · {c['failed']} failed · {c['inapplicable']} N/A"
     if c["incomplete"]:
         return f"{c['passed']} passed · {c['failed']} failed · {c['incomplete']} awaiting evidence · {c['inapplicable']} not applicable"
     return f"{len(status)} checks · {c['passed']} passed · {c['failed']} failed · {c['inapplicable']} not applicable"
@@ -142,6 +146,8 @@ def assessment_summary(status):
 def safeguards(report):
     def finding(n):
         if report.screens is not None:
+            if n == 24 and report.checklist.attrs.get("automatic_preview") and report.checklist.at[n, "Mark if true"] == "Not applicable":
+                return "N/A"
             row = report.screens.loc[n]
             if (
                 row["Screen result"] == "No flag detected"
@@ -158,6 +164,10 @@ def results_table(report):
     result = report.checklist[["Item", "Mark if true", "Notification"]].copy()
     result.columns = ["Checklist item", "Result", "Notification"]
     result["Sources"] = [citations(n) for n in result.index]
+    if report.checklist.attrs.get("automatic_preview"):
+        result["Result"] = result["Result"].replace("Not applicable", "N/A")
+        from daims_evidence import APP_RULES
+        result.at[22, "Sources"] = "[" + ", ".join(map(str, APP_RULES[22][0])) + "]"
     result.index.name = "#"
     return result
 
@@ -656,6 +666,7 @@ def review_dataset(
     enhanced=None,
     english_entities=False,
     entity_languages=(),
+    missing_models=(),
     rare_threshold=0.05,
     _app_preview=False,
 ):
@@ -1317,7 +1328,7 @@ def review_dataset(
             inapplicable.add(16)
         if 21 not in screened and 21 not in partial:
             inapplicable.add(21)
-        if 24 not in screened and 24 not in alerts:
+        if (24 not in screened or not entity_codes or missing_models) and 24 not in alerts:
             inapplicable.add(24)
         if blocked:
             raise RuntimeError("A required detector did not run. No score was calculated.")
@@ -1396,13 +1407,20 @@ def review_dataset(
                 if n in (16, 17) and not original_text:
                     details = "Original text format is unavailable in Excel. Use CSV to check source notation."
                 elif n == 24:
-                    details = "No populated fields to screen."
+                    if n not in screened:
+                        details = "No populated fields to screen."
+                    elif missing_models:
+                        details = "No matches in completed checks. Unavailable models: " + ", ".join(missing_models) + "."
+                    else:
+                        details = "No identifier patterns matched. Name and place screening was not selected."
                 elif n == 18:
                     details = "No eligible passages or declared scripts to screen."
                 elif n == 19:
                     details = "No observed codes with a supplied approved code list."
             elif n == 24:
                 summary = "Names and places: " + (", ".join(detectors.SCREEN_NAMES[x] for x in entity_codes) or "not selected")
+                if missing_models:
+                    summary += ". Unavailable: " + ", ".join(missing_models)
                 details = (("No identifier patterns detected." if status == "Pass" else details)
                            + " " + summary + ".")
             elif n == 22 and status == "Pass":

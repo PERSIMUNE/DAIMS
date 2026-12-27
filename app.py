@@ -7,7 +7,7 @@ from importlib import reload
 # Streamlit can retain imported modules when run_path picks up a new script.
 # Refresh the dependent modules once when upgrading a live pre-preview worker.
 evidence = sys.modules.get("daims_evidence")
-if evidence is not None and not hasattr(evidence, "APP_REFERENCES"):
+if evidence is not None and 24 not in getattr(evidence, "APP_REFERENCES", {}):
     reload(evidence)
     for name in ("daims_workbook", "daims_review"):
         if name in sys.modules:

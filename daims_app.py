@@ -92,7 +92,7 @@ For merged datasets, see [matching samples and documenting transformations](http
 
 **3. Read your results**
 
-DAIMS runs 24 checks without changing or removing records. **Pass** means the screening rule was met. **Fail** means a rule flagged a finding or required documentation is missing. **Not applicable** means the rule has no eligible observations or fields. Only passes and failures count towards the score.
+DAIMS runs 24 checks without changing or removing records. **Pass** means the screening rule was met. **Fail** means a rule flagged a finding or required documentation is missing. **N/A** means the check does not apply or screening was unavailable or incomplete. Findings explain why. Only passes and failures count towards the score.
 
 **Check 22.** A missing measurement can itself help predict an outcome (informative missingness). DAIMS checks how the absence is recorded. List labels such as `not clinically indicated;patient declined;unknown` under **Missing reasons** and use the corresponding label in the dataset. A blank or `NA` alone does not explain an absence. Use only reasons supported by source records. You can download the Excel report or continue directly to the guide.
 
@@ -103,25 +103,27 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
     example = st.toggle("Try the clinic example", help="Run the checklist on 3,000 simulated visits. No upload is needed.")
     files = {name: (sample / name).read_bytes() for name in ("clinic-data.csv", "clinic-dictionary.csv")}
     if example:
-        scenario = st.radio("Clinic example", ["With errors", "Original data", "Corrected data"], horizontal=True)
-        if scenario != "Original data":
-            visits, definitions = [
-                pd.read_csv(io.BytesIO(raw), dtype=str, keep_default_na=False) for raw in files.values()
-            ]
-            if scenario == "With errors":
-                visits.loc[0, "age_years"] = "91"
-                visits.loc[1, "culture_positive"] = "yess"
-                definitions.loc[definitions["Variable Name"] == "temperature_c", "Units"] = ""
-                st.caption("An age exceeds its range, a temperature unit is missing and an outcome is misspelled. The reasons for 88 missing pulse readings are also absent.")
-            else:
-                missing = visits.index[visits.pulse == "NA"]
-                visits.loc[missing[::2], "pulse"] = "not clinically indicated"
-                visits.loc[missing[1::2], "pulse"] = "patient declined"
-                definitions.loc[definitions["Variable Name"] == "pulse", "Missing reasons"] = "not clinically indicated;patient declined"
-                st.caption("This simulation distinguishes 44 pulse measurements deemed unnecessary from 44 declined by patients. Both reasons are defined in the dictionary.")
-            files = {name: frame.to_csv(index=False).encode() for name, frame in zip(files, (visits, definitions))}
-        else:
-            st.caption("The original dataset uses NA for 88 missing pulse readings without recording a reason.")
+        scenario = st.radio("Clinic example", ["Original data", "Corrected data"], horizontal=True)
+    else:
+        scenario = "Original data"
+    visits, definitions = [
+        pd.read_csv(io.BytesIO(raw), dtype=str, keep_default_na=False) for raw in files.values()
+    ]
+    if scenario == "Original data":
+        visits.loc[0, "age_years"] = "91"
+        visits.loc[1, "culture_positive"] = "yess"
+        definitions.loc[definitions["Variable Name"] == "temperature_c", "Units"] = ""
+        if example:
+            st.caption("An age exceeds its range, a temperature unit is missing and an outcome is misspelled. The reasons for 88 missing pulse readings are also absent.")
+    else:
+        missing = visits.index[visits.pulse == "NA"]
+        visits.loc[missing[::2], "pulse"] = "not clinically indicated"
+        visits.loc[missing[1::2], "pulse"] = "patient declined"
+        definitions.loc[definitions["Variable Name"] == "pulse", "Missing reasons"] = "not clinically indicated;patient declined"
+        if example:
+            st.caption("This simulation distinguishes 44 pulse measurements deemed unnecessary from 44 declined by patients. Both reasons are defined in the dictionary.")
+    files = {name: frame.to_csv(index=False).encode() for name, frame in zip(files, (visits, definitions))}
+    if example:
         csv_file, dict_file = [io.BytesIO(raw) for raw in files.values()]
         csv_file.name, dict_file.name = files.keys()
     else:
@@ -132,7 +134,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
         "Screen names and places in free text (optional)",
         screen_options(),
         placeholder="Choose a model or languages",
-        help="DAIMS downloads selected models once. Email and phone checks run independently."
+        help="Without a model, check 24 reports N/A unless other identifier checks find a match. DAIMS downloads selected models once. Email and phone checks run independently."
              + (" GLiNER can screen Arabic, Hindi, Persian and other languages. The first download is 596 MB. Review possible matches."
                 if SCREEN_NAMES["gliner"] in screen_options() else ""),
     )
@@ -148,8 +150,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                     entity_model(code)
                 active.append(code)
             except (OSError, ValueError, RuntimeError, ImportError, BadZipFile, EOFError, HTTPException):
-                st.error(f"{language} screening could not start. Retry or deselect this model to run without it.")
-                st.stop()
+                st.warning(f"{language} screening is unavailable. Check 24 will still report any identifiers detected.")
     with st.expander("Download example files"):
         st.caption("Clinic visits for 3,000 simulated adults")
         for col, label, name in zip(
@@ -168,13 +169,14 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 data,
                 dd,
                 entity_languages=active,
+                missing_models=[name for code, name in SCREEN_NAMES.items() if name in selected and code not in active],
                 _app_preview=True,
                 original_text=csv_file.name.lower().endswith(".csv"),
             )
             scope = (
                 hashlib.sha256(csv_file.getbuffer()).hexdigest()
                 + hashlib.sha256(dict_file.getbuffer()).hexdigest()
-                + str(active)
+                + str(selected)
                 + Path(csv_file.name).suffix
                 + Path(dict_file.name).suffix
             )
@@ -198,7 +200,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 "Recommended action",
                 [action_for(n, results.at[n]) for n in table.index],
             )
-            st.caption("A failure flags a screening rule for review. Rare categories and extreme values may be genuine. No records are changed.")
+            st.caption("N/A means not applicable or screening incomplete. See Findings for the reason. Only Pass and Fail count towards the score.")
             table_slot.dataframe(
                 table,
                 hide_index=False,

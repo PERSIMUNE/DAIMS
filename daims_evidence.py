@@ -62,9 +62,13 @@ APP_REFERENCES = {**REFERENCES, 23: (
     "Groenwold RHH. Informative missingness in electronic health record systems: the curse of knowing. Diagn Progn Res. 2020;4:8.",
     "Changes in measurement practice and prediction",
     "https://doi.org/10.1186/s41512-020-00077-0",
+), 24: (
+    "Tan ALM et al. Informative missingness: What can we learn from patterns in missing laboratory data in the electronic health record? J Biomed Inform. 2023;139:104306.",
+    "Missing laboratory results across sites and over time",
+    "https://doi.org/10.1016/j.jbi.2023.104306",
 )}
 APP_RULES = {**RULES, 22: (
-    (9, 23),
-    "Whether a test was performed may predict the outcome. A test deemed unnecessary differs from one the patient declined.",
+    (9, 23, 24),
+    "Patterns of missing results may reflect clinical decisions or data mapping errors. Whether a test was performed may predict the outcome.",
     "Check the recorded reasons against the source. Their predictive value may change across settings.",
 )}

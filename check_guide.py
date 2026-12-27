@@ -35,15 +35,15 @@ def check(folder):
     app.toggle[0].set_value(True).run()
     assert not app.exception and not app.get("file_uploader")
     assert len(app.dataframe[0].value) == 24
-    for scenario, failures in [("With errors", [10, 11, 12, 13, 19, 20, 22]),
-                               ("Original data", [22]), ("Corrected data", [])]:
+    for scenario, failures in [("Original data", [10, 11, 12, 13, 19, 20, 22]),
+                               ("Corrected data", [])]:
         app.radio[0].set_value(scenario).run()
         assert not app.exception
         table = app.dataframe[0].value
         assert list(table.index[table.Result == "Fail"]) == failures
-        assert list(table.index[table.Result == "Not applicable"]) == [16, 18]
-        assert set(table.Result) <= {"Pass", "Fail", "Not applicable"}
-        assert any(f"{22-len(failures)}/22 applicable" in x.value for x in app.markdown)
+        assert list(table.index[table.Result == "N/A"]) == [16, 18, 24]
+        assert set(table.Result) <= {"Pass", "Fail", "N/A"}
+        assert any(f"{21-len(failures)}/21 scored" in x.value for x in app.markdown)
         assert not app.selectbox
     app.radio[0].set_value("Original data").run()
     app.button[0].click().run()
@@ -157,7 +157,7 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[-1].value
         assert list(table.columns) == ["Checklist item", "Result", "Findings", "Recommended action", "Sources"]
-        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable"}
+        assert set(table.iloc[:,1]) <= {"Pass","Fail","N/A"}
         app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
         html = app.get("iframe")[0].proto.srcdoc
@@ -195,6 +195,8 @@ def check(folder):
             expected[14] = "Pass"
             assert "data row 8" in table.at[11, "Findings"]
             assert "temperature_c" in table.at[15, "Findings"]
+        else:
+            expected[23] = "N/A"
         assert table.Result.tolist() == expected
         assert any(f"DAIMS score: {score} (" in el.value for el in app.markdown)
     subprocess.run(["node", "test.js", str(folder)], cwd=ROOT / "guide", check=True)

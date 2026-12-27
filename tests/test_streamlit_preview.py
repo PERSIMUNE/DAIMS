@@ -50,11 +50,23 @@ class StreamlitChecklist(unittest.TestCase):
         with pd.ExcelWriter(buf, engine="xlsxwriter") as writer:
             export_review(writer, report)
         w = load_workbook(buf).active
-        self.assertEqual(w["C28"].value, "Pass")
-        self.assertIn("Names and places", w["D28"].value)
+        self.assertEqual(w["C28"].value, "N/A")
+        self.assertIn("not selected", w["D28"].value)
         self.assertNotIn("Blank", w["A3"].value)
         self.assertEqual([w[f"C{i}"].value for i in range(5, 29)],
-                         report.checklist["Mark if true"].tolist())
+                         report.checklist["Mark if true"].replace("Not applicable", "N/A").tolist())
+
+    def test_model_coverage(self):
+        d, m = control()
+        def screen(**options):
+            return review_dataset(d, m, original_text=True, _app_preview=True, **options).checklist
+        unavailable = screen(missing_models=["English"])
+        self.assertEqual(unavailable.at[24, "Mark if true"], "Not applicable")
+        self.assertIn("Unavailable models", unavailable.at[24, "Notification"])
+        with patch.object(daims_screening, "entity_model"), patch.object(daims_screening, "identifiers", return_value={}):
+            self.assertEqual(screen(entity_languages=["en"]).at[24, "Mark if true"], "Pass")
+        change(24, d, m)
+        self.assertEqual(screen(missing_models=["English"]).at[24, "Mark if true"], "Fail")
 
     def test_unavailable_screen(self):
         d, m = control()

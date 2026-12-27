@@ -53,6 +53,8 @@ ACTIONS = [
 
 
 def action_for(n, status):
+    if n == 24 and status == "Not applicable":
+        return "Select a suitable language model to screen names and places in text."
     if status in ("Fail", "") or (status == "Pass" and n in (1, 2, 10, 19, 20, 21, 23, 24)):
         return ACTIONS[n - 1]
     return "—"
@@ -78,7 +80,7 @@ def finding(report, n, status):
     if n == 20 and pair == ("No flag detected", "Rule applied") and detail and not manual:
         return "No conflicting unit labels detected\n" + detail
     if pair[0] == "Not applicable":
-        return label + "\n" + detail
+        return ("N/A" if report.checklist.attrs.get("automatic_preview") else label) + "\n" + detail
     if manual:
         return label + ("\n" + detail if detail else "")
     if n == 17 and status == "Pass":
@@ -156,7 +158,7 @@ def export(writer, report, comments, profile, title, summary):
     )
     ws.merge_range(
         "A3:D3",
-        "Only Pass and Fail count towards the score. Review flags before changing data."
+        "N/A means not applicable or screening incomplete. Only Pass and Fail count towards the score."
         if report.checklist.attrs.get("automatic_preview") else "Blank results await evidence. Only Pass and Fail count towards the final score.",
         note,
     )
@@ -198,7 +200,7 @@ def export(writer, report, comments, profile, title, summary):
         ws.write_number(row, 0, n, fmt(bg, teal, 10, True, "center"))
         ws.write_string(row, 1, item, fmt(bg, ink, 10, True))
         if status:
-            ws.write_string(row, 2, status, fmt(*colors[status], 10, True, "center"))
+            ws.write_string(row, 2, "N/A" if preview and status == "Not applicable" else status, fmt(*colors[status], 10, True, "center"))
         else:
             ws.write_blank(row, 2, None, fmt(*colors[status], 10, True, "center"))
         fields = [
