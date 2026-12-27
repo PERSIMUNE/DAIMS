@@ -46,7 +46,7 @@ def _normalize_data_value(value):
     return str(value)
 
 
-def _duplicate_column(data):
+def _duplicate_column(data, linked=None):
     """Find identical normalized columns without transposing a tall dataset."""
     if data.empty:
         return None
@@ -55,7 +55,9 @@ def _duplicate_column(data):
         values = data[name]
         key = hash(pd.util.hash_pandas_object(values, index=False).to_numpy().tobytes())
         candidates = seen.setdefault(key, [])
-        if any(values.equals(data[other]) for other in candidates):
+        if any(values.equals(data[other]) and not (
+            linked and linked.get(name, name) == linked.get(other, other)
+        ) for other in candidates):
             return name
         candidates.append(name)
     return None
@@ -256,7 +258,13 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
     sheet_row[2] = "No duplicate rows and columns"
 
     # Compare normalized column contents, even when their names differ.
-    duplicate_column = _duplicate_column(data)
+    # Agreement between explicitly paired source identifiers is expected.
+    linked = {}
+    if "match id" in id_row:
+        for name, ref in zip(id_col, id_row["match id"]):
+            if ref in set(id_col) and ref != name:
+                linked[name] = ref
+    duplicate_column = _duplicate_column(data, linked)
     if data.duplicated().any():
         sheet_row[0] = "Fail"
         error = "There are duplicated rows in data."

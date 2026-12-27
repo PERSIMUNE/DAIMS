@@ -75,3 +75,20 @@ For continuous features and outcomes, Check 10 suggests units when missing. Chec
 The [catalogue builder](../evaluation/build_lab_units.py) normalises names and micro symbols and retains units found in the source’s standard range text. This checks internal consistency only. Confirm the unit with the reporting laboratory.
 
 [CDC biochemistry data](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm) and [NGSP guidance](https://ngsp.org/ifccngsp.asp) document alternative reporting units. For example, HbA1c can be reported as a percentage or in mmol/mol. Combining the two scales in one column requires harmonisation. The [NHANES test](../evaluation/nhanes_units.py) checks selected examples using public data. It does not validate the entire catalogue.
+
+## Merged clinical and molecular data
+
+Keep one row per observation. Mark the full row key, for example patient and visit. The following fields are optional.
+
+| Field | Example | What DAIMS checks |
+| --- | --- | --- |
+| Match ID | On the row for `assay_patient`, enter `clinical_patient` | Declare both columns as identifiers. DAIMS compares their values row by row after trimming spaces. Pair visit or specimen identifiers separately when available. |
+| Transformation | `log2` | Document the transformation or normalisation applied to a measurement. Use `raw` for untransformed values. |
+| Transformation column | `protein_method` | Name a column with the recorded method for each observation. Give this column the role `other`. DAIMS compares its labels with the declared transformation. |
+| Composition group | `gut_species` | Use the same group name for every component of one complete set of nonnegative proportions or percentages. Use separate groups for different assays. |
+
+Retain independently recorded IDs from each source. Matching labels cannot verify the underlying calculations or detect values moved without their IDs. If source IDs differ by design, reconcile them using a verified mapping before comparison.
+
+For a declared group that sums to 1 or 100 in every row (absolute tolerance 0.000001), item 14 accounts for one expected dependency in the rank calculation. Use this field only for complete compositions, excluding selected subsets and log ratios. Pairwise checks still apply except for the expected relationship between two complementary components. Rank assessment requires more complete observations than remaining predictors and at most 256 remaining predictors.
+
+If a variable varies but its interquartile range is zero, item 15 requests review of its distribution. This can occur when most microbial abundances are zero. Item 11 still checks declared bounds. DAIMS leaves every value unchanged.

@@ -89,6 +89,8 @@ For example, describe `pulse` as a `feature` of type `continuous`. Add **Units**
 
 The example dictionary also uses two optional columns. **Description** can identify a short name such as `Cr` by giving the full test name, such as `Serum creatinine`. **Approved codes** lists its allowed values, such as `no;yes` for `culture_positive`. You can leave the category list blank when the approved codes already define all categories.
 
+For merged datasets, see [matching samples and documenting transformations](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/dictionary.md#merged-clinical-and-molecular-data).
+
 **3. Read your results**
 
 DAIMS runs 24 checks without changing or removing records. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report or continue directly to the guide.

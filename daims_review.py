@@ -48,7 +48,7 @@ SCOPE = {
     17: "Decimal notation in preserved continuous values",
     18: "Declared scripts and language of eligible passages",
     19: "Membership in supplied approved code lists",
-    20: "Unit suffixes, linked unit columns, declared units and label capitalisation within fields and against the dictionary",
+    20: "Transformation labels, unit suffixes, linked unit columns, declared units and label capitalisation within fields and against the dictionary",
     21: "Finite numeric values and declared date order",
     22: "Missing markers and selected English reason labels",
     23: "Predictor names, declared availability, repeated identifiers and one-to-one outcome mappings",
@@ -268,7 +268,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     keys = [k for k in fields if fields[k].get("row key", "").strip().lower() == "yes"]
     explicit = bool(keys)
     if not keys:
-        keys = [k for k in fields if role(k) == "identifier"]
+        keys = [k for k in fields if role(k) == "identifier" and not fields[k].get("match id", "").strip()]
         if keys:
             keys += [
                 k
@@ -293,6 +293,44 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
                 )
             else:
                 mark(2, "Pass", f"Unique key across {len(keys)} field(s).")
+    # Compare independently retained identifiers, without emitting their values.
+    for k, row in fields.items():
+        ref = row.get("match id", "").strip().lower()
+        if not ref:
+            continue
+        if (ref == k or k not in names or ref not in names or ref not in fields
+                or role(k) != "identifier" or role(ref) != "identifier"
+                or fields[ref].get("match id", "").strip()):
+            mark(1, "Fail", f"{k}: Match ID must point to a distinct primary identifier.")
+            if sheet.at[2, "Mark if true"] != "Fail":
+                mark(2, "Unknown", "Correct the identifier mapping before comparison.")
+            continue
+        left, right = (observed_role(data[names[j]]) for j in (k, ref))
+        missing_id = left.isna() | right.isna()
+        mismatch = np.flatnonzero((~missing_id & left.ne(right)).fillna(False)) + 1
+        gaps = np.flatnonzero(missing_id) + 1
+        status = sheet.at[2, "Mark if true"]
+        notes = [sheet.at[2, "Notification"]]
+        if len(mismatch):
+            status = "Fail"
+            notes.append(f"{k} and {ref} differ in {_row_hint(mismatch)}.")
+        if len(gaps):
+            if status != "Fail":
+                status = "Unknown"
+            notes.append(f"Missing linked IDs for {k} or {ref} in {_row_hint(gaps)}.")
+        if not len(mismatch) and not len(gaps):
+            notes.append(f"{k} agrees with {ref}.")
+        mark(2, status, " ".join(filter(None, notes)))
+    groups = {}
+    for k, row in fields.items():
+        group = row.get("composition group", "").strip()
+        if group:
+            groups.setdefault(group, []).append(k)
+    eligible = {k for k in cont if role(k) in ("feature", "predictor")}
+    for group, members in groups.items():
+        if len(members) < 2 or not eligible.issuperset(members):
+            mark(10, "Fail", f"{group}: declare at least two continuous predictors as components.")
+            break
     if not aligned:
         for n in (7, 11, 12, 13, 14, 15):
             if sheet.at[n, "Mark if true"] == "Pass":
@@ -401,6 +439,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     outside = []
     bad_format = False
     outliers = []
+    zero_iqr = []
     insufficient = False
     unparsed_fields = []
     for k in cont:
@@ -433,6 +472,9 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         else:
             low, high = num.quantile([0.25, 0.75])
             margin = 3 * (high - low)
+            if margin == 0 and num.nunique() > 1:
+                zero_iqr.append(str(names[k]))
+                continue
             hits = int((~num.dropna().between(low - margin, high + margin)).sum())
             if hits:
                 outliers.append(
@@ -468,12 +510,15 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     decide(
         11, bool(outside), incomplete or missing_bounds, " ".join(outside)
     )
-    decide(
-        15,
-        bool(outliers),
-        incomplete or insufficient,
-        ". ".join(outliers) + ". Compare with check 11 and verify before exclusion.",
-    )
+    if zero_iqr:
+        outliers.append(
+            f"Zero interquartile range in {len(zero_iqr)} variable(s) including "
+            + ", ".join(zero_iqr[:5])
+            + ". The extreme-value rule cannot distinguish rare observations from errors. "
+              "Check the distribution and declared bounds"
+        )
+    decide(15, bool(outliers), incomplete or insufficient,
+           ". ".join(outliers) + ". Verify against source records.")
     if len(cont) >= 2:
         frame = pd.DataFrame(numbers)
         if len(predictors) < 2:
@@ -486,38 +531,63 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             decide(14, False, True, "")
             return
         incomplete = not aligned
-        corr = frame.corr(min_periods=3)
-        issues = []
+        # A complete composition has one expected linear constraint. Remove one
+        # component only from rank diagnostics, never from the input or pair tests.
+        omit, notes, issues = [], [], []
+        for group, members in groups.items():
+            if len(members) < 2 or not set(members).issubset(predictors):
+                incomplete = True
+                notes.append(f"{group}: verify the complete set of continuous predictors.")
+                continue
+            block = frame[members]
+            total = block.sum(axis=1, min_count=len(members))
+            if total.isna().any() or (block < 0).any().any() or not any(
+                np.allclose(total, target, atol=1e-6, rtol=0) for target in (1, 100)
+            ):
+                incomplete = True
+                notes.append(f"{group}: check missing components, negative values or totals other than 1 or 100.")
+                continue
+            omit.append(members[-1])
+            notes.append(f"{group}: fixed sum explains one dependency. Consider compositional methods.")
+        corr = frame.corr(min_periods=3).to_numpy()
         for i, k in enumerate(cont):
-            for j in range(i):
-                r = corr.iloc[i, j]
-                if pd.isna(r):
-                    incomplete = True
-                elif abs(r) > 0.999:
-                    issues.append(f"{k} and {cont[j]}: r={r:.6g}")
-        note = ""
+            pairs = corr[i, :i]
+            if np.isnan(pairs).any():
+                incomplete = True
+                if "Some correlations could not be estimated." not in notes:
+                    notes.append("Some correlations could not be estimated.")
+            if len(issues) >= 10:
+                continue
+            for j in np.flatnonzero(np.abs(pairs) > 0.999):
+                group = fields[k].get("composition group", "").strip()
+                if (group and len(groups[group]) == 2
+                        and cont[j] in groups[group] and groups[group][-1] in omit):
+                    continue
+                issues.append(f"{k} and {cont[j]}: r={pairs[j]:.6g}")
+                if len(issues) >= 10:
+                    break
         if len(predictors) >= 3:
-            complete_rows = frame[predictors].dropna()
-            if len(complete_rows) > len(predictors) and len(predictors) <= 256:
+            complete_rows = frame.dropna().drop(columns=omit)
+            width = len(complete_rows.columns)
+            if len(complete_rows) > width and width <= 256:
                 x = complete_rows.to_numpy(dtype=float)
                 x = x / np.maximum(np.abs(x).max(axis=0), np.finfo(float).tiny)
                 rank = np.linalg.matrix_rank(x - x.mean(axis=0))
-                note = f"Centred predictor rank {rank}/{len(predictors)} on {len(x)} complete rows."
-                if rank < len(predictors):
-                    issues.append(note)
+                notes.append(f"Centred predictor rank {rank}/{width} on {len(x)} complete rows.")
+                if rank < width:
+                    issues.append("Additional linear dependence detected")
             else:
                 incomplete = True
-                note = "Pairwise screening only. Insufficient complete rows or more than 256 predictors for rank assessment."
-        decide(
-            14,
-            bool(issues),
-            incomplete,
-            ". ".join(issues[:10]) + ". Review redundancy and leakage.",
-        )
-        if note and not issues:
-            sheet.at[14, "Notification"] = (
-                sheet.at[14, "Notification"] + " " + note
-            ).strip()
+                notes.append(f"Pairwise screening only. {len(complete_rows)} complete rows and "
+                             f"{width} predictors. Rank assessment requires more complete rows "
+                             "than predictors and at most 256 predictors.")
+        decide(14, bool(issues), incomplete,
+               ". ".join(issues[:10]) + ". Review redundancy and leakage.")
+        if notes:
+            previous = sheet.at[14, "Notification"]
+            if previous == "Incomplete measurements or missing rule inputs." and (omit or groups or "Pairwise screening only" in notes[-1]):
+                previous = ""
+            sheet.at[14, "Notification"] = " ".join(filter(None, [previous, *notes]))
 
 
 def review_dataset(
@@ -658,6 +728,30 @@ def review_dataset(
 
     def flag(n, field, reason):
         evidence[n].append(f"{field} · {reason}")
+
+    for k, row in fields.items():
+        linked = row.get("transformation column", "").strip().lower()
+        if not linked:
+            continue
+        expected = row.get("transformation", "").strip()
+        if not expected or linked == k or linked not in names or k not in names:
+            mark10 = "Specify Transformation and a separate, existing Transformation column for " + k
+            sheet.at[10, "Mark if true"] = "Fail"
+            sheet.at[10, "Notification"] = (sheet.at[10, "Notification"] + " " + mark10).strip()
+            partial.add(20)
+            flag(20, k, "Incomplete transformation mapping.")
+            continue
+        screened.add(20)
+        labels = data[names[linked]].astype("string[python]").str.strip()
+        observed = ~data[names[k]].astype("string[python]").str.strip().str.lower().fillna("").isin(MISSING | {""})
+        gaps = labels.isna() | labels.eq("")
+        if (observed & gaps).any():
+            partial.add(20)
+            flag(20, k, "Missing transformation labels for observed measurements.")
+        bad = np.flatnonzero((observed & ~gaps & labels.ne(expected)).fillna(False)) + 1
+        if len(bad):
+            failed.add(20)
+            flag(20, k, f"Transformation differs from the dictionary in {_row_hint(bad)}.")
 
     for n, kind in [(16, "date and time"), (17, "continuous")]:
         expected = {
