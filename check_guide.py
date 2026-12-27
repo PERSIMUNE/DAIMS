@@ -28,7 +28,7 @@ def check(folder):
     for term in ("one row per observation", "Variable Name", "Role", "Variable Type", "Download example files", "first sheet", "`NA`", "Description", "Approved codes", "`no;yes`"):
         assert term in help_text
     assert not any("Files reach the server" in c.value for c in app.caption)
-    for url in ("https://github.com/PERSIMUNE/DAIMS", "https://arxiv.org/abs/2501.14094", "https://doi.org/10.5281/zenodo.25213113"):
+    for url in ("https://github.com/PERSIMUNE/DAIMS", "https://arxiv.org/abs/2501.14094", "https://doi.org/10.5281/zenodo.25628849"):
         assert any(url in c.value for c in app.caption)
     assert not app.dataframe
     assert app.toggle[0].label == "Try the clinic example"
