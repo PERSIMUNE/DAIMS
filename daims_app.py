@@ -59,7 +59,7 @@ title.write(
 title.caption(
     "[GitHub](https://github.com/PERSIMUNE/DAIMS) · "
     "[Preprint (arXiv)](https://arxiv.org/abs/2501.14094) · "
-    "[Software archive (Zenodo v1.1.0)](https://doi.org/10.5281/zenodo.25628849)"
+    "[Software archive (Zenodo)](https://doi.org/10.5281/zenodo.25212335)"
 )
 checklist_tab, guide_tab = st.tabs(
     ["1. Dataset checklist", GUIDE_TAB], key="workflow", on_change="rerun"
@@ -252,7 +252,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 for n, (ref, section, url) in REFERENCES.items():
                     st.markdown(f"{n}. [{ref}]({url}) {section}.")
                 st.markdown(
-                    "[DAIMS preprint](https://arxiv.org/abs/2501.14094) · [Software archive](https://doi.org/10.5281/zenodo.25628849)"
+                    "[DAIMS preprint](https://arxiv.org/abs/2501.14094) · [Software archive](https://doi.org/10.5281/zenodo.25212335)"
                 )
             st.write(
                 "Your checklist results are already in the guide. Continue to Step 2 "

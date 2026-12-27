@@ -62,3 +62,7 @@ Of 13 chemistry measurements tested, we retained eight for specific unit pairs. 
 The last condition deliberately reproduces the mathematical signature of a unit change without changing units. The screen cannot distinguish those mechanisms.
 
 In a separate test of the 1,000-fold rule across all 13 measurements, multiplying half the readings by 1,000 triggered 2,467 of 2,600 columns. None of the 7,800 uniform or HbA1c subgroup controls triggered the rule. The other catalogue entries were tested for software routing only. These simulations do not establish clinical accuracy or the probability that a flagged column contains errors.
+
+## Manuscript comparison
+
+Run `python -m evaluation.manuscript` for the simulated clinic, nine changes and timing comparison. The [script](manuscript.py) lists the versions used. For the Wisconsin sensitivity analyses, supply the path to the original Kaggle version 2 ZIP archive as the final argument. The script checks the CSV digest before analysis. Processing times vary by hardware and workload.

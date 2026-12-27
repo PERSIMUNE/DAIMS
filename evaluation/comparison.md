@@ -1,6 +1,6 @@
 # DAIMS and related tools for medical ML/AI research
 
-**Comparison updated 24 December 2026 · DAIMS Python preview 0.2.0a3**
+**Comparison updated 27 December 2026 · DAIMS v1.2.0 · Python package 0.2.0a4**
 
 ## Scope of the comparison
 
@@ -18,7 +18,7 @@ Several resources address overlapping decisions. For example, AIDRIN uses intend
 
 | Resource and source | Starting point | Main output or decision | Relation to the revised DAIMS workflow |
 |---|---|---|---|
-| DAIMS Checklist and Data-centric ML/AI Guide, local preview | Table and dictionary for the checklist. Research objective for the guide | Item-level findings, supporting evidence, Excel report and an editable study plan | The guide uses selected findings and aggregates. The total score does not select a model. |
+| DAIMS Checklist and Data-centric ML/AI Guide, v1.2.0 | Table and dictionary for the checklist. Research objective for the guide | Item-level findings, supporting evidence, Excel report and an editable study plan | The guide uses selected findings and aggregates. The total score does not select a model. |
 | [Original DAIMS preprint](https://arxiv.org/abs/2501.14094) | Dataset, documentation and research question | Checklist, datasheet and analysis flowchart | The revision makes the flowchart interactive and transfers checklist results into the guide. The original paper already included a flowchart. |
 | [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) | Dataset history and intended use | Structured documentation of collection, composition, uses and maintenance | Provides the documentation rationale. Automated checks cannot reconstruct provenance or consent. |
 | [METRIC](https://www.nature.com/articles/s41746-024-01196-4) and [Bridge2AI readiness criteria](https://pubmed.ncbi.nlm.nih.gov/39484409/) | Medical or biomedical data and context | Quality dimensions and readiness criteria | Broader assessment frameworks. The 24 checks operationalise a subset of relevant concerns and cannot certify readiness. |
