@@ -348,6 +348,17 @@ for(const [mode,tool] of Object.entries({table:"MAIT",signal:"tsfresh",text:"Sen
  assert(names(plan).includes(tool),mode);
  assert(!names({...plan,target:"continuous"}).includes("mixOmics"));
 }
+{
+ const multimodal=(target,compete)=>check({...sample("clinic"),inputs:["multimodal"],target,compete}).options;
+ const models=opts=>opts.flatMap(o=>(o.models||[]).map(m=>m.label));
+ const binary=multimodal("binary");
+ assert(binary.some(o=>o.keys.includes("modalityMissing")));
+ for(const name of ["wav2vec 2.0","MedFuse","MedSigLIP","MedGemma"]) assert(models(binary).includes(name));
+ assert(!models(multimodal("continuous")).includes("MedFuse"));
+ assert(models(multimodal("survival","no")).includes("MCAT"));
+ assert(!models(multimodal("survival","yes")).includes("MCAT"));
+ assert(!models(check(sample("clinic")).options).includes("wav2vec 2.0"));
+}
 for (const design of ["trial", "observed"])
   for (const endpoint of ["time", "binary", "value"])
     for (const estimand of design === "trial" ? ["average", "subgroup"] : ["average", "subgroup", "treated"])

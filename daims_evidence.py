@@ -66,9 +66,13 @@ APP_REFERENCES = {**REFERENCES, 23: (
     "Tan ALM et al. Informative missingness: What can we learn from patterns in missing laboratory data in the electronic health record? J Biomed Inform. 2023;139:104306.",
     "Missing laboratory results across sites and over time",
     "https://doi.org/10.1016/j.jbi.2023.104306",
+), 25: (
+    "Choi YS, Jeanselme V, Elias P, Joshi S. ICYM²I: The illusion of multimodal informativeness under missingness. ICLR. 2026.",
+    "Missing modalities and estimates of predictive value",
+    "https://proceedings.iclr.cc/paper_files/paper/2026/hash/883cf7782b794759b98dd604c4adb5a1-Abstract-Conference.html",
 )}
 APP_RULES = {**RULES, 22: (
-    (9, 23, 24),
+    (9, 23, 24, 25),
     "Patterns of missing results may reflect clinical decisions or data mapping errors. Whether a test was performed may predict the outcome.",
     "Check the recorded reasons against the source. Their predictive value may change across settings.",
 )}

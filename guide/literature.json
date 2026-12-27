@@ -675,6 +675,22 @@
     "checkSource22": [
       "Gloor GB et al. Microbiome Datasets Are Compositional: And This Is Not Optional. Front Microbiol. 2017;8:2224.",
       "https://doi.org/10.3389/fmicb.2017.02224"
+    ],
+    "modalityMissing": [
+      "Choi YS, Jeanselme V, Elias P, Joshi S. ICYM²I: The illusion of multimodal informativeness under missingness. ICLR. 2026.",
+      "https://proceedings.iclr.cc/paper_files/paper/2026/hash/883cf7782b794759b98dd604c4adb5a1-Abstract-Conference.html"
+    ],
+    "wav2vec": [
+      "Baevski A, Zhou Y, Mohamed A, Auli M. wav2vec 2.0: A framework for self-supervised learning of speech representations. NeurIPS. 2020;33.",
+      "https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html"
+    ],
+    "medFuse": [
+      "Hayat N, Geras KJ, Shamout FE. MedFuse: Multi-modal fusion with clinical time-series data and chest X-ray images. MLHC. Proc Mach Learn Res. 2022;182:479–503.",
+      "https://proceedings.mlr.press/v182/hayat22a.html"
+    ],
+    "mcat": [
+      "Chen RJ, et al. Multimodal co-attention transformer for survival prediction in gigapixel whole slide images. ICCV. 2021.",
+      "https://openaccess.thecvf.com/content/ICCV2021/papers/Chen_Multimodal_Co-Attention_Transformer_for_Survival_Prediction_in_Gigapixel_Whole_Slide_ICCV_2021_paper.pdf"
     ]
   },
   "tools": {
@@ -1545,7 +1561,8 @@
       "Unknown, declined and unperformed observations have different meanings. HL7 supplies examples of distinct meanings. DAIMS uses local strings and reason lists. Verify the collection process without inferring the missingness mechanism.",
       [
         "checkSource9",
-        "care"
+        "care",
+        "modalityMissing"
       ]
     ],
     "check.23": [
@@ -1676,6 +1693,15 @@
       [
         "multiReview",
         "batch"
+      ]
+    ],
+    "analysis.multimodal": [
+      "Modality-specific models",
+      "Choose encoders and fusion methods for the available inputs and prediction target.",
+      [
+        "wav2vec",
+        "medFuse",
+        "mcat"
       ]
     ],
     "analysis.pretrainedtabpfn": [
@@ -2371,7 +2397,8 @@
       "why": "A combined model may rely on a source that is unavailable at prediction time.",
       "papers": [
         "fusion",
-        "split"
+        "split",
+        "modalityMissing"
       ]
     },
     "goal.nlp": {

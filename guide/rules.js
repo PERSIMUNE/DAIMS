@@ -383,7 +383,7 @@ function toolList(s,p){
     if(id==="mon" && s.goal==="predict")item.why="Prepare medical images and extract features for prediction.";
     if(id==="mon" && s.annotations==="box")item.why="Prepare medical images and train lesion detectors.";
     if(id==="sk" && mode==="multimodal")item.why="Combine separately processed feature blocks with ColumnTransformer and fit a predictor.";
-    if(id==="pt" && mode==="multimodal")item.why="Combine learned representations from multiple data sources.";
+    if(id==="pt" && mode==="multimodal")item.why="Train a separate encoder for each modality and combine their outputs.";
     if(id==="pt" && s.annotations==="point")item.why="Train a model to predict landmark heatmaps.";
     if(id==="sm" && s.goal==="forecast")item.why="Fit regression benchmarks using elapsed time and predictors known at each forecast origin.";
     if(id==="iml")item.why={local:"Estimate Shapley values or fit a local surrogate model with LocalModel.",importance:"Permute individual features or groups of related features with FeatureImp.",curves:"Plot accumulated local effects, partial dependence or individual prediction curves with FeatureEffect."}[s.focus];
@@ -412,7 +412,7 @@ const tips = {
   follow: "If follow-up ends before outcome status is known, consider time-to-event prediction when event and censoring times are available.",
   compete: "A competing event prevents the endpoint. Loss to follow-up leaves event status uncertain.",
   inputs:
-    "Single-omics covers one molecular layer, such as metagenomics. Multi-omics combines molecular layers. Choose multimodal when combining different data types, such as omics and clinical predictors. Exclude the outcome.",
+    "Single-omics covers one molecular layer, such as metagenomics. Multi-omics combines molecular layers. Choose multimodal for different data types, such as clinical variables and omics, even when stored separately. Exclude the outcome.",
   sampling:
     "A regular series can have missing observations.",
   unitSplit:
@@ -1126,6 +1126,8 @@ function pretrainedOption(s){
     TabPFN:"huggingface.co/Prior-Labs/TabPFN-v2-"+(classify?"clf":"reg"), TabICLv2:"huggingface.co/jingang/TabICL",
     MedGemma:assist.notes[3], BioBERT:"huggingface.co/dmis-lab/biobert-base-cased-v1.2", MedSAM:"huggingface.co/wanglab/medsam-vit-base",
     MedSigLIP:"huggingface.co/google/medsiglip-448",
+    "wav2vec 2.0":"huggingface.co/facebook/wav2vec2-base",
+    MedFuse:"github.com/nyuad-cai/MedFuse", MCAT:"github.com/mahmoodlab/MCAT",
     "Chronos-2":"huggingface.co/amazon/chronos-2", "TimesFM 2.5":"huggingface.co/google/timesfm-2.5-200m-pytorch",
     MOMENT:"huggingface.co/AutonLab/MOMENT-1-large",
     Geneformer:assist.cells[3], "Nucleotide Transformer":assist.dna[3],
@@ -1144,8 +1146,23 @@ function pretrainedOption(s){
       return choice("Pretrained time-series encoder","For regularly sampled signals, compare MOMENT embeddings with summary features from the same observation windows.","momentStudy");
     if(mode==="image")
       return choice("Pretrained image encoder","For supported two-dimensional images, compare MedSigLIP embeddings with features from a conventional image encoder.","medgemmaReport");
-    if(mode==="multimodal" && classify)
-      return choice("Vision–language models","For paired medical images and text, consider MedSigLIP embeddings or prompted classification with MedGemma. Compare with each modality alone.","medgemmaReport","fusion");
+    if(mode==="multimodal"){
+      const examples=["For speech recordings, combine wav2vec 2.0 features with clinical variables."];
+      const papers=["wav2vec"];
+      if(classify){
+        examples.push("For paired images and text, consider MedSigLIP embeddings or classification with MedGemma.");
+        papers.push("medgemmaReport");
+      }
+      if(s.target==="binary"){
+        examples.push("MedFuse combines clinical time series with chest radiographs.");
+        papers.push("medFuse");
+      }
+      if(s.target==="survival" && s.compete==="no"){
+        examples.push("For survival prediction from whole-slide images and genomic features, consider MCAT.");
+        papers.push("mcat");
+      }
+      return choice("Multimodal examples",examples.join(" "),...papers);
+    }
     if(mode==="omics"||mode==="multiomics")
       return choice("Pretrained molecular representations","Consider Nucleotide Transformer embeddings for DNA sequences or Geneformer embeddings for human single-cell gene expression. Neither applies to a generic abundance table.","ntpaper","genePaper");
   }
@@ -1213,7 +1230,7 @@ function analysisOptions(p){
       image:"Use features from a convolutional image encoder such as DenseNet trained independently of the test set.",
       omics:"Check batch effects and select features within training folds. Consider regularisation when features outnumber samples.",
       multiomics:"Align samples across layers. Compare models using individual layers with a model combining separately normalised features."+(["binary","class"].includes(s.target)?" For matched samples, consider DIABLO for joint classification.":""),
-      multimodal:"Align predictors by case and time. Compare feature fusion with combining predictions from separate models. Test a fallback model if a source may be missing."
+      multimodal:"Link records by case and time. Process each modality separately. Compare feature fusion or combined predictions with each modality alone. Test a fallback model if a source may be missing."
     };
     const missing=mode==="table" && p.checklist && z?.missingCells>0;
     const prep=mode?" "+input[mode]:"";
