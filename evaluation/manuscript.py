@@ -1,5 +1,5 @@
 """Reproduce the manuscript's clinic tables and Wisconsin sensitivity analysis.
-Run with Python 3.11 from the root of the DAIMS repository at commit b849155:
+Run with Python 3.11 from the root of the DAIMS v1.2.0 release:
 python -m evaluation.manuscript [path/to/Kaggle-version-2.zip]
 Install daims-validation==0.2.0a4, pandas==3.1.2, numpy==2.4.6,
 pandera[pandas]==0.36.0 and pydantic==2.14.4. Only aggregate results are printed.
