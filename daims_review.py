@@ -48,7 +48,7 @@ SCOPE = {
     17: "Decimal notation in preserved continuous values",
     18: "Declared scripts and language of eligible passages",
     19: "Membership in supplied approved code lists",
-    20: "Unit suffixes, linked unit columns, declared units and label case variants",
+    20: "Unit suffixes, linked unit columns, declared units and label capitalisation within fields and against the dictionary",
     21: "Finite numeric values and declared date order",
     22: "Missing markers and selected English reason labels",
     23: "Predictor names, declared availability, repeated identifiers and one-to-one outcome mappings",
@@ -131,7 +131,7 @@ def safeguards(report):
             return row["Screen result"]
         return report.checklist.at[n, "Mark if true"]
 
-    return f"Leakage (23): {finding(23)}   •   Privacy (24): {finding(24)}   •   Review both independently."
+    return f"Predictor relevance and timing (23): {finding(23)}   •   Privacy (24): {finding(24)}   •   Review both independently."
 
 
 def results_table(report):
@@ -302,6 +302,15 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         v = data[names[k]].astype("string[python]").str.strip()
         return v.mask(v.str.lower().isin(MISSING))
 
+    def category_counts_input(k):
+        # Preserve levels distinguished by case in the approved vocabulary.
+        labels = fields[k].get("categories or range", "").strip() or fields[k].get("approved codes", "")
+        allowed = {x.strip() for x in labels.split(";") if x.strip()}
+        values = observed(k)
+        if len(allowed) != len({x.casefold() for x in allowed}):
+            return values
+        return values.str.casefold()
+
     if not cat:
         for n in (12, 13):
             mark(n, absent, "No categorical measurements.")
@@ -309,9 +318,9 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         rare, empty = [], False
         outcomes = [k for k in cat if role(k) == "outcome"]
         for k in cat:
-            v = observed(k).str.casefold()
+            v = category_counts_input(k)
             reasons = {s.casefold() for s in declarations(fields[k], "missing reasons")}
-            counts = v[~v.isin(reasons)].value_counts()
+            counts = v[~v.str.casefold().isin(reasons)].value_counts()
             total = int(counts.sum())
             if not total:
                 empty = True
@@ -324,12 +333,12 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
                 rare.append(f"{k}: {len(small)} flagged, counts {sizes}")
                 if role(k) in ("feature", "predictor") and len(outcomes) == 1:
                     target = outcomes[0]
-                    y = observed(target).str.casefold()
+                    y = category_counts_input(target)
                     omit = {
                         v.casefold()
                         for v in declarations(fields[target], "missing reasons")
                     }
-                    y = y.mask(y.isin(omit))
+                    y = y.mask(y.str.casefold().isin(omit))
                     levels = y.dropna().unique()
                     if 1 < len(levels) <= 10:
                         splits = [
@@ -350,7 +359,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
                 "Unknown",
                 f"Below {100 * rare_threshold:g}%: "
                 + ". ".join(rare)
-                + ". Inspect outcome counts before pooling. Preserve meaningful subgroups.",
+                + ". Review counts in context. Keep meaningful rare categories, including potential anomalies.",
             )
         elif empty or not aligned:
             mark(13, "Unknown", "Missing observations or incomplete column mapping.")
@@ -870,12 +879,22 @@ def review_dataset(
         if kind == "continuous" and not declared:
             partial.add(20)
             flag(20, col, "Units unspecified.")
-        if (
-            kind == "categorical" and key not in unit_fields
-            and values.nunique() > values.str.casefold().nunique()
-        ):
-            alerts.add(20)
-            flag(20, col, "Labels differ only by case.")
+        if kind == "categorical" and role != "identifier" and key not in unit_fields:
+            # Use original case. Codes are already checked exactly by item 19.
+            listed = row.get("categories or range", "") or row.get("approved codes", "")
+            allowed = {v.strip() for v in listed.split(";") if v.strip()}
+            folded = {v.casefold() for v in allowed}
+            labels = observed[measured]
+            wrong_case = labels.str.casefold().isin(folded) & ~labels.isin(allowed)
+            if wrong_case.any():
+                rows = (labels.index[wrong_case] + 1).tolist()
+                alerts.add(20)
+                flag(20, col, f"Capitalisation differs from the dictionary, {_row_hint(rows)}.")
+            # Two explicitly permitted codes can intentionally differ only in case.
+            unknown = labels[~labels.str.casefold().isin(folded)]
+            if unknown.nunique() > unknown.str.casefold().nunique():
+                alerts.add(20)
+                flag(20, col, "Labels differ only by case.")
         text = source[col].dropna().astype("string[python]").str.strip()
         missing = len(data) - len(values)
         labels = int(values.str.lower().str.fullmatch(LABEL).sum())
@@ -944,18 +963,15 @@ def review_dataset(
                 col,
                 "Repeated identifier. Confirm the grouping unit before splitting.",
             )
-        if role in ("feature", "predictor") and (
-            SENSITIVE.search(name)
-            or re.search(
-                r"\b(id|identifier|billing|invoice|post|discharge|death|outcome)\b",
-                name,
-            )
+        # Privacy is assessed independently in item 24.
+        if role in ("feature", "predictor") and re.search(
+            r"\b(id|identifier|billing|invoice|post|discharge|death|outcome)\b", name
         ):
             partial.add(23)
             flag(
                 23,
                 col,
-                "Possible identifier, administrative field or post-index measurement.",
+                "Check whether this predictor is relevant to the study and available at prediction time.",
             )
         if (
             role in ("feature", "predictor")

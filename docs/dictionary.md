@@ -10,6 +10,10 @@ Each row describes one dataset column. The [clinic dictionary](../examples/synth
 | Role | `feature` | Identifier, feature, outcome or other |
 | Variable Type | `continuous` | Continuous, categorical or date and time |
 
+Item 12 checks category membership. Item 20 compares capitalisation within each variable and against its declared labels. If both forms are explicitly allowed, they remain distinct for this check.
+
+Item 13 flags categories below 5% of observed values for review. The Python argument `rare_threshold` adjusts this proportion. Screening never groups categories or deletes records. For anomaly detection, rare categories and extreme values may be the observations of interest.
+
 ## Optional fields
 
 Include the fields relevant to each variable.
@@ -21,7 +25,7 @@ Include the fields relevant to each variable.
 | Row key | `yes` for each column that jointly identifies an observation |
 | Units | A measurement unit such as `beats/min` or `unitless` |
 | Unit column | Optional name of a column containing the unit for each reading |
-| Categories or range | Allowed categories or numeric bounds, using points for decimal bounds |
+| Categories or range | Allowed labels with their intended capitalisation (e.g., `yes;no`) or numeric bounds, using points for decimal bounds |
 | Approved codes | Exact codes separated by semicolons, such as `no;yes` |
 | Date format | A date pattern such as `%Y-%m-%d` or `%d-%m-%Y %H:%M%z` |
 | Not before | The name of the earlier date column |

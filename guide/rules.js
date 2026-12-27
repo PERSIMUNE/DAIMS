@@ -816,7 +816,7 @@ const checks = [
   ["Terminology", "Document coding systems, mappings and versions."],
   [
     "Units and category labels",
-    "Compare unit suffixes and linked unit columns with the dictionary. Reconcile label case variants before combining fields.",
+    "Compare unit suffixes and linked unit columns with the dictionary. Compare label capitalisation with the dictionary and across records.",
   ],
   ["Numeric values and date order", "Verify finite values and chronological order against the source."],
   [
@@ -824,8 +824,8 @@ const checks = [
     "Distinguish not requested, not available and not applicable. Check whether the observation process changes by site.",
   ],
   [
-    "Predictor timing and leakage",
-    "Exclude identifiers and variables unavailable at prediction time. Keep grouping keys outside the model.",
+    "Predictor relevance and timing",
+    "Exclude variables unrelated to the research question. For prediction, confirm availability at the intended prediction time.",
   ],
   [
     "Sensitive information",
@@ -855,6 +855,7 @@ function checklist(code, s) {
     if (
       c === "U" &&
       ![24, 23, 22].includes(n) &&
+      !(s.goal === "detect" && [13, 15].includes(n)) &&
       !(
         n === 16 &&
         (s.goal === "forecast" ||
@@ -865,6 +866,8 @@ function checklist(code, s) {
     )
       continue;
     let [label, body] = checks[i];
+    if (n === 13 && s.goal === "detect")
+      body = "Retain rare categories during review. Pooling them may hide the events of interest.";
     if (n === 15 && s.goal === "detect")
       body =
         "These extremes may be the events you want to detect. Keep them for adjudication and separate sensor artefacts from genuine events.";
@@ -1425,6 +1428,8 @@ function report(s, code = "", profile = null) {
   }
   if (final.checklist && !final.hold) {
     const incomplete = [...final.checklist.review,...final.checklist.unknown];
+    if (v.goal === "detect" && final.checklist.actions.some(([n]) => n === 13 || n === 15))
+      final.warnings.push("Rare categories or extreme values may be the anomalies of interest. Verify them against source records before grouping or excluding them.");
     if (incomplete.includes(18) && (v.inputs?.includes("text") || v.goal==="nlp"))
       final.warnings.push("Language screening is incomplete (DAIMS check 18). Confirm the language before choosing text processing tools.");
     if (incomplete.includes(20) && (v.inputs?.includes("table") || v.goal==="evaluate"))

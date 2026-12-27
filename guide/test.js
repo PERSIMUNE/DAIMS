@@ -1224,3 +1224,11 @@ console.log("Outcome-specific ML methods and evaluation safeguards passed");
    for(const q of r.questions(state))
      for(const label of Object.values(q.choices))assert(!/such as|for example| · /i.test(label),label);
 }
+
+for (const n of [13, 15]) {
+  const code = Array(24).fill("P");
+  code[n - 1] = "U";
+  const plan = r.report({goal:"detect", unit:"shift"}, code.join(""));
+  assert(plan.warnings.some(w => w.includes("anomalies of interest")));
+  assert(plan.checklist.actions.some(a => a[0] === n));
+}

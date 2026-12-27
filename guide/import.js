@@ -138,7 +138,13 @@ async function readReport(buffer) {
   if (payload?.A !== "DAIMS-guide-v1" || !payload.B) bad();
   rows.delete(30);
   if (rows.get(4)?.B !== "Checklist item") bad();
-  const currentItems = rows.get(5)?.B === priorTitles[0] ? priorTitles : expectedItems;
+  // Accept complete reports made before the wording of checks 13, 20 and 23 changed.
+  const earlierItems = expectedItems.slice();
+  earlierItems[12] = "Infrequent categories are absent or their treatment is justified";
+  earlierItems[19] = "Each variable has a consistent definition, unit of measurement and labelling convention across sources and time periods";
+  earlierItems[22] = "Predictors are relevant to the research question and available at the time of prediction. Exclude personal identifiers and variables that disclose the outcome";
+  const currentItems = rows.get(5)?.B === priorTitles[0] ? priorTitles :
+    rows.get(17)?.B === earlierItems[12] ? earlierItems : expectedItems;
   const screenCodes = {
     "Issue detected": "FA",
     "Issue detected during partial screening": "FP",

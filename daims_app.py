@@ -91,7 +91,7 @@ The example dictionary also uses two optional columns. **Description** can ident
 
 **3. Read your results**
 
-The 24 checks run automatically after both uploads. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report or continue directly to the guide.
+DAIMS runs 24 checks without changing or removing records. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report or continue directly to the guide.
 
 Select **Try the clinic example** to run the checklist on 3,000 simulated visits. Open **Download example files** to inspect the two CSV files.
 """)

@@ -209,17 +209,17 @@ For tabular data, record Pass, Fail or Not applicable for each criterion. Leave 
 | 10 | The data dictionary defines each variable, its type and its units, or indicates that it is unitless | | |
 | 11 | Values of continuous variables fall within the ranges specified in the data dictionary | | |
 | 12 | All observed categories, excluding identifiers, are listed in the data dictionary | | |
-| 13 | Infrequent categories are absent or their treatment is justified | | |
+| 13 | Rare categories are grouped when clinically appropriate or retained with a documented reason | | |
 | 14 | Exact or near-linear relationships among predictors are resolved or justified | | |
 | 15 | Extreme values are absent or have been checked against the original records | | |
 | 16 | Dates and times follow the formats specified in the data dictionary | | |
 | 17 | Decimal and thousands separators are used consistently within each variable | | |
 | 18 | Text follows the language and writing system specified in the data dictionary, where applicable | | |
 | 19 | Coded values follow the specified terminology and version, using standard codes where applicable | | |
-| 20 | Each variable has a consistent definition, unit of measurement and labelling convention across sources and time periods | | |
+| 20 | Each variable uses consistent definitions and units. Category labels match the capitalisation in the data dictionary | | |
 | 21 | Suspected errors, such as invalid numbers or dates in the wrong order, are verified and corrected or excluded if confirmed | | |
 | 22 | Codes for missing values indicate the reasons specified in the data dictionary | | |
-| 23 | Predictors are relevant to the research question and available at the time of prediction. Exclude personal identifiers and variables that disclose the outcome | | |
+| 23 | Variables unrelated to the research question are excluded from the analysis. For prediction, only information available at prediction time is used | | |
 | 24 | The dataset contains no direct personal identifiers, such as names, home addresses or national identification numbers | | |
 
 ### b) Was any other preprocessing, cleaning, labeling of the data done (e.g., removal of human DNA or low-quality reads from sequencing data, marking regions of interest in image data, tumor/infection characterization by software or visual inspection, discretization or bucketing, tokenization, part-of-speech tagging, feature extraction)?
