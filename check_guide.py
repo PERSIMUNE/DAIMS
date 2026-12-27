@@ -35,7 +35,17 @@ def check(folder):
     app.toggle[0].set_value(True).run()
     assert not app.exception and not app.get("file_uploader")
     assert len(app.dataframe[0].value) == 24
-    assert any("21 of 22 applicable" in x.value for x in app.markdown)
+    for scenario, failures in [("With errors", [10, 11, 12, 13, 19, 20, 22]),
+                               ("Original data", [22]), ("Corrected data", [])]:
+        app.radio[0].set_value(scenario).run()
+        assert not app.exception
+        table = app.dataframe[0].value
+        assert list(table.index[table.Result == "Fail"]) == failures
+        assert list(table.index[table.Result == "Not applicable"]) == [16, 18]
+        assert set(table.Result) <= {"Pass", "Fail", "Not applicable"}
+        assert any(f"{22-len(failures)}/22 applicable" in x.value for x in app.markdown)
+        assert not app.selectbox
+    app.radio[0].set_value("Original data").run()
     app.button[0].click().run()
     assert app.session_state["workflow"] == app.tabs[1].label and not app.exception
     app.session_state["workflow"] = app.tabs[0].label
@@ -115,14 +125,15 @@ def check(folder):
         app.run()
         assert not app.exception
         assert not any("aggregate dataset profile" in c.label for c in app.checkbox)
-        marks = report.checklist["Mark if true"]
+        live = review_dataset(data, dd, original_text=True, _app_preview=True)
+        marks = live.checklist["Mark if true"]
         score = assessment_title(marks)
         assert any(score in item.value for item in app.markdown)
-        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens, embedded=True)
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(live.checklist, summary, live.screens, embedded=True)
         assert app.button[0].label == "Continue to guide →"
         app.button[0].click().run()
         assert app.session_state["workflow"] == app.tabs[1].label and not app.exception
-        assert app.get("iframe")[0].proto.srcdoc == render_guide(report.checklist, summary, report.screens, embedded=True)
+        assert app.get("iframe")[0].proto.srcdoc == render_guide(live.checklist, summary, live.screens, embedded=True)
         app.session_state["workflow"] = app.tabs[0].label
         app.run()
         assert app.session_state["workflow"] == app.tabs[0].label and app.dataframe
@@ -146,7 +157,7 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[-1].value
         assert list(table.columns) == ["Checklist item", "Result", "Findings", "Recommended action", "Sources"]
-        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable",""}
+        assert set(table.iloc[:,1]) <= {"Pass","Fail","Not applicable"}
         app.text_input[1].input("Private review note 918237").run()
         assert not app.exception
         html = app.get("iframe")[0].proto.srcdoc
@@ -154,7 +165,10 @@ def check(folder):
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")
         report = review_dataset(data, dd, original_text=True)
         report.checklist.at[16, "Mark if true"] = "Not applicable"
-        assert html == render_guide(report.checklist, summary, report.screens, embedded=True)
+        live = review_dataset(data, dd, original_text=True, _app_preview=True)
+        assert html == render_guide(live.checklist, summary, live.screens, embedded=True)
+        with pd.ExcelWriter(folder / f"{stage}-preview.xlsx", engine="xlsxwriter") as writer:
+            export_review(writer, live, profile=summary)
         with pd.ExcelWriter(
             folder / f"{stage}-assisted.xlsx", engine="xlsxwriter"
         ) as writer:
@@ -165,15 +179,24 @@ def check(folder):
             export_review(writer, report, {16: "No dates"})
     paired = folder / "all-checks"
     generate_all_checks(paired)
-    for name, result, score in [("reviewed", "Pass", "100.0%"), ("unreviewed", "Fail", "0.0%")]:
+    for name, result, score in [("reviewed", "Pass", "100.0%"), ("unreviewed", "Fail", "4.2%")]:
         for upload, kind in zip(app.get("file_uploader"), ("data", "dictionary")):
             path = paired / f"{name}-{kind}.csv"
             assert path.read_bytes() == (SAMPLE.parent / "all-checks" / path.name).read_bytes()
             upload.clear().upload(path.name, path.read_bytes(), "text/csv")
         app.run()
         assert not app.exception
-        assert app.dataframe[-1].value.iloc[:, 1].tolist() == [("" if name=="unreviewed" and i in (13,14,15,21,22,24) else result) for i in range(1,25)]
-        assert any((f"DAIMS score: {score} (" if name=="reviewed" else "score pending  ·  18 of 24") in el.value for el in app.markdown)
+        table = app.dataframe[-1].value
+        expected = [result] * 24
+        if name == "unreviewed":
+            # Mixed numeric separators leave only one readable temperature.
+            # Item 11 catches the invalid range. No IQR can be estimated for
+            # that field, and the remaining eligible measurements are inliers.
+            expected[14] = "Pass"
+            assert "data row 8" in table.at[11, "Findings"]
+            assert "temperature_c" in table.at[15, "Findings"]
+        assert table.Result.tolist() == expected
+        assert any(f"DAIMS score: {score} (" in el.value for el in app.markdown)
     subprocess.run(["node", "test.js", str(folder)], cwd=ROOT / "guide", check=True)
 
 

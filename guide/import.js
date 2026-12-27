@@ -143,7 +143,27 @@ async function readReport(buffer) {
   earlierItems[12] = "Infrequent categories are absent or their treatment is justified";
   earlierItems[19] = "Each variable has a consistent definition, unit of measurement and labelling convention across sources and time periods";
   earlierItems[22] = "Predictors are relevant to the research question and available at the time of prediction. Exclude personal identifiers and variables that disclose the outcome";
-  const currentItems = rows.get(5)?.B === priorTitles[0] ? priorTitles :
+  const previewItems = expectedItems.slice();
+  for (const [n, title] of Object.entries({
+    "1": "Each dataset column is listed in the data dictionary and each listed column is present",
+    "2": "The declared observation key is complete and unique. Linked identifiers agree across sources",
+    "10": "The dictionary records variable types and units, including unitless measurements",
+    "11": "Continuous measurements have declared bounds and fall within those bounds",
+    "12": "Categorical measurements use labels listed in the data dictionary",
+    "13": "Each observed category accounts for at least 5% of the recorded values in its variable",
+    "14": "No unexpected linear dependency or absolute correlation above 0.999 is detected among eligible numerical predictors",
+    "15": "No values fall more than three interquartile ranges below the first or above the third quartile in eligible variables",
+    "16": "Dates recorded as text follow the format specified in the dictionary",
+    "17": "Numeric text uses consistent decimal and thousands separators",
+    "18": "Eligible text matches the specified language or writing system",
+    "19": "Observed codes match the supplied lists of approved codes",
+    "20": "Measurements have units and the recorded units, transformation labels and capitalisation agree with the dictionary",
+    "21": "Numerical measurements are finite and dates follow the specified order",
+    "22": "Reasons for missing values are coded to preserve potentially informative missingness",
+    "23": "No predictor is flagged as potentially irrelevant or as a source of outcome information. Prediction timing is documented when an outcome is present",
+    "24": "The enabled checks detect no potential personal identifiers"
+})) previewItems[Number(n)-1] = title;
+  const currentItems = rows.get(5)?.B === previewItems[0] ? previewItems : rows.get(5)?.B === priorTitles[0] ? priorTitles :
     rows.get(17)?.B === earlierItems[12] ? earlierItems : expectedItems;
   const screenCodes = {
     "Issue detected": "FA",

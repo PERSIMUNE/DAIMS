@@ -655,10 +655,12 @@ async function assisted() {
     assertCompact(el.linkbox.innerHTML);
     assert(!el.linkbox.innerHTML.includes("Private review note"));
     const get = (expr) => JSON.parse(vm.runInNewContext("JSON.stringify(" + expr + ")", env));
-    assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(summary)));
+    const preview = await context.readReport(fixture(stage + "-preview.xlsx"));
+    assert.match(preview.code, /^[PFN]{24}$/);
+    assert.deepEqual(get("imported"), JSON.parse(JSON.stringify(preview)));
     const state = sample(stage === "repeated" ? "repeat" : "clinic");
     vm.runInNewContext("state=" + JSON.stringify(state) + ";draw()", env);
-    const plan = r.report(state, summary.code, summary.profile);
+    const plan = r.report(state, preview.code, preview.profile);
     assert.deepEqual(get("last.implications"), plan.implications);
     assert.deepEqual(get("last.checklist.actions"), plan.checklist.actions);
   }

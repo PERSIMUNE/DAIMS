@@ -32,6 +32,26 @@ _resources = Path(__file__).with_name("daims_resources")
 if not (_resources / "items.json").is_file():
     _resources = Path(__file__).with_name("guide")
 ITEMS = json.loads((_resources / "items.json").read_text(encoding="utf-8"))
+# Streamlit preview only. Preserve the published Python workflow.
+APP_CRITERIA = {
+    1: "Each dataset column is listed in the data dictionary and each listed column is present",
+    2: "The declared observation key is complete and unique. Linked identifiers agree across sources",
+    10: "The dictionary records variable types and units, including unitless measurements",
+    11: "Continuous measurements have declared bounds and fall within those bounds",
+    12: "Categorical measurements use labels listed in the data dictionary",
+    13: "Each observed category accounts for at least 5% of the recorded values in its variable",
+    14: "No unexpected linear dependency or absolute correlation above 0.999 is detected among eligible numerical predictors",
+    15: "No values fall more than three interquartile ranges below the first or above the third quartile in eligible variables",
+    16: "Dates recorded as text follow the format specified in the dictionary",
+    17: "Numeric text uses consistent decimal and thousands separators",
+    18: "Eligible text matches the specified language or writing system",
+    19: "Observed codes match the supplied lists of approved codes",
+    20: "Measurements have units and the recorded units, transformation labels and capitalisation agree with the dictionary",
+    21: "Numerical measurements are finite and dates follow the specified order",
+    22: "Reasons for missing values are coded to preserve potentially informative missingness",
+    23: "No predictor is flagged as potentially irrelevant or as a source of outcome information. Prediction timing is documented when an outcome is present",
+    24: "The enabled checks detect no potential personal identifiers",
+}
 GUIDANCE = {
     16: "Confirm the expected date format and time zone before ordering observations.",
     17: "Grouping and decimal separators can be ambiguous. Check the source convention. See also check 7.",
@@ -188,7 +208,7 @@ def _unit_summary(suffixes, companion, reference, differences, expected):
     return " ".join(parts)
 
 
-def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned):
+def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned, *, automatic=False):
     """Reassess availability and separate notation, bounds and finite values."""
     sheet = report.checklist
 
@@ -216,6 +236,9 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
 
     cont = columns("continuous")
     cat = columns("categorical")
+    # Missing mappings fail item 1. Assess other items on matched fields.
+    if automatic:
+        aligned = True
     absent = "Not applicable" if aligned else "Unknown"
     if not active:
         raise ValueError(
@@ -349,6 +372,8 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             return values
         return values.str.casefold()
 
+    if automatic:
+        cat = [k for k in cat if observed(k).notna().any()]
     if not cat:
         for n in (12, 13):
             mark(n, absent, "No categorical measurements.")
@@ -427,6 +452,8 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             mark(12, "Unknown", "Missing categories or reference list.")
         else:
             mark(12, "Pass")
+    if automatic:
+        cont = [k for k in cont if observed(k).notna().any()]
     if len(cont) < 2:
         mark(14, absent, "Fewer than two continuous measurements.")
     if not cont:
@@ -440,6 +467,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     bad_format = False
     outliers = []
     zero_iqr = []
+    eligible_fences = 0
     insufficient = False
     unparsed_fields = []
     for k in cont:
@@ -466,8 +494,9 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             positions = np.flatnonzero(num.notna() & ~num.between(lo, hi)) + 1
             if len(positions):
                 outside.append(f"{names[k]} · {len(positions)} outside the declared range, {_row_hint(positions)}.")
-        # Do not estimate outlier fences from a selectively parsed subset.
-        if num.count() < 2 or num.count() != len(v):
+        # In the app, report fences for the readable observations only and
+        # disclose any excluded entries alongside the separate syntax check.
+        if num.count() < 2 or (not automatic and num.count() != len(v)):
             insufficient = True
         else:
             low, high = num.quantile([0.25, 0.75])
@@ -475,10 +504,15 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             if margin == 0 and num.nunique() > 1:
                 zero_iqr.append(str(names[k]))
                 continue
-            hits = int((~num.dropna().between(low - margin, high + margin)).sum())
+            if automatic and margin == 0:
+                continue
+            eligible_fences += 1
+            extreme = num.notna() & ~num.between(low - margin, high + margin)
+            hits = int(extreme.sum())
             if hits:
+                location = ", " + _row_hint(np.flatnonzero(extreme) + 1) if automatic else ""
                 outliers.append(
-                    f"{k}: {hits}/{num.count()} ({hits / num.count():.1%}) outside [{low - margin:.5g}, {high + margin:.5g}]"
+                    f"{k}: {hits}/{num.count()} ({hits / num.count():.1%}) outside [{low - margin:.5g}, {high + margin:.5g}]" + location
                 )
 
     predictors = [k for k in cont if role(k) in ("feature", "predictor")]
@@ -510,7 +544,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     decide(
         11, bool(outside), incomplete or missing_bounds, " ".join(outside)
     )
-    if zero_iqr:
+    if zero_iqr and not automatic:
         outliers.append(
             f"Zero interquartile range in {len(zero_iqr)} variable(s) including "
             + ", ".join(zero_iqr[:5])
@@ -519,6 +553,17 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         )
     decide(15, bool(outliers), incomplete or insufficient,
            ". ".join(outliers) + ". Verify against source records.")
+    if automatic:
+        skipped = len(cont) - eligible_fences
+        if not eligible_fences:
+            mark(15, "Not applicable", "No variable has enough numeric values and a positive interquartile range.")
+        else:
+            notes = list(outliers)
+            if skipped:
+                notes.append(f"Fields omitted due to zero spread or too few observations: {skipped}")
+            if unparsed_fields:
+                notes.append("Unreadable entries in " + ", ".join(unparsed_fields) + ". Check items 7 and 17")
+            mark(15, "Fail" if outliers else "Pass", ". ".join(notes))
     if len(cont) >= 2:
         frame = pd.DataFrame(numbers)
         if len(predictors) < 2:
@@ -527,13 +572,21 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         cont = predictors
         frame = frame[predictors]
         affected = [k for k in predictors if k in unparsed_fields]
-        if affected:
+        if affected and automatic:
+            cont = predictors = [k for k in predictors if k not in affected]
+            frame = frame[predictors]
+            if len(predictors) < 2:
+                mark(14, absent, "Fewer than two fully numeric predictors. Check items 7 and 17.")
+                return
+        elif affected:
             decide(14, False, True, "")
             return
         incomplete = not aligned
         # A complete composition has one expected linear constraint. Remove one
         # component only from rank diagnostics, never from the input or pair tests.
         omit, notes, issues = [], [], []
+        if affected:
+            notes.append("Omitted from this screen due to unreadable values: " + ", ".join(affected) + ".")
         for group, members in groups.items():
             if len(members) < 2 or not set(members).issubset(predictors):
                 incomplete = True
@@ -550,10 +603,14 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             omit.append(members[-1])
             notes.append(f"{group}: fixed sum explains one dependency. Consider compositional methods.")
         corr = frame.corr(min_periods=3).to_numpy()
+        if automatic and not np.isfinite(corr[np.triu_indices(len(cont), 1)]).any() and not incomplete:
+            mark(14, "Not applicable", "No varying predictor pair has three complete observations.")
+            return
         for i, k in enumerate(cont):
             pairs = corr[i, :i]
             if np.isnan(pairs).any():
-                incomplete = True
+                if not automatic:
+                    incomplete = True
                 if "Some correlations could not be estimated." not in notes:
                     notes.append("Some correlations could not be estimated.")
             if len(issues) >= 10:
@@ -577,7 +634,8 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
                 if rank < width:
                     issues.append("Additional linear dependence detected")
             else:
-                incomplete = True
+                if not automatic:
+                    incomplete = True
                 notes.append(f"Pairwise screening only. {len(complete_rows)} complete rows and "
                              f"{width} predictors. Rank assessment requires more complete rows "
                              "than predictors and at most 256 predictors.")
@@ -599,6 +657,7 @@ def review_dataset(
     english_entities=False,
     entity_languages=(),
     rare_threshold=0.05,
+    _app_preview=False,
 ):
     """Return a ValidationReport with evidence in notes and statuses in checklist.
 
@@ -608,6 +667,8 @@ def review_dataset(
     basic_requested = enhanced is False
     if enhanced is None:
         enhanced = detectors.available()
+    if _app_preview and not enhanced:
+        raise RuntimeError("The required screening packages are unavailable. No score was calculated.")
     if enhanced and not detectors.available():
         raise ImportError(
             "Install the DAIMS screening extra to run package-based screens."
@@ -640,6 +701,9 @@ def review_dataset(
     report = validate_dataset(data, dictionary)
     sheet = report.checklist
     sheet["Item"] = ITEMS
+    if _app_preview:
+        for n, title in APP_CRITERIA.items():
+            sheet.at[n, "Item"] = title
     d = (
         dictionary.rename(columns=lambda c: str(c).strip().lower())
         .fillna("")
@@ -669,7 +733,10 @@ def review_dataset(
     )
     if extras and ("units" not in d or d["units"].str.strip().eq("").any()):
         sheet.at[10, "Notification"] += " Units are also missing in the dictionary."
-    assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned)
+    assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned,
+                  automatic=_app_preview)
+    if _app_preview:
+        aligned = True
     mixed = []
     for k, col in names.items():
         raw = source[col].astype("string[python]").str.strip().str.casefold().fillna("")
@@ -696,8 +763,16 @@ def review_dataset(
                 if reason != "Incomplete measurements or missing rule inputs."
                 else requirements.get(n, reason)
             )
-            sheet.at[n, "Mark if true"] = ""
-            sheet.at[n, "Automatically checked"] = "No"
+            if _app_preview:
+                if n not in (2, 7, 11, 12, 13, 14, 15):
+                    raise RuntimeError(f"Check {n} could not run. No score was calculated.")
+                # Missing key components, unusable inputs and flags breach the
+                # corresponding screening criteria, not a clinical judgement.
+                sheet.at[n, "Mark if true"] = "Fail"
+                sheet.at[n, "Automatically checked"] = "Yes"
+            else:
+                sheet.at[n, "Mark if true"] = ""
+                sheet.at[n, "Automatically checked"] = "No"
     evidence = {n: [] for n in GUIDANCE}
     complete = {16: True, 17: True}
     decimal_seen = False
@@ -783,9 +858,9 @@ def review_dataset(
         name = re.sub(
             r"[^a-z0-9]+", " ", re.sub(r"([a-z])([A-Z])", r"\1 \2", str(col)).lower()
         )
-        if kind in ("date and time", "continuous"):
+        fmt = row.get("date format", "").strip()
+        if kind in ("date and time", "continuous") and (not _app_preview or (original_text and len(values))):
             n = 16 if kind == "date and time" else 17
-            fmt = row.get("date format", "").strip()
             if (
                 not original_text
                 or not all(isinstance(x, str) for x in raw)
@@ -852,7 +927,7 @@ def review_dataset(
                     col,
                     f"{bad_count} entries require numeric verification. Check syntax and separators (checks 7 and 17).",
                 )
-        if kind == "continuous" and values.empty:
+        if kind == "continuous" and values.empty and not _app_preview:
             partial.add(21)
         if len(values):
             screened.add(24)
@@ -861,7 +936,7 @@ def review_dataset(
         actual = script_names(values.unique())
         if actual and (scripts or languages or actual - {"LATIN"}):
             flag(18, col, "Letter groups: " + ", ".join(sorted(actual)))
-        if scripts:
+        if scripts and (not _app_preview or actual):
             language_required = True
             if actual:
                 screened.add(18)
@@ -871,7 +946,7 @@ def review_dataset(
             else:
                 partial.add(18)
         long_text = any(sum(ch.isalpha() for ch in v) >= 50 for v in values.unique())
-        if long_text or languages:
+        if long_text or (languages and not _app_preview):
             language_required = True
             if not languages:
                 partial.add(18)
@@ -898,7 +973,10 @@ def review_dataset(
                     ),
                 )
         codes = row.get("approved codes", "").strip()
-        if codes or (kind == "categorical" and role != "identifier"):
+        check_codes = (bool(codes) and not values.empty) if _app_preview else (
+            bool(codes) or (kind == "categorical" and role != "identifier")
+        )
+        if check_codes:
             allowed = {c.strip() for c in codes.split(";") if c.strip()}
             if not allowed or values.empty:
                 partial.add(19)
@@ -921,7 +999,7 @@ def review_dataset(
                     col,
                     f"{outside} entries outside the supplied list. Verify its source.",
                 )
-        if values.empty and kind in ("categorical", "continuous"):
+        if not _app_preview and values.empty and kind in ("categorical", "continuous"):
             partial.add(20)
         if (
             len(values)
@@ -997,13 +1075,33 @@ def review_dataset(
             for x in row.get("missing reasons", "").split(";")
             if x.strip()
         }
+        if _app_preview:
+            # NA in a list of reasons still supplies no reason. A declared
+            # "unknown" is distinct from an unspecified missing marker.
+            raw_labels = source[col].astype("string[python]").fillna("").str.strip().str.casefold()
+            meaningful = reasons - MISSING
+            allowed_labels = {v.casefold() for field in ("categories or range", "approved codes")
+                              for v in declarations(row, field)}
+            markers = raw_labels.isin(MISSING | reasons) | (
+                raw_labels.str.fullmatch(LABEL + r"|not clinically indicated|patient declined") & ~raw_labels.isin(allowed_labels))
+            if markers.any():
+                screened.add(22)
+                unexplained = markers & ~raw_labels.isin(meaningful)
+                if unexplained.any():
+                    alerts.add(22)
+                    count = int(unexplained.sum())
+                    label = "missing entry" if count == 1 else "missing entries"
+                    flag(22, col, f"{count} {label} without a documented reason. "
+                         + _row_hint(np.flatnonzero(unexplained) + 1).capitalize() + ".")
+                else:
+                    flag(22, col, f"All {int(markers.sum())} missing entries use declared reasons.")
         reason_count = 0
-        if reasons:
+        if reasons and not _app_preview:
             reason_count = int(text.str.casefold().isin(reasons).sum())
             flag(
                 22, col, f"{reason_count} entries match declared missing-reason labels."
             )
-        if missing or labels or reason_count:
+        if not _app_preview and (missing or labels or reason_count):
             screened.add(22)
             declared_reason = text.str.casefold().isin(reasons)
             candidates = text.str.lower().isin(
@@ -1083,12 +1181,16 @@ def review_dataset(
         # A verified date such as 2025-02-20 also matches an eight-digit
         # phone pattern. Still screen the field name and any unparsed values.
         contact_values = values
+        if _app_preview and kind == "date and time":
+            # ISO date-shaped text is checked by rule 16. An invalid calendar
+            # day alone is not evidence that a phone number is present.
+            contact_values = values[~values.str.fullmatch(r"\d{4}-\d{2}-\d{2}")]
         if kind == "date and time" and key not in dates and _supported(fmt):
             valid_dates = {v for v in values.unique() if _date(v, fmt) is not None}
-            contact_values = values[~values.isin(valid_dates)]
+            contact_values = contact_values[~contact_values.isin(valid_dates)]
         if key in dates:
-            contact_values = values[
-                ~values.isin({v for v, dt in parsed.items() if dt is not None})
+            contact_values = contact_values[
+                ~contact_values.isin({v for v, dt in parsed.items() if dt is not None})
             ]
         # Suppress decimal measurement matches only for phone recognition.
         # Keep other detectors and contact-like field names active.
@@ -1208,6 +1310,23 @@ def review_dataset(
             inapplicable.add(23)
         if 19 not in screened and 19 not in partial:
             inapplicable.add(19)
+    if _app_preview:
+        if not original_text:
+            inapplicable.update({16, 17})
+        elif 16 not in screened and complete[16]:
+            inapplicable.add(16)
+        if 21 not in screened and 21 not in partial:
+            inapplicable.add(21)
+        if 24 not in screened and 24 not in alerts:
+            inapplicable.add(24)
+        if blocked:
+            raise RuntimeError("A required detector did not run. No score was calculated.")
+        # Items 16–23 require usable declarations for applicable fields.
+        # Missing required metadata is a specific documentation failure.
+        for n in (partial | {i for i, ok in complete.items() if not ok}) - inapplicable:
+            alerts.add(n)
+            if not evidence[n]:
+                flag(n, "Dictionary", "Required information is missing or inconsistent.")
     if not len(data):
         partial.update(GUIDANCE)
     # Possible identifiers need confirmation. Missing evidence cannot decide a check.
@@ -1216,8 +1335,10 @@ def review_dataset(
     screened.update(alerts)
     partial.update(n for n, ok in complete.items() if not ok)
     for n, help_text in GUIDANCE.items():
+        if _app_preview and n == 22:
+            help_text = "The check verifies coding only. Whether missingness predicts an outcome can vary across settings."
         if n in alerts:
-            status = "" if n == 24 else "Fail"
+            status = "" if n == 24 and not _app_preview else "Fail"
         elif n in inapplicable:
             status = "Not applicable"
             if n not in screened:
@@ -1270,6 +1391,22 @@ def review_dataset(
                 22: "No missing entries detected.",
                 23: "No predictors.",
             }.get(n, "")
+        if _app_preview:
+            if status == "Not applicable":
+                if n in (16, 17) and not original_text:
+                    details = "Original text format is unavailable in Excel. Use CSV to check source notation."
+                elif n == 24:
+                    details = "No populated fields to screen."
+                elif n == 18:
+                    details = "No eligible passages or declared scripts to screen."
+                elif n == 19:
+                    details = "No observed codes with a supplied approved code list."
+            elif n == 24:
+                summary = "Names and places: " + (", ".join(detectors.SCREEN_NAMES[x] for x in entity_codes) or "not selected")
+                details = (("No identifier patterns detected." if status == "Pass" else details)
+                           + " " + summary + ".")
+            elif n == 22 and status == "Pass":
+                details = " ".join(evidence[n])
         sheet.at[n, "Notification"] = details
     if language_required:
         sheet.at[18, "Notification"] = (
@@ -1302,6 +1439,10 @@ def review_dataset(
             sheet.at[n, "Notification"] = (
                 f"{previous} Advisory ({names[key]}). {note}"
             ).strip()
+    if _app_preview:
+        if not sheet["Mark if true"].isin(STATUSES).all():
+            raise RuntimeError("A required check did not run. No score was calculated.")
+        sheet.attrs["automatic_preview"] = True
     return report
 
 

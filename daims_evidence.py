@@ -56,3 +56,15 @@ RULES = {
 
 def citations(n):
     return "[" + ", ".join(map(str, RULES[n][0])) + "]"
+
+
+APP_REFERENCES = {**REFERENCES, 23: (
+    "Groenwold RHH. Informative missingness in electronic health record systems: the curse of knowing. Diagn Progn Res. 2020;4:8.",
+    "Changes in measurement practice and prediction",
+    "https://doi.org/10.1186/s41512-020-00077-0",
+)}
+APP_RULES = {**RULES, 22: (
+    (9, 23),
+    "Whether a test was performed may predict the outcome. A test deemed unnecessary differs from one the patient declined.",
+    "Check the recorded reasons against the source. Their predictive value may change across settings.",
+)}

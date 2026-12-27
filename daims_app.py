@@ -22,10 +22,9 @@ from daims_review import (
     assessment_title,
     assessment_summary,
     safeguards,
-    resolve,
 )
-from daims_workbook import ACTIONS, action_for
-from daims_evidence import REFERENCES, RULES
+from daims_workbook import action_for
+from daims_evidence import APP_REFERENCES as REFERENCES, APP_RULES as RULES
 
 
 def read_upload(upload):
@@ -93,21 +92,38 @@ For merged datasets, see [matching samples and documenting transformations](http
 
 **3. Read your results**
 
-DAIMS runs 24 checks without changing or removing records. Blank results need more evidence. Update your files or record a decision under **Supporting evidence and decisions**. You can download the Excel report or continue directly to the guide.
+DAIMS runs 24 checks without changing or removing records. **Pass** means the screening rule was met. **Fail** means a rule flagged a finding or required documentation is missing. **Not applicable** means the rule has no eligible observations or fields. Only passes and failures count towards the score.
+
+**Check 22.** A missing measurement can itself help predict an outcome (informative missingness). DAIMS checks how the absence is recorded. List labels such as `not clinically indicated;patient declined;unknown` under **Missing reasons** and use the corresponding label in the dataset. A blank or `NA` alone does not explain an absence. Use only reasons supported by source records. You can download the Excel report or continue directly to the guide.
 
 Select **Try the clinic example** to run the checklist on 3,000 simulated visits. Open **Download example files** to inspect the two CSV files.
 """)
     st.caption("Upload only synthetic or approved de-identified data.")
     sample = SOURCE / "sample"
-    if st.toggle("Try the clinic example", help="Run the checklist on 3,000 simulated visits. No upload is needed."):
-        def example_file(name):
-            stream = io.BytesIO((sample / name).read_bytes())
-            stream.name = name
-            return stream
-
-        csv_file = example_file("clinic-data.csv")
-        dict_file = example_file("clinic-dictionary.csv")
-        st.caption("Simulated visits · Reasons for 88 missing pulse readings were deliberately omitted. Check 22 will remain blank.")
+    example = st.toggle("Try the clinic example", help="Run the checklist on 3,000 simulated visits. No upload is needed.")
+    files = {name: (sample / name).read_bytes() for name in ("clinic-data.csv", "clinic-dictionary.csv")}
+    if example:
+        scenario = st.radio("Clinic example", ["With errors", "Original data", "Corrected data"], horizontal=True)
+        if scenario != "Original data":
+            visits, definitions = [
+                pd.read_csv(io.BytesIO(raw), dtype=str, keep_default_na=False) for raw in files.values()
+            ]
+            if scenario == "With errors":
+                visits.loc[0, "age_years"] = "91"
+                visits.loc[1, "culture_positive"] = "yess"
+                definitions.loc[definitions["Variable Name"] == "temperature_c", "Units"] = ""
+                st.caption("An age exceeds its range, a temperature unit is missing and an outcome is misspelled. The reasons for 88 missing pulse readings are also absent.")
+            else:
+                missing = visits.index[visits.pulse == "NA"]
+                visits.loc[missing[::2], "pulse"] = "not clinically indicated"
+                visits.loc[missing[1::2], "pulse"] = "patient declined"
+                definitions.loc[definitions["Variable Name"] == "pulse", "Missing reasons"] = "not clinically indicated;patient declined"
+                st.caption("This simulation distinguishes 44 pulse measurements deemed unnecessary from 44 declined by patients. Both reasons are defined in the dictionary.")
+            files = {name: frame.to_csv(index=False).encode() for name, frame in zip(files, (visits, definitions))}
+        else:
+            st.caption("The original dataset uses NA for 88 missing pulse readings without recording a reason.")
+        csv_file, dict_file = [io.BytesIO(raw) for raw in files.values()]
+        csv_file.name, dict_file.name = files.keys()
     else:
         left, right = st.columns(2)
         csv_file = left.file_uploader("Upload dataset", type=["csv", "xlsx"])
@@ -132,7 +148,8 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                     entity_model(code)
                 active.append(code)
             except (OSError, ValueError, RuntimeError, ImportError, BadZipFile, EOFError, HTTPException):
-                st.warning(f"{language} name and place screening is unavailable. Other checks can continue.")
+                st.error(f"{language} screening could not start. Retry or deselect this model to run without it.")
+                st.stop()
     with st.expander("Download example files"):
         st.caption("Clinic visits for 3,000 simulated adults")
         for col, label, name in zip(
@@ -141,7 +158,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             ["clinic-data.csv", "clinic-dictionary.csv"],
         ):
             col.download_button(
-                label, (sample / name).read_bytes(), name, "text/csv", on_click="ignore"
+                label, files[name], name, "text/csv", on_click="ignore"
             )
 
     if csv_file is not None and dict_file is not None:
@@ -151,6 +168,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 data,
                 dd,
                 entity_languages=active,
+                _app_preview=True,
                 original_text=csv_file.name.lower().endswith(".csv"),
             )
             scope = (
@@ -160,6 +178,8 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 + Path(csv_file.name).suffix
                 + Path(dict_file.name).suffix
             )
+        except (ImportError, RuntimeError, HTTPException, ArithmeticError):
+            st.error("A required screen could not run. No score was calculated. Retry or check the installation.")
         except (ValueError, BadZipFile, OSError) as exc:
             st.error(f"Check the dataset and dictionary files. {exc}")
         else:
@@ -169,35 +189,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
             score_slot = st.empty()
             count_slot = st.empty()
             table_slot = st.empty()
-            help_slot = st.empty()
-            with st.expander("Supporting evidence and decisions"):
-                for n in range(1, 25):
-                    if not sheet_out.at[n, "Mark if true"]:
-                        st.write(f"{n}. {sheet_out.at[n, 'Item']}")
-                        st.write(sheet_out.at[n, "Notification"])
-                        st.caption(ACTIONS[n - 1])
-                        decision = st.selectbox(
-                            f"Decision for check {n}",
-                            ["", "Pass", "Fail"],
-                            key=f"{scope}-{n}-decision",
-                        )
-                    else:
-                        decision = ""
-                    comments[n] = st.text_input(
-                        f"Note for check {n}", key=f"{scope}-{n}-note"
-                    ).strip()
-                    if decision:
-                        if comments[n]:
-                            resolve(report, n, decision, comments[n])
-                        else:
-                            st.caption(
-                                "Add supporting evidence in the note to apply this decision."
-                            )
             results = sheet_out["Mark if true"]
-            if sheet_out["Mark if true"].eq("").any():
-                help_slot.caption(
-                    "Blank results need evidence. Update your files or enter a decision below to complete the score."
-                )
             score_slot.markdown(f"**{assessment_title(results)}**")
             count_slot.write(assessment_summary(results))
             table = results_table(report).rename(columns={"Notification": "Findings"})
@@ -206,7 +198,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 "Recommended action",
                 [action_for(n, results.at[n]) for n in table.index],
             )
-            st.caption("A pass covers the checks performed. Confirm the study context and review flagged values against source records.")
+            st.caption("A failure flags a screening rule for review. Rare categories and extreme values may be genuine. No records are changed.")
             table_slot.dataframe(
                 table,
                 hide_index=False,
@@ -217,15 +209,9 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                     "Recommended action": st.column_config.TextColumn(width="medium"),
                 },
             )
-            st.caption(
-                "Check 24 · "
-                + (
-                    "Name and place screening used " + ", ".join(SCREEN_NAMES[c] for c in active) + ". "
-                    if active
-                    else "Name and place screening was off. "
-                )
-                + "Screening cannot establish anonymity."
-            )
+            with st.expander("Optional notes for the Excel report"):
+                for n in range(1, 25):
+                    comments[n] = st.text_input(f"Note for check {n}", key=f"{scope}-{n}-note").strip()
             summary = profile(data, dd)
             buffer = io.BytesIO()
             with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
@@ -248,7 +234,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                         st.text(f"{n} · {report.notes[n]}")
                     else:
                         st.text(f"{n} · {sheet_out.at[n, 'Item']}")
-                    st.caption(RULES[n][1] + " " + RULES[n][2])
+                    st.caption(RULES[n][1] + " " + RULES[n][2] + " [" + ", ".join(map(str, RULES[n][0])) + "]")
                 for n, (ref, section, url) in REFERENCES.items():
                     st.markdown(f"{n}. [{ref}]({url}) {section}.")
                 st.markdown(

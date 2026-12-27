@@ -3,7 +3,7 @@
 import textwrap
 import json
 
-from daims_evidence import REFERENCES, RULES, citations
+from daims_evidence import REFERENCES, RULES, APP_REFERENCES, APP_RULES
 from daims_profile import LABELS
 
 HEADERS = [
@@ -87,7 +87,7 @@ def finding(report, n, status):
             if "inferred from consistent decimals" in detail
             else "Numeric separators were consistent within each field."
         )
-    elif status == "Pass" and n not in (17, 18):
+    elif status == "Pass" and n not in (17, 18) and not report.checklist.attrs.get("automatic_preview"):
         detail = ""
     if status == "Fail" and pair == ("No flag detected", "Rule applied"):
         detail = "Required evidence is incomplete. " + detail
@@ -156,7 +156,8 @@ def export(writer, report, comments, profile, title, summary):
     )
     ws.merge_range(
         "A3:D3",
-        "Blank results await evidence. Only Pass and Fail count towards the final score.",
+        "Only Pass and Fail count towards the score. Review flags before changing data."
+        if report.checklist.attrs.get("automatic_preview") else "Blank results await evidence. Only Pass and Fail count towards the final score.",
         note,
     )
     ws.merge_range(
@@ -176,12 +177,14 @@ def export(writer, report, comments, profile, title, summary):
         "Fail": ("#FFE9DE", "#963615"),
         "Not applicable": ("#E7ECF2", "#405466"),
     }
+    preview = report.checklist.attrs.get("automatic_preview")
+    references = APP_REFERENCES if preview else REFERENCES
     for n in range(1, 25):
         row = n + 3
         bg = bands[(n - 1) % 2]
         status = report.checklist.at[n, "Mark if true"]
         item = report.checklist.at[n, "Item"]
-        refs, rationale, limits = RULES[n]
+        refs, rationale, limits = (APP_RULES if preview else RULES)[n]
         message = finding(report, n, status)
         if not status:
             message = "Evidence needed\n" + message
@@ -227,12 +230,12 @@ def export(writer, report, comments, profile, title, summary):
             6,
             f"internal:'References'!A{refs[0] + 2}",
             fmt(bg, "#095E91", 11, True, "center", True),
-            citations(n),
+            "[" + ", ".join(map(str, refs)) + "]",
         )
         ws.write_comment(
             row,
             6,
-            "\n\n".join(f"[{i}] {REFERENCES[i][0]}" for i in refs),
+            "\n\n".join(f"[{i}] {references[i][0]}" for i in refs),
             {"author": "DAIMS", "width": 360, "height": 150},
         )
 
@@ -259,7 +262,7 @@ def export(writer, report, comments, profile, title, summary):
     rs.set_row(0, 38)
     rs.write_row(1, 0, ["No.", "Reference", "Relevant section", "Link"], head)
     rs.set_row(1, 30)
-    for n, (ref, section, url) in REFERENCES.items():
+    for n, (ref, section, url) in references.items():
         bg = bands[(n - 1) % 2]
         rs.write_number(n + 1, 0, n, fmt(bg, teal, 11, True, "center"))
         rs.write_string(n + 1, 1, ref, fmt(bg))
