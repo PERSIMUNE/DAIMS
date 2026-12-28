@@ -11,7 +11,7 @@ from daims_review import export_review
 folder = "examples/synthetic-infection"
 data, dictionary = [pd.read_csv(f"{folder}/clinic-{k}.csv", dtype=str, keep_default_na=False)
                     for k in ("data", "dictionary")]
-report = review_dataset(data, dictionary, original_text=True)
+report = review_dataset(data, dictionary, automatic=True, original_text=True)
 print(report.checklist)
 with pd.ExcelWriter("clinic.xlsx", engine="xlsxwriter") as writer:
     export_review(writer, report, profile=profile(data, dictionary))
@@ -28,13 +28,13 @@ languages = ("en", "da")
 for code in languages:
     prepare_model(code)
 
-report = review_dataset(data, dictionary, original_text=True, entity_languages=languages)
+report = review_dataset(data, dictionary, automatic=True, original_text=True, entity_languages=languages)
 ```
 
 For multilingual screening, install the [GLiNER option](installation.md#optional-language-models) and use `languages = ("gliner",)` in the example above. Use the same preparation loop before running the checklist. Only setup requires a network connection.
 
 Supported language-specific codes are Chinese (`zh`), Danish (`da`), Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`), Spanish (`es`) and Swedish (`sv`).
 
-To record a supported decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
+The examples above use the same automatic rules as Streamlit. For compatibility with earlier scripts, omitting `automatic=True` retains the evidence review workflow. In that workflow, to document a decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
 
 The original `validate_dataset` function retains legacy results for reproducibility. Use `review_dataset` for current decisions and exports.

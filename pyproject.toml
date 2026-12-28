@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "daims-validation"
-version = "0.2.0a4"
+version = "0.2.0a5"
 description = "DAIMS dataset checklist and Data-centric ML/AI Guide"
 license = "MIT"
 license-files = ["LICENSE"]

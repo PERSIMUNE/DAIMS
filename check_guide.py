@@ -137,7 +137,7 @@ def check(folder):
         app.run()
         assert not app.exception
         assert not any("aggregate dataset profile" in c.label for c in app.checkbox)
-        live = review_dataset(data, dd, original_text=True, _app_preview=True)
+        live = review_dataset(data, dd, original_text=True, automatic=True)
         marks = live.checklist["Mark if true"]
         score = assessment_title(marks)
         assert any(score in item.value for item in app.markdown)
@@ -177,7 +177,7 @@ def check(folder):
         (folder / f"{stage}-live.html").write_text(html, encoding="utf-8")
         report = review_dataset(data, dd, original_text=True)
         report.checklist.at[16, "Mark if true"] = "Not applicable"
-        live = review_dataset(data, dd, original_text=True, _app_preview=True)
+        live = review_dataset(data, dd, original_text=True, automatic=True)
         assert html == render_guide(live.checklist, summary, live.screens, embedded=True)
         with pd.ExcelWriter(folder / f"{stage}-preview.xlsx", engine="xlsxwriter") as writer:
             export_review(writer, live, profile=summary)

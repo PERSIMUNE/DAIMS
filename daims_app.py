@@ -169,7 +169,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 dd,
                 entity_languages=active,
                 missing_models=[name for code, name in SCREEN_NAMES.items() if name in selected and code not in active],
-                _app_preview=True,
+                automatic=True,
                 original_text=csv_file.name.lower().endswith(".csv"),
             )
         except (ImportError, RuntimeError, HTTPException, ArithmeticError):

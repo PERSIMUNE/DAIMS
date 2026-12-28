@@ -4,4 +4,6 @@ The question is whether information recorded just before blood collection can pr
 
 Run `python examples/synthetic-infection/generate.py` from the repository root to reproduce the CSV. Ages, temperatures and pulses are independent uniform draws. An arbitrary logistic function generates 389 positive results. The coefficients and frequency are teaching choices with no clinical calibration. The file uses NA for 88 pulse readings without documenting why they are missing.
 
-Use clinic-data.csv with clinic-dictionary.csv. The 88 absent pulse measurements use a consistent marker. Check 8 passes. Check 22 stays blank until evidence about missingness is supplied. No sample size calculation, clinical model development or validation is implied. The 12-row clinic fixture is retained for hand inspection and software tests.
+Use clinic-data.csv with clinic-dictionary.csv. In automatic mode, check 8 passes because the marker is consistent. Check 22 fails because the reasons are missing.
+
+The app uses these files to create two examples. **Original data** introduces a range error, a misspelled outcome and an omitted unit. **Corrected data** restores the original values and supplies two simulated reasons for the missing pulse readings. These examples illustrate software behaviour only.

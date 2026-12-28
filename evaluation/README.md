@@ -1,18 +1,18 @@
 # How DAIMS scores the checklist
 
-DAIMS assesses 24 items. Each applicable item has the same weight.
+The app and the Python option `automatic=True` apply 24 equally weighted screening rules.
 
-| Result | Meaning | Contribution to the score |
+| Result | Meaning | Scoring |
 | --- | --- | --- |
-| Pass | The available evidence meets the requirement within the scope of the check. | Numerator and denominator |
-| Fail | The available evidence shows a violation. | Denominator only |
-| Not applicable | The requirement does not apply to these data. | Excluded |
+| Pass | The screening rule was met. | Counts as a pass |
+| Fail | A finding needs review or required documentation is missing. | Counts as a failure |
+| N/A | The check does not apply or screening was incomplete. Findings explain why. | Excluded |
 
-**Score = 100 × passed checks / (passed + failed checks).** A blank means the evidence is insufficient to decide. DAIMS reports completion and withholds the score until every applicable check is resolved. There is no score if none apply.
+**Score = 100 × passed checks / (passed + failed checks).** Report the number of scored checks alongside the percentage. DAIMS leaves the data unchanged.
 
-In the [simulated clinic visits example](../examples/synthetic-infection/), 21 checks pass and two are inapplicable. The remaining check (22) asks whether the reasons for missing values are documented. The example records 88 missing pulse readings without explaining why they are missing, so DAIMS leaves that result blank and withholds the score.
+With name and place screening off, the original clinic example has 14 passes, seven failures and three N/A results. The corrected example has 21 passes and three N/A results. Both use 3,000 simulated visits. The guide uses the corrected version.
 
-For a blank result, update the source files or record a Pass or Fail under **Supporting evidence and decisions** with a note explaining the evidence. Export the workbook again to include the decision.
+The [Python API](../docs/python.md) also retains the earlier review workflow for existing scripts. Its blank results require supporting evidence before scoring.
 
 A high score cannot establish anonymity, clinical validity or suitability for a particular model.
 

@@ -29,7 +29,7 @@ def main(uci, who, output, *, write=False):
         ("UCI-readmissions", diabetes(uci, None)),
         ("FluNet-Denmark", series),
     ]:
-        report = review_dataset(*pair, original_text=True, enhanced=True, _app_preview=True)
+        report = review_dataset(*pair, original_text=True, enhanced=True, automatic=True)
         summary = profile(*pair)
         code = "".join(CODES[x] for x in report.checklist["Mark if true"])
         print(name, code, flush=True)

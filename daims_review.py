@@ -669,17 +669,19 @@ def review_dataset(
     entity_languages=(),
     missing_models=(),
     rare_threshold=0.05,
-    _app_preview=False,
+    automatic=False,
 ):
     """Return a ValidationReport with evidence in notes and statuses in checklist.
 
+    Set automatic=True for the Streamlit three-result checklist. The default
+    preserves the earlier evidence review workflow for existing scripts.
     The screens table records automatic findings separately from scored decisions.
     Only opt into format decisions when source strings have been preserved.
     """
     basic_requested = enhanced is False
     if enhanced is None:
         enhanced = detectors.available()
-    if _app_preview and not enhanced:
+    if automatic and not enhanced:
         raise RuntimeError("The required screening packages are unavailable. No score was calculated.")
     if enhanced and not detectors.available():
         raise ImportError(
@@ -713,7 +715,7 @@ def review_dataset(
     report = validate_dataset(data, dictionary)
     sheet = report.checklist
     sheet["Item"] = ITEMS
-    if _app_preview:
+    if automatic:
         for n, title in APP_CRITERIA.items():
             sheet.at[n, "Item"] = title
     d = (
@@ -746,8 +748,8 @@ def review_dataset(
     if extras and ("units" not in d or d["units"].str.strip().eq("").any()):
         sheet.at[10, "Notification"] += " Units are also missing in the dictionary."
     assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, aligned,
-                  automatic=_app_preview)
-    if _app_preview:
+                  automatic=automatic)
+    if automatic:
         aligned = True
     mixed = []
     for k, col in names.items():
@@ -775,7 +777,7 @@ def review_dataset(
                 if reason != "Incomplete measurements or missing rule inputs."
                 else requirements.get(n, reason)
             )
-            if _app_preview:
+            if automatic:
                 if n not in (2, 7, 11, 12, 13, 14, 15):
                     raise RuntimeError(f"Check {n} could not run. No score was calculated.")
                 # Missing key components, unusable inputs and flags breach the
@@ -871,7 +873,7 @@ def review_dataset(
             r"[^a-z0-9]+", " ", re.sub(r"([a-z])([A-Z])", r"\1 \2", str(col)).lower()
         )
         fmt = row.get("date format", "").strip()
-        if kind in ("date and time", "continuous") and (not _app_preview or (original_text and len(values))):
+        if kind in ("date and time", "continuous") and (not automatic or (original_text and len(values))):
             n = 16 if kind == "date and time" else 17
             if (
                 not original_text
@@ -939,7 +941,7 @@ def review_dataset(
                     col,
                     f"{bad_count} entries require numeric verification. Check syntax and separators (checks 7 and 17).",
                 )
-        if kind == "continuous" and values.empty and not _app_preview:
+        if kind == "continuous" and values.empty and not automatic:
             partial.add(21)
         if len(values):
             screened.add(24)
@@ -948,7 +950,7 @@ def review_dataset(
         actual = script_names(values.unique())
         if actual and (scripts or languages or actual - {"LATIN"}):
             flag(18, col, "Letter groups: " + ", ".join(sorted(actual)))
-        if scripts and (not _app_preview or actual):
+        if scripts and (not automatic or actual):
             language_required = True
             if actual:
                 screened.add(18)
@@ -958,7 +960,7 @@ def review_dataset(
             else:
                 partial.add(18)
         long_text = any(sum(ch.isalpha() for ch in v) >= 50 for v in values.unique())
-        if long_text or (languages and not _app_preview):
+        if long_text or (languages and not automatic):
             language_required = True
             if not languages:
                 partial.add(18)
@@ -985,7 +987,7 @@ def review_dataset(
                     ),
                 )
         codes = row.get("approved codes", "").strip()
-        check_codes = (bool(codes) and not values.empty) if _app_preview else (
+        check_codes = (bool(codes) and not values.empty) if automatic else (
             bool(codes) or (kind == "categorical" and role != "identifier")
         )
         if check_codes:
@@ -1011,7 +1013,7 @@ def review_dataset(
                     col,
                     f"{outside} entries outside the supplied list. Verify its source.",
                 )
-        if not _app_preview and values.empty and kind in ("categorical", "continuous"):
+        if not automatic and values.empty and kind in ("categorical", "continuous"):
             partial.add(20)
         if (
             len(values)
@@ -1087,7 +1089,7 @@ def review_dataset(
             for x in row.get("missing reasons", "").split(";")
             if x.strip()
         }
-        if _app_preview:
+        if automatic:
             # NA in a list of reasons still supplies no reason. A declared
             # "unknown" is distinct from an unspecified missing marker.
             raw_labels = source[col].astype("string[python]").fillna("").str.strip().str.casefold()
@@ -1108,12 +1110,12 @@ def review_dataset(
                 else:
                     flag(22, col, f"All {int(markers.sum())} missing entries use declared reasons.")
         reason_count = 0
-        if reasons and not _app_preview:
+        if reasons and not automatic:
             reason_count = int(text.str.casefold().isin(reasons).sum())
             flag(
                 22, col, f"{reason_count} entries match declared missing-reason labels."
             )
-        if not _app_preview and (missing or labels or reason_count):
+        if not automatic and (missing or labels or reason_count):
             screened.add(22)
             declared_reason = text.str.casefold().isin(reasons)
             candidates = text.str.lower().isin(
@@ -1193,7 +1195,7 @@ def review_dataset(
         # A verified date such as 2025-02-20 also matches an eight-digit
         # phone pattern. Still screen the field name and any unparsed values.
         contact_values = values
-        if _app_preview and kind == "date and time":
+        if automatic and kind == "date and time":
             # ISO date-shaped text is checked by rule 16. An invalid calendar
             # day alone is not evidence that a phone number is present.
             contact_values = values[~values.str.fullmatch(r"\d{4}-\d{2}-\d{2}")]
@@ -1322,7 +1324,7 @@ def review_dataset(
             inapplicable.add(23)
         if 19 not in screened and 19 not in partial:
             inapplicable.add(19)
-    if _app_preview:
+    if automatic:
         if not original_text:
             inapplicable.update({16, 17})
         elif 16 not in screened and complete[16]:
@@ -1348,10 +1350,10 @@ def review_dataset(
     partial.update(n for n, ok in complete.items() if not ok)
     screening_actions = {}
     for n, help_text in GUIDANCE.items():
-        if _app_preview and n == 22:
+        if automatic and n == 22:
             help_text = "The check verifies coding only. Whether missingness predicts an outcome can vary across settings."
         if n in alerts:
-            status = "" if n == 24 and not _app_preview else "Fail"
+            status = "" if n == 24 and not automatic else "Fail"
         elif n in inapplicable:
             status = "Not applicable"
             if n not in screened:
@@ -1404,7 +1406,7 @@ def review_dataset(
                 22: "No missing entries detected.",
                 23: "No predictors.",
             }.get(n, "")
-        if _app_preview:
+        if automatic:
             if status == "Not applicable":
                 if n in (16, 17) and not original_text:
                     details = "Original text format is unavailable in Excel."
@@ -1462,7 +1464,7 @@ def review_dataset(
             sheet.at[n, "Notification"] = (
                 f"{previous} Advisory ({names[key]}). {note}"
             ).strip()
-    if _app_preview:
+    if automatic:
         if not sheet["Mark if true"].isin(STATUSES).all():
             raise RuntimeError("A required check did not run. No score was calculated.")
         sheet.attrs["automatic_preview"] = True

@@ -15,7 +15,7 @@ from evaluation.probes import change, control
 @unittest.skipUnless(daims_screening.available(), "Full app dependencies required")
 class StreamlitChecklist(unittest.TestCase):
     def screen(self, d, m, csv=True):
-        report = review_dataset(d, m, original_text=csv, _app_preview=True)
+        report = review_dataset(d, m, original_text=csv, automatic=True)
         marks = report.checklist["Mark if true"]
         self.assertEqual(len(marks), 24)
         self.assertTrue(marks.isin(STATUSES).all())
@@ -71,7 +71,7 @@ class StreamlitChecklist(unittest.TestCase):
     def test_model_coverage(self):
         d, m = control()
         def screen(**options):
-            return review_dataset(d, m, original_text=True, _app_preview=True, **options).checklist
+            return review_dataset(d, m, original_text=True, automatic=True, **options).checklist
         unavailable = screen(missing_models=["English"])
         self.assertEqual(unavailable.at[24, "Mark if true"], "Not applicable")
         self.assertIn("Unavailable models", unavailable.at[24, "Notification"])
