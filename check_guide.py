@@ -23,9 +23,9 @@ def check(folder):
         assert original.read_bytes() == (ROOT / 'guide' / 'sample' / original.name).read_bytes()
     assert (ROOT/'DAIMSlogo.svg').read_bytes() == (ROOT/'guide'/'DAIMSlogo.svg').read_bytes()
     assert not app.exception
-    assert not app.checkbox and not app.number_input
+    assert not app.checkbox and [x.value for x in app.number_input] == [5.0]
     assert [u.label for u in app.get("file_uploader")] == ["Upload dataset", "Upload data dictionary"]
-    assert [e.label for e in app.expander] == ["How to use the checklist", "Download example files"]
+    assert [e.label for e in app.expander] == ["How to use the checklist", "Category frequency settings", "Download example files"]
     help_text = app.expander[0].markdown[0].value
     for term in ("one row per observation", "Variable Name", "Role", "Variable Type", "Download example files", "first sheet", "`NA`", "Description", "Approved codes", "`no;yes`"):
         assert term in help_text
@@ -37,7 +37,7 @@ def check(folder):
     app.toggle[0].set_value(True).run()
     assert not app.exception and not app.get("file_uploader")
     assert len(app.dataframe[0].value) == 24
-    for scenario, failures in [("Original data", [10, 11, 12, 13, 19, 20, 22]),
+    for scenario, failures in [("Original data", [10, 11, 12, 19, 20, 22]),
                                ("Corrected data", [])]:
         with patch.object(st, "download_button", wraps=st.download_button) as downloads:
             app.radio[0].set_value(scenario).run()
@@ -52,10 +52,12 @@ def check(folder):
         assert list(table.index[table.Result == "Fail"]) == failures
         assert table.loc[table.Result == "Pass", "Findings"].eq("—").all()
         assert all(x and x != "—" for x in table.loc[table.Result != "Pass", "Findings"])
-        assert list(table.index[table["Recommended action"] != "—"]) == failures + [24]
+        flags = [13] if scenario == "Original data" else []
+        assert list(table.index[table.Result == "Flag"]) == flags
+        assert list(table.index[table["Recommended action"] != "—"]) == sorted(failures + flags + [24])
         assert list(table.index[table.Result == "N/A"]) == [16, 18, 24]
-        assert set(table.Result) <= {"Pass", "Fail", "N/A"}
-        assert any(f"{21-len(failures)}/21 scored" in x.value for x in app.markdown)
+        assert set(table.Result) <= {"Pass", "Fail", "N/A", "Flag", "Clear"}
+        assert any(f"{18-len(failures)}/18 scored" in x.value for x in app.markdown)
         assert not app.selectbox
     app.radio[0].set_value("Original data").run()
     app.button[0].click().run()
@@ -169,7 +171,7 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[-1].value
         assert list(table.columns) == ["Checklist item", "Result", "Findings", "Recommended action", "Sources"]
-        assert set(table.iloc[:,1]) <= {"Pass","Fail","N/A"}
+        assert set(table.iloc[:,1]) <= {"Pass","Fail","N/A","Flag","Clear"}
         assert not app.text_input
         assert not app.exception
         html = app.get("iframe")[0].proto.srcdoc
@@ -191,7 +193,7 @@ def check(folder):
             export_review(writer, report, {16: "No dates"})
     paired = folder / "all-checks"
     generate_all_checks(paired)
-    for name, result, score in [("reviewed", "Pass", "100.0%"), ("unreviewed", "Fail", "4.2%")]:
+    for name, result, score in [("reviewed", "Pass", "100.0%"), ("unreviewed", "Fail", "0.0%")]:
         for upload, kind in zip(app.get("file_uploader"), ("data", "dictionary")):
             path = paired / f"{name}-{kind}.csv"
             assert path.read_bytes() == (SAMPLE.parent / "all-checks" / path.name).read_bytes()
@@ -200,13 +202,14 @@ def check(folder):
         assert not app.exception
         table = app.dataframe[-1].value
         expected = [result] * 24
+        expected[12:15] = ["Flag" if result == "Fail" else "Clear"] * 3
         if name == "unreviewed":
             # Mixed numeric separators leave only one readable temperature.
             # Item 11 catches the invalid range. No IQR can be estimated for
             # that field, and the remaining eligible measurements are inliers.
-            expected[14] = "Pass"
+            expected[14] = "Clear"
             assert "data row 8" in table.at[11, "Findings"]
-            assert table.at[15, "Findings"] == "—"
+            assert "temperature_c" in table.at[15, "Findings"]
             assert any("temperature_c" in t.value for t in app.text if t.value.startswith("15 ·"))
         else:
             expected[23] = "N/A"

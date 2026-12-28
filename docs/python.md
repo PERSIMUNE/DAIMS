@@ -38,3 +38,7 @@ Supported language-specific codes are Chinese (`zh`), Danish (`da`), Dutch (`nl`
 The examples above use the same automatic rules as Streamlit. For compatibility with earlier scripts, omitting `automatic=True` retains the evidence review workflow. In that workflow, to document a decision for a blank result, use `daims_review.resolve(report, number, result, note)` before exporting.
 
 The original `validate_dataset` function retains legacy results for reproducibility. Use `review_dataset` for current decisions and exports.
+
+### Automatic score
+
+With `automatic=True`, use `daims_review.assessment_counts(report.checklist["Mark if true"])` on the original series to exclude advisory items. For compatibility the raw column uses Fail for a triggered rule and Pass for an untriggered rule. The advisory indices are in `report.checklist.attrs["advisory_items"]`. Use `daims_review.results_table(report)` for the displayed Flag and Clear labels. N/A is excluded throughout. The older assisted workflow retains its own scoring.

@@ -2,7 +2,7 @@
 
 # DAIMS · Datasheets for AI and Medical Datasets
 
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25723480.svg)](https://zenodo.org/records/25723480) [![Validation tests](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml) ![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![Google Scholar citations](https://img.shields.io/badge/Google%20Scholar-citations-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25212335.svg)](https://zenodo.org/records/25212335) [![Validation tests](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/PERSIMUNE/DAIMS/actions/workflows/tests.yml) ![README views](https://komarev.com/ghpvc/?username=PERSIMUNE-DAIMS&label=Views&color=3986bc&style=flat) [![Google Scholar citations](https://img.shields.io/badge/Google%20Scholar-citations-3986bc)](https://scholar.google.com/scholar?cites=8674731473406692984&hl=en) [![Streamlit App](https://img.shields.io/badge/Streamlit-App-brightgreen)](https://daims-app.streamlit.app/) [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-DAIMS-ffd21e)](https://huggingface.co/spaces/ramtinzm/DAIMS) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Run%20notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/remyz5/daims-dataset-checks)
 
 DAIMS helps researchers check medical datasets and choose machine learning methods for a study.
 
@@ -10,7 +10,7 @@ DAIMS helps researchers check medical datasets and choose machine learning metho
 
 **[Open DAIMS online](https://daims-app.streamlit.app/)** and select **Try the clinic example**. You can explore [3,000 simulated clinic visits](https://github.com/PERSIMUNE/DAIMS/tree/main/examples/synthetic-infection/) without installing software or uploading files.
 
-1. **Dataset checklist** runs [24 data quality checks](https://github.com/PERSIMUNE/DAIMS/blob/main/guide/evidence.md), including checks for duplicate records, missing values and measurements outside expected ranges. You can download the findings as an Excel report.
+1. **Dataset checklist** runs [24 data quality checks](https://github.com/PERSIMUNE/DAIMS/blob/main/guide/evidence.md), including checks for duplicate records, missing values and measurements outside expected ranges. Checks 13–15 provide advice on rare categories, related predictors and extreme values without affecting the score. Download the findings as an Excel report.
 2. **Data-centric ML/AI Guide** suggests methods, software and references for your research question. Select **Continue to guide** to use your checklist results, or open the guide directly.
 
 ### Using your own data
@@ -28,7 +28,7 @@ For confidential data, run DAIMS in an approved local environment.
 - **[Installation using pip](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/installation.md#installation-using-pip)** — with Python 3.11 or later, install [daims-validation](https://pypi.org/project/daims-validation/) and launch the app locally.
 
 ```sh
-python -m pip install --upgrade "daims-validation==0.2.0a5"
+python -m pip install --upgrade "daims-validation==0.2.0a6"
 daims-app
 ```
 
@@ -44,7 +44,7 @@ daims-app
 
 See the [comparison with related tools](https://github.com/PERSIMUNE/DAIMS/blob/main/evaluation/comparison.md) and [publications citing DAIMS](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/publications.md).
 
-Please cite the [methods preprint](https://arxiv.org/abs/2501.14094) and record the software version or commit you used. [Citation details](https://github.com/PERSIMUNE/DAIMS/blob/main/CITATION.cff) · [DAIMS v1.3.0](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.3.0)
+Please cite the [methods preprint](https://arxiv.org/abs/2501.14094) and record the software version or commit you used. [Citation details](https://github.com/PERSIMUNE/DAIMS/blob/main/CITATION.cff) · [DAIMS v1.4.0](https://github.com/PERSIMUNE/DAIMS/releases/tag/v1.4.0)
 
 ## Contributors and licence
 

@@ -12,7 +12,7 @@ Each row describes one dataset column. The [clinic dictionary](../examples/synth
 
 Item 12 checks category membership. Item 20 compares capitalisation within each variable and against its declared labels. If both forms are explicitly allowed, they remain distinct for this check.
 
-Item 13 flags categories below 5% of observed values for review. The Python argument `rare_threshold` adjusts this proportion. Screening never groups categories or deletes records. For anomaly detection, rare categories and extreme values may be the observations of interest.
+Item 13 flags categories below 5% of observed values for review. Adjust this proportion in Category frequency settings or with the Python argument `rare_threshold`. Checks 13–15 are advisory and excluded from the automatic score. Screening never groups categories or deletes records. For anomaly detection, rare categories and extreme values may be the observations of interest.
 
 ## Optional fields
 
@@ -82,6 +82,8 @@ Keep one row per observation. Mark the full row key, for example patient and vis
 
 | Field | Example | What DAIMS checks |
 | --- | --- | --- |
+| Match column | On the row for `assay_visit` (role `other`), enter `clinical_visit` | Optional exact comparison of independently retained linkage fields after trimming. Missing or different values trigger check 2. Matching keys alone cannot verify the measurements. |
+| Derived from | On the row for `weight_g`, enter `weight_kg` | Identify the source of a derived predictor. Separate several names with semicolons. Check 14 identifies declared relationships separately. |
 | Match ID | On the row for `assay_patient`, enter `clinical_patient` | Declare both columns as identifiers. DAIMS compares their values row by row after trimming spaces. Pair visit or specimen identifiers separately when available. |
 | Transformation | `log2` | Document the transformation or normalisation applied to a measurement. Use `raw` for untransformed values. |
 | Transformation column | `protein_method` | Name a column with the recorded method for each observation. Give this column the role `other`. DAIMS compares its labels with the declared transformation. |
@@ -92,3 +94,9 @@ Retain independently recorded IDs from each source. Matching labels cannot verif
 For a declared group that sums to 1 or 100 in every row (absolute tolerance 0.000001), item 14 accounts for one expected dependency in the rank calculation. Use this field only for complete compositions, excluding selected subsets and log ratios. Pairwise checks still apply except for the expected relationship between two complementary components. Rank assessment requires more complete observations than remaining predictors and at most 256 remaining predictors.
 
 If a variable varies but its interquartile range is zero, item 15 requests review of its distribution. This can occur when most microbial abundances are zero. Item 11 still checks declared bounds. DAIMS leaves every value unchanged.
+
+### Interpreting screening findings
+
+Check 15 uses the same three-interquartile-range rule across eligible measurements. It names skipped fields, highlights absolute sample skewness above 1 as a descriptive heuristic and summarises the month with the most flags for a single declared date index spanning several years. Monthly counts are descriptive and do not adjust for exposure or seasonality.
+
+Check 22 recognises additional placeholders such as `?`, `not recorded` and `not collected` in structured fields unless listed as legitimate categories. Document actual reasons under **Missing reasons**. Coding alone cannot determine whether absence predicts an outcome.

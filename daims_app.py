@@ -91,7 +91,7 @@ For merged datasets, see [matching samples and documenting transformations](http
 
 **3. Read your results**
 
-DAIMS runs 24 checks without changing or removing records. **Pass** means the screening rule was met. **Fail** means a rule flagged a finding or required documentation is missing. **N/A** means the check does not apply or screening was unavailable or incomplete. Findings explain why. Only passes and failures count towards the score.
+DAIMS runs 24 checks without changing or removing records. **Pass** means the screening rule was met. **Fail** means a rule flagged a finding or required documentation is missing. **N/A** means the check does not apply or screening was unavailable or incomplete. Findings explain why. Checks 13–15 describe rare categories, related predictors and unusual values. Their flags are advisory and do not affect the score.
 
 **Check 22.** A missing measurement can itself help predict an outcome (informative missingness). DAIMS checks how the absence is recorded. List labels such as `not clinically indicated;patient declined;unknown` under **Missing reasons** and use the corresponding label in the dataset. A blank or `NA` alone does not explain an absence. Use only reasons supported by source records. You can download the Excel report or continue directly to the guide.
 
@@ -137,6 +137,10 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
              + (" GLiNER can screen Arabic, Hindi, Persian and other languages. The first download is 596 MB. Review possible matches."
                 if SCREEN_NAMES["gliner"] in screen_options() else ""),
     )
+    with st.expander("Category frequency settings"):
+        rare_percent = st.number_input("Flag categories below this percentage", min_value=0.01,
+                                       max_value=100.0, value=5.0, step=0.5,
+                                       help="Check 13 is advisory. No categories are combined or removed.")
     active = []
     for code, language in SCREEN_NAMES.items():
         if language in selected:
@@ -168,6 +172,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 data,
                 dd,
                 entity_languages=active,
+                rare_threshold=rare_percent / 100,
                 missing_models=[name for code, name in SCREEN_NAMES.items() if name in selected and code not in active],
                 automatic=True,
                 original_text=csv_file.name.lower().endswith(".csv"),
@@ -191,7 +196,7 @@ Select **Try the clinic example** to run the checklist on 3,000 simulated visits
                 "Recommended action",
                 [action_for(n, results.at[n], sheet_out) for n in table.index],
             )
-            st.caption("N/A means not applicable or screening incomplete. See Findings for the reason. Only Pass and Fail count towards the score.")
+            st.caption("Only Pass and Fail count towards the score. Checks 13–15 show Flag or Clear for the fields assessed. N/A means inapplicable or incomplete.")
             table_slot.dataframe(
                 table,
                 hide_index=False,

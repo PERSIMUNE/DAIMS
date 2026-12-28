@@ -66,7 +66,10 @@ class StreamlitChecklist(unittest.TestCase):
                 self.assertEqual(w[f"E{row}"].value, "—")
         self.assertNotIn("Blank", w["A3"].value)
         self.assertEqual([w[f"C{i}"].value for i in range(5, 29)],
-                         report.checklist["Mark if true"].replace("Not applicable", "N/A").tolist())
+                         [("Clear" if i in (13, 14, 15) and v == "Pass" else
+                           "Flag" if i in (13, 14, 15) and v == "Fail" else
+                           "N/A" if v == "Not applicable" else v)
+                          for i, v in report.checklist["Mark if true"].items()])
 
     def test_model_coverage(self):
         d, m = control()
@@ -93,3 +96,59 @@ class StreamlitChecklist(unittest.TestCase):
         result = self.screen(d, m, csv=False).checklist["Mark if true"]
         for i in (15, 16, 17):
             self.assertEqual(result[i], "Not applicable")
+
+@unittest.skipUnless(daims_screening.available(), "Full app dependencies required")
+class AdvisoryTests(unittest.TestCase):
+    def run_case(self, d, m, **opts):
+        from daims_review import assessment_counts, results_table
+        report = review_dataset(d, m, original_text=True, automatic=True, **opts)
+        return results_table(report), assessment_counts(report.checklist['Mark if true'])
+
+    def test_advisory_score_and_threshold(self):
+        d, m = control()
+        change(13, d, m)
+        flags, score = self.run_case(d, m)
+        clear, other = self.run_case(d, m, rare_threshold=.001)
+        self.assertEqual(flags.at[13, 'Result'], 'Flag')
+        self.assertEqual(clear.at[13, 'Result'], 'Clear')
+        self.assertEqual(score, other)
+        self.assertEqual(score['failed'], 0)
+        self.assertEqual(score['assessed'] + score['inapplicable'], 21)
+
+    def test_linkage_metadata(self):
+        d, m = control()
+        d['source_visit'] = d.collected
+        m.loc[len(m)] = m[m['Variable Name'] == 'collected'].iloc[0].copy()
+        m.loc[len(m)-1, ['Variable Name', 'Role']] = ['source_visit', 'other']
+        m['Match column'] = ''
+        m.loc[len(m)-1, 'Match column'] = 'collected'
+        result, _ = self.run_case(d, m)
+        self.assertEqual(result.at[4, 'Result'], 'Pass')
+        self.assertEqual(result.at[2, 'Result'], 'Pass')
+        d.at[0, 'source_visit'] = '2024-01-08'
+        result, _ = self.run_case(d, m)
+        self.assertEqual(result.at[2, 'Result'], 'Fail')
+        self.assertIn('row 1', result.at[2, 'Notification'])
+
+    def test_placeholder(self):
+        d, m = control()
+        d.at[0, 'pulse'] = '?'
+        result, _ = self.run_case(d, m)
+        self.assertEqual(result.at[22, 'Result'], 'Fail')
+
+    def test_partial_spread(self):
+        d, m = control()
+        d['pulse'] = '70'
+        d.at[0, 'pulse'] = '9000'
+        result, _ = self.run_case(d, m)
+        self.assertIn('pulse', result.at[15, 'Notification'])
+        self.assertEqual(result.at[11, 'Result'], 'Fail')
+
+    def test_documented_derivation(self):
+        d, m = control()
+        d['pulse'] = (2 * d.age_years.astype(float)).astype(str)
+        m['Derived from'] = ''
+        m.loc[m['Variable Name']=='pulse', 'Derived from'] = 'age_years'
+        result, _ = self.run_case(d, m)
+        self.assertEqual(result.at[14, 'Result'], 'Clear')
+        self.assertIn('documented derivation', result.at[14, 'Notification'])

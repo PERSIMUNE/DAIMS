@@ -52,6 +52,15 @@ ACTIONS = [
 ]
 
 
+def display_result(n, status, checklist):
+    if checklist.attrs.get("automatic_preview"):
+        if status == "Not applicable":
+            return "N/A"
+        if n in checklist.attrs.get("advisory_items", ()):
+            return {"Fail": "Flag", "Pass": "Clear"}[status]
+    return status
+
+
 def action_for(n, status, checklist=None):
     if status in ("Fail", ""):
         return ACTIONS[n - 1]
@@ -73,6 +82,11 @@ def screening_details(report, n):
 
 def finding(report, n, status):
     if status == "Pass" and report.checklist.attrs.get("automatic_preview"):
+        detail = str(report.checklist.at[n, "Notification"] or "")
+        if n in report.checklist.attrs.get("advisory_items", ()):
+            return detail or "No flag in the fields assessed."
+        if "Advisory (" in detail:
+            return "Advisory (" + detail.split("Advisory (", 1)[1]
         return "—"
     detail = str(report.checklist.at[n, "Notification"] or "").strip()
     manual = detail.startswith("Documented decision. ")
@@ -171,7 +185,7 @@ def export(writer, report, comments, profile, title, summary):
     )
     ws.merge_range(
         "A3:D3",
-        "N/A means not applicable or screening incomplete. Only Pass and Fail count towards the score."
+        "Only Pass and Fail are scored. Checks 13–15 are advisory. N/A means inapplicable or incomplete."
         if report.checklist.attrs.get("automatic_preview") else "Blank results await evidence. Only Pass and Fail count towards the final score.",
         note,
     )
@@ -213,7 +227,9 @@ def export(writer, report, comments, profile, title, summary):
         ws.write_number(row, 0, n, fmt(bg, teal, 10, True, "center"))
         ws.write_string(row, 1, item, fmt(bg, ink, 10, True))
         if status:
-            ws.write_string(row, 2, "N/A" if preview and status == "Not applicable" else status, fmt(*colors[status], 10, True, "center"))
+            shown = display_result(n, status, report.checklist)
+            palette = ("#FFF3D1", "#634900") if shown == "Flag" else colors[status]
+            ws.write_string(row, 2, shown, fmt(*palette, 10, True, "center"))
         else:
             ws.write_blank(row, 2, None, fmt(*colors[status], 10, True, "center"))
         fields = [

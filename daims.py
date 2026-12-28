@@ -264,6 +264,12 @@ def validate_dataset(data: pd.DataFrame, dictionary: pd.DataFrame) -> Validation
         for name, ref in zip(id_col, id_row["match id"]):
             if ref in set(id_col) and ref != name:
                 linked[name] = ref
+    if "match column" in dd:
+        # Only non-analytic copies may duplicate independently retained fields.
+        for _, row in dd[dd["role"] == "other"].iterrows():
+            ref = row["match column"]
+            if isinstance(ref, str) and ref and ref in data and ref != row["variable name"]:
+                linked[row["variable name"]] = ref
     duplicate_column = _duplicate_column(data, linked)
     if data.duplicated().any():
         sheet_row[0] = "Fail"

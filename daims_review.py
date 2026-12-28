@@ -102,8 +102,18 @@ def _supported(fmt):
     )
 
 
+ADVISORY_ITEMS = (13, 14, 15)
+
+
+def scored_results(status):
+    if status.attrs.get("automatic_preview"):
+        return status.drop(index=list(ADVISORY_ITEMS), errors="ignore")
+    return status
+
+
 def assessment_counts(status):
     """Descriptive counts. No weighting or imputation of unresolved checks."""
+    status = scored_results(status)
     passed = int(status.eq("Pass").sum())
     failed = int(status.eq("Fail").sum())
     na = int(status.eq("Not applicable").sum())
@@ -137,7 +147,10 @@ def assessment_title(status):
 def assessment_summary(status):
     c = assessment_counts(status)
     if status.attrs.get("automatic_preview"):
-        return f"{len(status)} checks · {c['passed']} passed · {c['failed']} failed · {c['inapplicable']} N/A"
+        extra = status[status.index.isin(ADVISORY_ITEMS)]
+        return (f"{c['passed']} passed · {c['failed']} failed · {c['inapplicable']} N/A"
+                f"   |   Advisory checks: {extra.eq('Fail').sum()} flagged · "
+                f"{extra.eq('Pass').sum()} clear · {extra.eq('Not applicable').sum()} N/A")
     if c["incomplete"]:
         return f"{c['passed']} passed · {c['failed']} failed · {c['incomplete']} awaiting evidence · {c['inapplicable']} not applicable"
     return f"{len(status)} checks · {c['passed']} passed · {c['failed']} failed · {c['inapplicable']} not applicable"
@@ -167,6 +180,12 @@ def results_table(report):
     if report.checklist.attrs.get("automatic_preview"):
         result.loc[result["Result"] == "Pass", "Notification"] = "—"
         result["Result"] = result["Result"].replace("Not applicable", "N/A")
+        from daims_workbook import display_result, finding
+        for n in result.index:
+            raw = report.checklist.at[n, "Mark if true"]
+            result.at[n, "Result"] = display_result(n, raw, report.checklist)
+            if raw == "Pass":
+                result.at[n, "Notification"] = finding(report, n, raw)
         from daims_evidence import APP_RULES
         result.at[22, "Sources"] = "[" + ", ".join(map(str, APP_RULES[22][0])) + "]"
     result.index.name = "#"
@@ -355,6 +374,21 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         if not len(mismatch) and not len(gaps):
             notes.append(f"{k} agrees with {ref}.")
         mark(2, status, " ".join(filter(None, notes)))
+    if automatic:
+        # Optional independently retained linkage fields, e.g. specimen or visit dates.
+        for k, row in fields.items():
+            ref = row.get("match column", "").strip().lower()
+            if not ref:
+                continue
+            if (ref == k or k not in names or ref not in names or ref not in fields
+                    or role(k) != "other" or fields[ref].get("match column", "").strip()):
+                mark(1, "Fail", f"{k}: Match column requires role other and a distinct reference field.")
+                mark(2, "Fail", f"{k}: invalid linkage declaration.")
+                continue
+            a, b = [observed_role(data[names[j]]) for j in (k, ref)]
+            bad = np.flatnonzero(a.isna() | b.isna() | a.ne(b).fillna(True)) + 1
+            if len(bad):
+                mark(2, "Fail", f"{sheet.at[2, 'Notification']} {k} and {ref} differ or are missing in {_row_hint(bad)}.")
     groups = {}
     for k, row in fields.items():
         group = row.get("composition group", "").strip()
@@ -478,6 +512,7 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     bad_format = False
     outliers = []
     zero_iqr = []
+    omitted = []
     eligible_fences = 0
     insufficient = False
     unparsed_fields = []
@@ -508,10 +543,13 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
         # In the app, report fences for the readable observations only and
         # disclose any excluded entries alongside the separate syntax check.
         if num.count() < 2 or (not automatic and num.count() != len(v)):
+            omitted.append(k)
             insufficient = True
         else:
             low, high = num.quantile([0.25, 0.75])
             margin = 3 * (high - low)
+            if margin == 0:
+                omitted.append(k)
             if margin == 0 and num.nunique() > 1:
                 zero_iqr.append(str(names[k]))
                 continue
@@ -522,8 +560,25 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
             hits = int(extreme.sum())
             if hits:
                 location = ", " + _row_hint(np.flatnonzero(extreme) + 1) if automatic else ""
+                context = ""
+                if automatic:
+                    if abs(num.skew()) > 1:
+                        context += ". The distribution is skewed. Check the tail against source values"
+                    time_keys = [j for j in matched if fields[j].get("time index", "").strip().lower() == "yes"
+                                 and fields[j]["variable type"].strip().lower() == "date and time"]
+                    if len(time_keys) == 1:
+                        j = time_keys[0]
+                        fmt = fields[j].get("date format", "").strip()
+                        if fmt:
+                            dates = pd.to_datetime(data[names[j]], format=fmt, errors="coerce", utc=True)
+                            if dates.notna().all() and dates.dt.year.nunique() >= 2:
+                                months = dates[extreme].dt.month
+                                peak = int(months.value_counts().idxmax())
+                                context += (f". {datetime(2000, peak, 1):%B} contains {int(months.eq(peak).sum())} of {hits} flags"
+                                            f" across {dates[extreme & dates.dt.month.eq(peak)].dt.year.nunique()} year(s). "
+                                            "Review recurring peaks before treating them as errors")
                 outliers.append(
-                    f"{k}: {hits}/{num.count()} ({hits / num.count():.1%}) outside [{low - margin:.5g}, {high + margin:.5g}]" + location
+                    f"{k}: {hits}/{num.count()} ({hits / num.count():.1%}) outside [{low - margin:.5g}, {high + margin:.5g}]" + location + context
                 )
 
     predictors = [k for k in cont if role(k) in ("feature", "predictor")]
@@ -567,11 +622,11 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
     if automatic:
         skipped = len(cont) - eligible_fences
         if not eligible_fences:
-            mark(15, "Not applicable", "No variable has enough numeric values and a positive interquartile range.")
+            mark(15, "Not applicable", "No variable has enough numeric values and a positive interquartile range. Omitted: " + ", ".join(omitted[:10]))
         else:
             notes = list(outliers)
             if skipped:
-                notes.append(f"Fields omitted due to zero spread or too few observations: {skipped}")
+                notes.append(f"{skipped} omitted (zero interquartile range or too few values): " + ", ".join(omitted[:10]))
             if unparsed_fields:
                 notes.append("Unreadable entries in " + ", ".join(unparsed_fields) + ". Check items 7 and 17")
             mark(15, "Fail" if outliers else "Pass", ". ".join(notes))
@@ -631,13 +686,24 @@ def assess_fields(report, data, fields, names, parsed_numbers, rare_threshold, a
                 if (group and len(groups[group]) == 2
                         and cont[j] in groups[group] and groups[group][-1] in omit):
                     continue
+                derived = [
+                    child for child, parent in ((k, cont[j]), (cont[j], k))
+                    if parent in {x.strip().lower() for x in fields[child].get("derived from", "").split(";")}
+                ] if automatic else []
+                if len(derived) == 1:
+                    notes.append(f"{k} and {cont[j]}: documented derivation (r={pairs[j]:.6g}).")
+                    if abs(pairs[j]) >= 1 - 1e-12 and derived[0] not in omit:
+                        omit.append(derived[0])
+                    continue
                 issues.append(f"{k} and {cont[j]}: r={pairs[j]:.6g}")
                 if len(issues) >= 10:
                     break
         if len(predictors) >= 3:
             complete_rows = frame.dropna().drop(columns=omit)
             width = len(complete_rows.columns)
-            if len(complete_rows) > width and width <= 256:
+            if width == 0:
+                issues.append("Check circular derivation declarations")
+            elif len(complete_rows) > width and width <= 256:
                 x = complete_rows.to_numpy(dtype=float)
                 x = x / np.maximum(np.abs(x).max(axis=0), np.finfo(float).tiny)
                 rank = np.linalg.matrix_rank(x - x.mean(axis=0))
@@ -725,6 +791,8 @@ def review_dataset(
     )
     fields = {row["variable name"].strip().lower(): row for _, row in d.iterrows()}
     names = {str(c).strip().lower(): c for c in data}
+    if automatic:
+        sheet.at[13, "Item"] = "Category frequencies below the selected threshold"
     if not 0 < rare_threshold <= 1:
         raise ValueError("The rare level threshold must be above 0 and at most 1.")
     parsed_numbers = {
@@ -782,7 +850,10 @@ def review_dataset(
                     raise RuntimeError(f"Check {n} could not run. No score was calculated.")
                 # Missing key components, unusable inputs and flags breach the
                 # corresponding screening criteria, not a clinical judgement.
-                sheet.at[n, "Mark if true"] = "Fail"
+                no_assessment = n in ADVISORY_ITEMS and reason in (
+                    "Incomplete measurements or missing rule inputs.", "Incomplete column mapping.",
+                    "Missing observations or incomplete column mapping.")
+                sheet.at[n, "Mark if true"] = "Not applicable" if no_assessment else "Fail"
                 sheet.at[n, "Automatically checked"] = "Yes"
             else:
                 sheet.at[n, "Mark if true"] = ""
@@ -1098,6 +1169,8 @@ def review_dataset(
                               for v in declarations(row, field)}
             markers = raw_labels.isin(MISSING | reasons) | (
                 raw_labels.str.fullmatch(LABEL + r"|not clinically indicated|patient declined") & ~raw_labels.isin(allowed_labels))
+            if kind in {"continuous", "date and time", "categorical"}:
+                markers |= raw_labels.isin({"?", "??", "not recorded", "not collected", "not available", "not performed"} - allowed_labels)
             if markers.any():
                 screened.add(22)
                 unexplained = markers & ~raw_labels.isin(meaningful)
@@ -1467,6 +1540,7 @@ def review_dataset(
     if automatic:
         if not sheet["Mark if true"].isin(STATUSES).all():
             raise RuntimeError("A required check did not run. No score was calculated.")
+        sheet.attrs["advisory_items"] = ADVISORY_ITEMS
         sheet.attrs["automatic_preview"] = True
         sheet.attrs["screening_actions"] = screening_actions
     return report

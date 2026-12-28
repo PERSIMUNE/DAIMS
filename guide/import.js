@@ -182,6 +182,11 @@ async function readReport(buffer) {
     if (i <= 4) continue;
     const n = Number(row.A);
     if (currentItems === previewItems && row.C === "N/A") row.C = "Not applicable";
+    if (currentItems === previewItems && [13,14,15].includes(n)) {
+      if (row.C === "Flag") row.C = "Fail";
+      if (row.C === "Clear") row.C = "Pass";
+      if (n === 13 && row.B === "Category frequencies below the selected threshold") row.B = previewItems[12];
+    }
     const lines=(row.D||"").split(/\r?\n/);
     const pending=lines[0]==="Evidence needed", manual=lines[0]==="Documented decision";
     // Check 20 was renamed when companion unit columns were added.
@@ -192,7 +197,7 @@ async function readReport(buffer) {
         (manual && (row.C==="Not applicable" || !row.H?.trim()))) bad();
     codes[n-1] = pending ? "U" : row.C[0];
     if (n >= 16) {
-      const compactPass = currentItems === previewItems && row.C === "Pass" && row.D === "—";
+      const compactPass = currentItems === previewItems && row.C === "Pass" && (row.D === "—" || row.D?.startsWith("Advisory ("));
       const first=compactPass ? "No issue detected" : lines[pending||manual?1:0]?.trim();
       // Early lab exports used the advisory itself in place of the status line.
       const unitAdvice = n === 20 && row.C === "Pass" && !manual &&
