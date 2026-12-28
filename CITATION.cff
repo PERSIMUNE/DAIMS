@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use DAIMS, please cite the methods paper."
 type: software
 version: "1.4.0"
+doi: "10.5281/zenodo.25732981"
 date-released: 2026-12-29
 title: "DAIMS: Datasheets for AI and Medical Datasets"
 authors:
