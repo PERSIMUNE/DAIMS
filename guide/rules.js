@@ -1234,7 +1234,7 @@ function analysisOptions(p){
     };
     const missing=mode==="table" && p.checklist && z?.missingCells>0;
     const prep=mode?" "+input[mode]:"";
-    const note=missing?" Review missing predictor values"+(p.checklist.failed.includes(8)?" (DAIMS check 8)":p.checklist.unknown.includes(22)?" and their reasons (DAIMS check 22)":"")+" before imputation.":"";
+    const note=missing?" Review missing predictor values"+(p.checklist.failed.includes(8)?" (DAIMS check 8)":(p.checklist.failed.includes(22)||p.checklist.unknown.includes(22))?" and their reasons (DAIMS check 22)":"")+" before imputation.":"";
     add("Candidate models",method+prep+note,...p.methodKeys,source,...(mode?literature.contrasts["inputs."+mode].papers:[]),...(mode==="signal"?["visits"]:[]),...(mode==="multiomics"&&["binary","class"].includes(s.target)?["diabloStudy"]:[]));
     validation();
     if(s.target==="binary"){

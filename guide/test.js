@@ -214,6 +214,7 @@ assert(check(sample("validation")).steps.some(([,text])=>text.includes("independ
 for (const [key, expected] of [["admissions", "Multinomial logistic regression"], ["flunet", "Last-observation forecast"]]) {
   click({ case: key });
   const demo = require("./public-reports.json")[key];
+  assert.match(demo.code,/^[PFN]{24}$/);
   assert.equal(vm.runInNewContext("codeNow()", context), demo.code);
   assert.equal(vm.runInNewContext("activeProfile().rows", context), key === "admissions" ? 101766 : 365);
   assert.equal(vm.runInNewContext("last.title", context), expected);
@@ -289,7 +290,7 @@ for (const k in r.examples) {
     assert(!elements.linkbox.innerHTML.includes("data-proposal"));
     assert(!result.includes("How the checklist affects this plan"));
     assert(!result.includes('class="finding"'));
-    if(k==="clinic") assert(result.includes("missing predictor values and their reasons (DAIMS check 22) before imputation"));
+    if(k==="clinic") assert(result.includes("missing predictor values before imputation") && !result.includes("DAIMS check 22"));
     if(k==="beds" || k==="flunet") assert(!result.includes("DAIMS check 2"));
     if(k==="admissions") assert(result.includes("DAIMS check 2"));
   }
@@ -555,10 +556,11 @@ async function profileChecks() {
     if (k === "infection") {
       assert.deepEqual(r.profileRoutes(file.profile).predict, ["binary"]);
       assert.equal(file.profile.missingCells,88);
-      if(file.screens.endsWith("CA")){
-        assert.equal(file.code,vm.runInNewContext("demoDecisions.infection",context));
-        assert.equal(file.screens,vm.runInNewContext("demoScreens.infection",context));
-      }
+      const clinic = await context.readReport(fixture("clinic-corrected.xlsx"));
+      assert.deepEqual(JSON.parse(JSON.stringify(clinic.profile)), profiles.infection);
+      assert.equal(clinic.code,vm.runInNewContext("demoDecisions.infection",context));
+      assert.equal(clinic.screens,vm.runInNewContext("demoScreens.infection",context));
+      assert.match(clinic.code,/^[PFN]{24}$/);
     }
     if (k === "ward") {
       assert.deepEqual(r.profileRoutes(file.profile), {patterns:["describe"],forecast:["one"]});

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import streamlit as st
 import subprocess
 import pandas as pd
 from streamlit.testing.v1 import AppTest
@@ -37,7 +39,14 @@ def check(folder):
     assert len(app.dataframe[0].value) == 24
     for scenario, failures in [("Original data", [10, 11, 12, 13, 19, 20, 22]),
                                ("Corrected data", [])]:
-        app.radio[0].set_value(scenario).run()
+        with patch.object(st, "download_button", wraps=st.download_button) as downloads:
+            app.radio[0].set_value(scenario).run()
+        assert any(m.value == "#### References" for m in app.markdown)
+        assert not app.text_input
+        if scenario == "Corrected data":
+            book, = [c.kwargs["data"] for c in downloads.call_args_list
+                     if c.kwargs.get("file_name", "").endswith(".xlsx")]
+            (folder / "clinic-corrected.xlsx").write_bytes(book)
         assert not app.exception
         table = app.dataframe[0].value
         assert list(table.index[table.Result == "Fail"]) == failures
@@ -161,7 +170,7 @@ def check(folder):
         table = app.dataframe[-1].value
         assert list(table.columns) == ["Checklist item", "Result", "Findings", "Recommended action", "Sources"]
         assert set(table.iloc[:,1]) <= {"Pass","Fail","N/A"}
-        app.text_input[1].input("Private review note 918237").run()
+        assert not app.text_input
         assert not app.exception
         html = app.get("iframe")[0].proto.srcdoc
         assert "Private review note 918237" not in html and "systolic_bp" not in html

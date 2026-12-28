@@ -13,7 +13,7 @@
       "missingIDs": 0,
       "repeatedIDs": 16773,
       "minRows": 1,
-      "medianRows": 1.0,
+      "medianRows": 1,
       "maxRows": 40,
       "missingOutcomes": 0,
       "classes": 3,
@@ -23,8 +23,8 @@
       "class2": 35545,
       "class3": 54864
     },
-    "code": "PUPFPPPPPPUPUPUNNNPPPNUU",
-    "screens": "NNNNNNCACACANNCPFA"
+    "code": "PFPFPPPPPPFPFPFNNNPPPNFF",
+    "screens": "NNNNNNCACACANNFPFA"
   },
   "flunet": {
     "profile": {
@@ -40,7 +40,7 @@
       "missingIDs": 0,
       "repeatedIDs": 1,
       "minRows": 365,
-      "medianRows": 365.0,
+      "medianRows": 365,
       "maxRows": 365,
       "missingOutcomes": 0,
       "numericOutcome": 1,
@@ -51,14 +51,14 @@
       "declaredCount": 1,
       "unusableDates": 0,
       "seriesPoints": 365,
-      "spanDays": 2548.0,
+      "spanDays": 2548,
       "timeTies": 0,
       "gaps": 364,
-      "minHours": 168.0,
-      "medianHours": 168.0,
-      "maxHours": 168.0
+      "minHours": 168,
+      "medianHours": 168,
+      "maxHours": 168
     },
-    "code": "PPPPPPPPPPUNNNUPNNNPPNPP",
-    "screens": "CANNNNNNCACANNCACA"
+    "code": "PPPPPPPPPPFNNNFPNNNPPNPN",
+    "screens": "CANNNNNNCACANNCANN"
   }
 }

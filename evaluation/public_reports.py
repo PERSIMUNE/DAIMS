@@ -8,15 +8,17 @@ import sys
 
 import pandas as pd
 
-from daims_review import export_review
-from evaluation.extension import ROOT, diabetes, flu, screen
+from daims_review import export_review, review_dataset
+from daims_profile import profile
+from study_guide import CODES
+from evaluation.extension import ROOT, diabetes, flu
 
 
 # SHA-256 of the selected Danish weekly series, independent of the full WHO export.
 FLUNET_PROJECTION_SHA256 = "a2b134c71cbab7b2d06799ce3a140ca614e77081f249602f22cf30e8f9e66d68"
 
 
-def main(uci, who, output):
+def main(uci, who, output, *, write=False):
     series = flu(who)
     selected = series[0].to_csv(index=False, lineterminator="\n").encode()
     if hashlib.sha256(selected).hexdigest() != FLUNET_PROJECTION_SHA256:
@@ -27,7 +29,10 @@ def main(uci, who, output):
         ("UCI-readmissions", diabetes(uci, None)),
         ("FluNet-Denmark", series),
     ]:
-        report, summary, code = screen(*pair)
+        report = review_dataset(*pair, original_text=True, enhanced=True, _app_preview=True)
+        summary = profile(*pair)
+        code = "".join(CODES[x] for x in report.checklist["Mark if true"])
+        print(name, code, flush=True)
         if name == "UCI-readmissions":
             # Suppress the example patient identifier in both worksheet views.
             report.checklist.at[2, "Notification"] = (
@@ -42,9 +47,9 @@ def main(uci, who, output):
             cwd=ROOT, check=True, text=True,
             input=json.dumps(dict(profile=summary, code=code)),
         )
-    subprocess.run(["node", "evaluation/report_snapshots.cjs", str(folder)],
+    subprocess.run(["node", "evaluation/report_snapshots.cjs", str(folder), *(["--write"] if write else [])],
                    cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main(*sys.argv[1:4], write=sys.argv[4:] == ["--write"])

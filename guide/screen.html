@@ -137,7 +137,7 @@ let state={},example="",last=null,source="",imported=null,serial=0;
 const demoProfiles=/*DEMOS*/;
 const liveProfile=validateProfile('__PROFILE_DATA__'.startsWith("{")?JSON.parse('__PROFILE_DATA__'):null);
 // Snapshots checked against fresh exports in guide/test.js.
-const demoScreens={infection:"NNCANNCACACACPCACA",ward:"CANNNNNNCACANNCACA",starter:"NNNNNNUNCPCACPCPCA",repeated:"NNNNNNUNCACANNCPCA"};
+const demoScreens={infection:"NNCANNCACACACACANN",ward:"CANNNNNNCACANNCACA",starter:"NNNNNNUNCPCACPCPCA",repeated:"NNNNNNUNCACANNCPCA"};
 const liveScreens="__SCREENS__";
 const liveCode="__STATUS_ONLY__";
 const liveHints="__REPORT_HINTS__";
@@ -147,10 +147,10 @@ const exampleGroups=[
  ["Examples with DAIMS Checklist",["clinic","admissions","flunet"]],
  ["Other study examples",["relapse","phenotype","monitor","scan","extract","effects","validation","attribution"]]
 ];
-const choices={admissions:"Hospital readmissions checklist",flunet:"Danish influenza checklist",infection:"Clinic visits checklist",ward:"Ward occupancy checklist",starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
+const choices={admissions:"Hospital readmissions checklist",flunet:"Danish influenza checklist",infection:"Clinic visits checklist (corrected data)",ward:"Ward occupancy checklist",starter:"Clinic visits checklist",repeated:"Repeat visits checklist",file:"Imported checklist",live:"Current checklist"};
 $("current").hidden=!/^[PFUN]{15}[PFURN]{9}$/.test(liveCode);
 const button=(kind,k,text)=>'<button data-'+kind+'="'+k+'">'+text+'</button>';
-const demoDecisions={infection:"PPPPPPPPPPPPPPPNPNPPPUPP",ward:"PPPPPPPPPPPNNNPPNNNPPNPP",starter:"PPPPPPPPPFPFPNPNNNUUPUUP",repeated:"PUPFPPPPPPPPPNPNNNUPPNUP"};
+const demoDecisions={infection:"PPPPPPPPPPPPPPPNPNPPPPPN",ward:"PPPPPPPPPPPNNNPPNNNPPNPP",starter:"PPPPPPPPPFPFPNPNNNUUPUUP",repeated:"PUPFPPPPPPPPPNPNNNUPPNUP"};
 for(const [key,report] of Object.entries(publicReports)){
  demoProfiles[key]=report.profile;
  demoDecisions[key]=report.code;
