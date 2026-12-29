@@ -66,3 +66,15 @@ In a separate test of the 1,000-fold rule across all 13 measurements, multiplyin
 ## Manuscript comparison
 
 Run `python -m evaluation.manuscript` for the simulated clinic, nine changes and timing comparison. The [script](manuscript.py) lists the versions used. For the Wisconsin sensitivity analyses, supply the path to the original Kaggle version 2 ZIP archive as the final argument. The script checks the CSV digest before analysis. Processing times vary by hardware and workload.
+
+## Manuscript evaluation for DAIMS v1.4.0
+
+Run [the combined analysis](manuscript_v14.py) from the repository root with Python 3.11 and Node.js. The module lists the comparison package versions. To reproduce the original software environment, copy the module into the evaluation directory of a v1.4.0 checkout and install the project there.
+
+Use the hospital and influenza files described above, [Kaggle version 2](https://www.kaggle.com/datasets/uciml/breast-cancer-wisconsin-data/versions/2) and the [original UCI Wisconsin archive](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic). Keep the ZIP files compressed.
+
+```sh
+python -m evaluation.manuscript_v14 ../Kaggle-v2.zip ../296.zip ../flu.csv ../UCI-Wisconsin.zip
+```
+
+With no file arguments the module runs the simulated examples and seasonal tests. With all four files it also compares the two Wisconsin distributions, checks report transfer and evaluates 490 paired comparisons across 20 rules. Each pair tests one deliberately introduced discrepancy against its control. The same records can contribute to different rules. Timing results vary by computer. Revised FluNet counts can cause a checksum mismatch. The laboratory scale analysis runs separately as described above.
