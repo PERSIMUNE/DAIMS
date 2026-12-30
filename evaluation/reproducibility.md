@@ -78,3 +78,9 @@ python -m evaluation.manuscript_v14 ../Kaggle-v2.zip ../296.zip ../flu.csv ../UC
 ```
 
 With no file arguments the module runs the simulated examples and seasonal tests. With all four files it also compares the two Wisconsin distributions, checks report transfer and evaluates 490 paired comparisons across 20 rules. Each pair tests one deliberately introduced discrepancy against its control. The same records can contribute to different rules. Timing results vary by computer. Revised FluNet counts can cause a checksum mismatch. The laboratory scale analysis runs separately as described above.
+
+### Matched software comparison (Table 4)
+
+The clinic output lists Pydantic per record, Pandera, DAIMS changes relative to the control, and Pydantic with a batch uniqueness check. Two column reorders are negative controls. The other seven changes are discrepancies.
+
+The public comparison reuses 160 of the 490 pairs. All three sources test undeclared columns, duplicate keys, nonnumeric entries and nonfinite numbers. Additional tests cover length of stay (hospital), calendar dates (influenza) and category membership (hospital and Wisconsin). Each applicable rule uses ten groups. The same group can serve as a control for several rules. The output groups results by source and by rule. DAIMS reports the targeted item. Pydantic and Pandera validate the same tables with the shared constraints enabled. Counts describe these configurations and changes only.

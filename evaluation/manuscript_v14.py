@@ -15,7 +15,7 @@ import sys, io, zipfile, hashlib, platform
 import numpy as np
 import pandas as pd
 import pandera.pandas as pa
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from daims import review_dataset
 
 folder = Path("examples/synthetic-infection")
@@ -68,6 +68,22 @@ schema=pa.DataFrameSchema({
     "culture_positive":pa.Column(str,pa.Check.isin(["yes","no"]))
 },strict=True,ordered=False)
 
+class Visits(BaseModel):
+    visits: list[Visit]
+
+    @model_validator(mode="after")
+    def distinct_ids(self):
+        if len({v.case_id for v in self.visits}) != len(self.visits):
+            raise ValueError("Repeated case_id")
+        return self
+
+def batch(df):
+    try:
+        Visits(visits=df.replace({"pulse":{"NA":None}}).to_dict("records"))
+        return "accepted"
+    except ValidationError:
+        return "rejected"
+
 def records(df):
     try:
         for record in df.replace({"pulse":{"NA":None}}).to_dict("records"):
@@ -98,7 +114,7 @@ for name in ["control","extra","age","label","empty ID","nonnumeric","duplicate 
     if name=="ID last": x["case_id"]=x.pop("case_id")
     if name=="outcome first": x.insert(0,"culture_positive",x.pop("culture_positive"))
     if name=="mixed markers": x.loc[0,"pulse"]="-"
-    print(name,records(x),frame(x),daims(x))
+    print(name,records(x),frame(x),daims(x),"Pydantic batch",batch(x))
 
 methods=[records,frame,daims]
 times={fn.__name__:[] for fn in methods}
@@ -293,6 +309,50 @@ def row(r,i,case,n,seed,rate,truth,group):
     return dict(item=i,case=case,n=n,seed=seed,percent=rate,truth=truth,group=group,result=v['Mark if true'],
         detail=str(v['Notification'])[:220],flags=','.join(str(k) for k in r.index[r['Mark if true']=='Fail']))
 
+# Matched public-data checks. The Pydantic batch validator covers uniqueness.
+from datetime import date
+from pydantic import create_model, FiniteFloat
+
+def public_validators(columns, key, num, cat, levels, source):
+    definitions = {col: (str, ...) for col in columns}
+    fields = {col: pa.Column(str) for col in columns}
+    definitions[num] = (FiniteFloat, Field(ge=1, le=14) if source=="hospital" else ...)
+    rules = [pa.Check(lambda s: np.isfinite(s))]
+    if source=="hospital":
+        rules.append(pa.Check.in_range(1,14))
+    fields[num] = pa.Column(float, rules, coerce=True)
+    if source=="flu":
+        definitions[key] = (date, ...)
+        fields[key] = pa.Column(pa.DateTime, coerce=True, unique=True)
+    else:
+        fields[key] = pa.Column(str, unique=True)
+        definitions[cat] = (Literal[tuple(levels)], ...)
+        fields[cat] = pa.Column(str, pa.Check.isin(levels))
+    Row = create_model("Row", __config__=ConfigDict(extra="forbid"), **definitions)
+    class Batch(BaseModel):
+        records: list[Row]
+
+        @model_validator(mode="after")
+        def distinct(self):
+            if len({getattr(row,key) for row in self.records}) != len(self.records):
+                raise ValueError("Repeated key")
+            return self
+
+    table = pa.DataFrameSchema(fields, strict=True)
+    def validate(df):
+        try:
+            Batch(records=df.to_dict("records"))
+            p = "Pass"
+        except ValidationError:
+            p = "Fail"
+        try:
+            table.validate(df)
+            q = "Pass"
+        except (pa.errors.SchemaError,pa.errors.SchemaErrors):
+            q = "Fail"
+        return p,q
+    return validate
+
 def paired(sources):
     """Reuse blocks across items, never across repetitions of the same item.
     Compare only the target rule. Retain every outcome, including N/A.
@@ -300,6 +360,7 @@ def paired(sources):
     Test only declared constraints. Wisconsin has no documented radius unit.
     Items 18, 22 and 23 use experimental metadata in the paired controls.
     """
+    shared=[]
     rng=np.random.default_rng(20261229)
     rows=[]
     for name,d,dd,num,cat in sources:
@@ -321,6 +382,10 @@ def paired(sources):
                 key=t.columns[0]
                 out=t.columns[-1]
                 ni=m.index[m['Variable Name']==num][0]
+                if i in (1,2,7,11,12,16,21):
+                    original=x.drop(columns='num_medications') if i==11 else x
+                    levels=dd.loc[dd['Variable Name']==cat,'Categories or range'].iloc[0].split(';')
+                    validate=public_validators(original.columns,'ISO_WEEKSTARTDATE' if name=='flu' else key,num,cat,levels,name)
                 if i==1:t['undeclared']='1'
                 if i==2:
                     field='ISO_WEEKSTARTDATE' if name=='flu' else key
@@ -363,6 +428,15 @@ def paired(sources):
                     m.loc[m['Role']=='feature','Available at prediction']='no'
                 after=screen(t,m)[i]
                 rows.append([name,block,i,before,after])
+                if i in (1,2,7,11,12,16,21):
+                    for label,frame0,status in [('control',original,before),('changed',t,after)]:
+                        shared.append([name,block,i,label,status,*validate(frame0)])
+    comparison=pd.DataFrame(shared,columns=['source','block','item','case','DAIMS','Pydantic','Pandera'])
+    assert not comparison.duplicated(['source','block','item','case']).any()
+    assert len(comparison)==320
+    print('Matched comparisons')
+    print(comparison.groupby(['source','case','DAIMS','Pydantic','Pandera']).size().to_string())
+    print(comparison.groupby(['item','case','DAIMS','Pydantic','Pandera']).size().to_string())
 
     res=pd.DataFrame(rows,columns=['source','block','item','original','changed'])
     print(res.groupby(['source','item','original','changed']).size().to_string())
