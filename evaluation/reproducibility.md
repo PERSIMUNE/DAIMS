@@ -79,8 +79,27 @@ python -m evaluation.manuscript_v14 ../Kaggle-v2.zip ../296.zip ../flu.csv ../UC
 
 With no file arguments the module runs the simulated examples and seasonal tests. With all four files it also compares the two Wisconsin distributions, checks report transfer and evaluates 490 paired comparisons across 20 rules. Each pair tests one deliberately introduced discrepancy against its control. The same records can contribute to different rules. Timing results vary by computer. Revised FluNet counts can cause a checksum mismatch. The laboratory scale analysis runs separately as described above.
 
-### Matched software comparison (Table 4)
+### Matched software comparison
 
 The clinic output lists Pydantic per record, Pandera, DAIMS changes relative to the control, and Pydantic with a batch uniqueness check. Two column reorders are negative controls. The other seven changes are discrepancies.
 
 The public comparison reuses 160 of the 490 pairs. All three sources test undeclared columns, duplicate keys, nonnumeric entries and nonfinite numbers. Additional tests cover length of stay (hospital), calendar dates (influenza) and category membership (hospital and Wisconsin). Each applicable rule uses ten groups. The same group can serve as a control for several rules. The output groups results by source and by rule. DAIMS reports the targeted item. Pydantic and Pandera validate the same tables with the shared constraints enabled. Counts describe these configurations and changes only.
+
+### Item-level results and comparison
+
+For Table 3, use the full command above. Read the numbered results for Original example, Corrected example, Hospital as supplied (50 columns), Denmark and original (Kaggle Wisconsin). The percentage is 100 × passes / (passes + failures). Items 13–15 are advisory. Their internal Fail and Pass marks appear as Flag and Clear in the displayed results.
+
+For the experimental part of Table 4, run `python -m evaluation.manuscript_v14` without data files. [The probes](probes.py) define a simulated control and one change per item. Each trial starts from the same control. The DAIMS assertions check the targeted item. The next 24 lines show acceptance of the control and modified input for Pydantic and Pandera respectively (True False True False). These are examples of rule implementation, not independent samples for estimating accuracy.
+
+- B denotes a packaged assessment using the data and relevant metadata. DAIMS applies its checklist to the table and dictionary.
+- C denotes a supplied constraint, including schema, type, pattern, bounds, uniqueness or allowed values. For items 10 and 23 the validators operate on selected dictionary fields. Item 18 uses an ASCII pattern and item 22 requires a nonempty field. These constraints address only the specific changes tested.
+- X denotes a custom function used in this implementation. See `validate_example` for Pydantic (2, 4, 5, 6, 9, 13–15, 24) and Pandera (5, 6, 9, 13–15, 21, 24). Other implementations are possible.
+
+The remaining columns are a manual documentation review. P denotes a related procedure with a different criterion. A dash means no match was identified in the sources reviewed. We considered documented constraints applied to the relevant field, including dictionary fields, without assuming arbitrary custom code.
+
+- [Profiling alerts](https://docs.profiling.ydata.ai/latest/getting-started/concepts/) include duplicates, correlations and infinite values. A uniqueness summary differs from enforcing a key.
+- [Great Expectations](https://greatexpectations.io/expectations/) includes schema, uniqueness, set, pattern, date and range expectations. Comparing pairs of values differs from testing whether entire columns are copies.
+- [AIDRIN](https://aidrin.readthedocs.io/en/latest/web_usage.html) describes duplicate detection, unit metadata audits, configurable constraints and correlations. Its 1.5 IQR threshold differs from the 3 IQR example.
+- [dataquieR](https://cran.r-project.org/web/packages/dataquieR/dataquieR.pdf) documents structural checks, duplicate IDs and content, unit missingness (missing observations), limits, inadmissible categories and outlier assessments.
+
+The tasks were selected from DAIMS. The comparison does not measure total functionality, ease of use or setup time.

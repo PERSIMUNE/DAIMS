@@ -7,6 +7,8 @@ will fail the checksum. Node.js is needed for the guide transfer test.
 Install daims-validation==0.2.0a6, pandas==3.1.2, numpy==2.4.6,
 pandera[pandas]==0.36.0 and pydantic==2.14.4. Only aggregate results are printed.
 """
+from datetime import date
+from pydantic import create_model, FiniteFloat
 from pathlib import Path
 from typing import Literal
 from importlib.metadata import version
@@ -150,6 +152,139 @@ for i in range(1,25):
     assert baseline[i]!="Fail" and report(d,m)[i]=="Fail", i
 print("All 24 targeted checks flagged the change.")
 
+def validate_example(i, d, m):
+    """Return whether each configured validator accepts the input.
+
+    Each trial isolates one task, using the clinic field names and types.
+    A rule for a single example is not an implementation of a full DAIMS item.
+    """
+    schema = {k: (str, ...) for k in m["Variable Name"]}
+    cols = {k: pa.Column(str) for k in schema}
+    rules = []
+    constraints = {
+        3: ("case_id", r"^[^�]+$"),
+        8: ("pulse", r"^(NA|[0-9.]+)$"),
+        17: ("temperature_c", r"^[0-9]+([.][0-9]+)?$"),
+        18: ("case_id", r"^[a-zA-Z0-9_-]+$"),
+    }
+    if i in constraints:
+        k, p = constraints[i]
+        schema[k] = (str, Field(pattern=p))
+        cols[k] = pa.Column(str, pa.Check.str_matches(p))
+    if i == 7:
+        schema["pulse"] = (float, ...)
+        cols["pulse"] = pa.Column(float, coerce=True)
+    if i in (10, 23):
+        d = m.copy()
+        if i == 23:
+            d = d[d.Role == "feature"]
+        k = "Units" if i == 10 else "Available at prediction"
+        d = d[[k]].rename(columns={k: "field"})
+        schema = (
+            {"field": (str, Field(min_length=1))}
+            if i == 10
+            else {"field": (Literal["yes"], ...)}
+        )
+        cols = {
+            "field": pa.Column(
+                str,
+                pa.Check.str_length(min_value=1) if i == 10 else pa.Check.isin(["yes"]),
+            )
+        }
+    if i == 11:
+        schema["age_years"] = (int, Field(ge=18, le=90))
+        cols["age_years"] = pa.Column(int, pa.Check.in_range(18, 90), coerce=True)
+    if i in (12, 19, 20):
+        k = "culture_positive"
+        levels = (
+            m.loc[
+                m["Variable Name"] == k,
+                "Approved codes" if i == 19 else "Categories or range",
+            ]
+            .iloc[0]
+            .split(";")
+        )
+        schema[k] = (Literal[tuple(levels)], ...)
+        cols[k] = pa.Column(str, pa.Check.isin(levels))
+    if i == 16:
+        schema["collected"] = (date, ...)
+        cols["collected"] = pa.Column(pa.DateTime, coerce=True)
+    if i == 21:
+        schema["pulse"] = (FiniteFloat, ...)
+        cols["pulse"] = pa.Column(
+            float, pa.Check(lambda x: np.isfinite(x)), coerce=True
+        )
+    if i == 22:
+        schema["pulse"] = (str, Field(min_length=1))
+        cols["pulse"] = pa.Column(str, pa.Check.str_length(min_value=1))
+
+    def valid(t):
+        if i == 24:
+            return not t.case_id.str.contains(r"[^@\s]+@[^@\s]+\.[^@\s]+").any()
+        if i == 2:
+            return t.case_id.is_unique
+        if i == 4:
+            return not t.duplicated().any()
+        if i in (5, 6):
+            return not t.pulse.equals(t.case_id if i == 5 else t.culture_positive)
+        if i == 9:
+            return (t.drop(columns="case_id") != "").any(axis=1).all()
+        if i == 13:
+            return t.culture_positive.value_counts(normalize=True).min() >= 0.05
+        if i == 14:
+            return abs(t.pulse.astype(float).corr(t.age_years.astype(float))) <= 0.999
+        if i == 15:
+            s = t.pulse.astype(float)
+            a, b = s.quantile([0.25, 0.75])
+            return s.between(a - 3 * (b - a), b + 3 * (b - a)).all()
+        return True
+
+    if i == 2:
+        cols["case_id"] = pa.Column(str, unique=True)
+    if i in (5, 6, 9, 13, 14, 15, 24):
+        rules = [pa.Check(valid)]
+    Model = create_model("Model", __config__=ConfigDict(extra="forbid"), **schema)
+
+    class Batch(BaseModel):
+        records: list[Model]
+
+        @model_validator(mode="after")
+        def check(self):
+            if i in (2, 4, 5, 6, 9, 13, 14, 15, 24) and not valid(
+                pd.DataFrame([x.model_dump() for x in self.records])
+            ):
+                raise ValueError("failed")
+            return self
+
+    p = q = True
+    try:
+        Batch(records=d.to_dict("records"))
+    except ValidationError:
+        p = False
+    try:
+        pa.DataFrameSchema(
+            cols, strict=True, checks=rules, unique=list(cols) if i == 4 else None
+        ).validate(d)
+    except (pa.errors.SchemaError, pa.errors.SchemaErrors) as e:
+        if "CHECK_ERROR" in str(e) or "Error while executing" in str(e):
+            raise
+        q = False
+    return p, q
+
+
+def compare_examples():
+    print("Item, Pydantic control/modified, Pandera control/modified (True = accepted)")
+    for i in range(1, 25):
+        d, m = make_control()
+        baseline = validate_example(i, d, m)
+        change(i, d, m)
+        changed = validate_example(i, d, m)
+        print(i, baseline[0], changed[0], baseline[1], changed[1])
+        assert baseline == (True, True) and changed == (False, False), i
+
+
+compare_examples()
+
 if len(sys.argv)>1:
     from evaluation import kaggle_wisconsin as wisconsin
     from tempfile import TemporaryDirectory
@@ -264,21 +399,15 @@ def public_checks(archive, surveillance):
                        '1;14' if k=='time_in_hospital' else lists.get(k,''),lists.get(k,''),
                        'yes' if k=='encounter_id' else ''])
     dd=pd.DataFrame(fields,columns=['Variable Name','Role','Variable Type','Units','Categories or range','Approved codes','Row key'])
-    def run(label,d,m):
-        result=review_dataset(d,m,original_text=True,automatic=True).checklist
-        marks=result['Mark if true']
-        print(label,assessment_counts(marks),marks.loc[13:15].to_dict(),flush=True)
-        return marks
-
     series,meta=flu(surveillance)
     assert hashlib.sha256(series.to_csv(index=False,lineterminator='\n').encode()).hexdigest()==FLUNET_PROJECTION_SHA256
     print(series.shape,series.ORIGIN_SOURCE.unique(),series.INF_ALL.eq('').sum())
     x=series.INF_ALL.astype(int)
     q1,q3=x.quantile([.25,.75])
     print("Upper fence and count above it",q3+3*(q3-q1),sum(x>q3+3*(q3-q1)))
-    run('Denmark',series,meta)
-    run('Hospital as supplied',visits,dd)
-    run('Hospital with ? mapped to blank',visits.replace('?',''),dd)
+    display('Denmark',series,meta)
+    display('Hospital as supplied',visits,dd)
+    display('Hospital with ? mapped to blank',visits.replace('?',''),dd)
 
 if len(sys.argv)>3:
     public_checks(sys.argv[2],sys.argv[3])
@@ -310,9 +439,6 @@ def row(r,i,case,n,seed,rate,truth,group):
         detail=str(v['Notification'])[:220],flags=','.join(str(k) for k in r.index[r['Mark if true']=='Fail']))
 
 # Matched public-data checks. The Pydantic batch validator covers uniqueness.
-from datetime import date
-from pydantic import create_model, FiniteFloat
-
 def public_validators(columns, key, num, cat, levels, source):
     definitions = {col: (str, ...) for col in columns}
     fields = {col: pa.Column(str) for col in columns}
