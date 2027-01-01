@@ -28,7 +28,7 @@ For confidential data, run DAIMS in an approved local environment.
 - **[Installation using pip](https://github.com/PERSIMUNE/DAIMS/blob/main/docs/installation.md#installation-using-pip)** — with Python 3.11 or later, install [daims-validation](https://pypi.org/project/daims-validation/) and launch the app locally.
 
 ```sh
-python -m pip install --upgrade "daims-validation==0.2.0a6"
+python -m pip install --upgrade "daims-validation==0.2.0a7"
 daims-app
 ```
 
