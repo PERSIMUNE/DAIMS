@@ -1543,6 +1543,9 @@ def review_dataset(
         sheet.attrs["advisory_items"] = ADVISORY_ITEMS
         sheet.attrs["automatic_preview"] = True
         sheet.attrs["screening_actions"] = screening_actions
+        # pandas 2 can cache the status column before the scoring metadata
+        # is set. Return a fresh frame so column reads inherit the final attrs.
+        report.checklist = sheet.copy()
     return report
 
 

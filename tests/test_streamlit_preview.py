@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 
 import daims_screening
 from daims_workbook import action_for
-from daims_review import review_dataset, export_review, STATUSES
+from daims_review import assessment_title, results_table, review_dataset, export_review, STATUSES
 from evaluation.probes import change, control
 
 
@@ -20,6 +20,24 @@ class StreamlitChecklist(unittest.TestCase):
         self.assertEqual(len(marks), 24)
         self.assertTrue(marks.isin(STATUSES).all())
         return report
+
+    def test_advisories_excluded_from_score_and_export(self):
+        data, dictionary = control()
+        change(15, data, dictionary)
+        report = self.screen(data, dictionary)
+        visible = results_table(report)["Result"]
+        self.assertEqual(visible.loc[13:15].tolist(), ["Clear", "Clear", "Flag"])
+        passed = int(visible.eq("Pass").sum())
+        total = passed + int(visible.eq("Fail").sum())
+        self.assertEqual((passed, total), (17, 18))
+        title = "DAIMS score: 94.4% (17/18 scored checks passed)"
+        self.assertEqual(assessment_title(report.checklist["Mark if true"]), title)
+        out = BytesIO()
+        with pd.ExcelWriter(out, engine="xlsxwriter") as writer:
+            export_review(writer, report)
+        sheet = load_workbook(out).active
+        self.assertEqual(sheet["A1"].value, title)
+        self.assertIn("17 passed · 1 failed · 3 N/A", sheet["A2"].value)
 
     def test_all_rules(self):
         for i in range(1, 25):
